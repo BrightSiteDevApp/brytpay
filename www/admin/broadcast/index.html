@@ -206,21 +206,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
     <script>
-
-        // 1. Get the user making the request
-const authHeader = req.headers.get('Authorization');
-const { data: { user }, error: userError } = await supabase.auth.getUser(authHeader.replace('Bearer ', ''));
-
-if (userError || !user) throw new Error("Unauthorized");
-
-// 2. Check if they are in the secure admins table
-const { data: adminRecord } = await supabase.from('admins').select('*').eq('email', user.email).single();
-
-// 3. Block execution if they are not an admin
-if (!adminRecord) {
-    return new Response(JSON.stringify({ error: "Access Denied: Admin privileges required." }), { status: 403 });
-}
-
         const CLOUDINARY_CLOUD_NAME = "y2tsggmu"; 
         const CLOUDINARY_UPLOAD_PRESET = "email-img"; 
         
@@ -292,9 +277,7 @@ if (!adminRecord) {
             updateLivePreview();
         }
 
-        // 🚀 THE FIX: BOTH FORMATS NOW INCLUDE THE SOCIAL & WEBSITE FOOTER AT THE BOTTOM
         function generateEmailHtml() {
-            
             const emailFooter = `
                 <tr>
                     <td align="center" style="padding-top: 16px; border-top: 1px dashed #e2e8f0; font-family: sans-serif; font-size: 12px;">
@@ -390,8 +373,10 @@ if (!adminRecord) {
 
                 alert(`Success! ${data.message}`);
                 recipientInput.value = '';
+                validRecipients = [];
                 document.getElementById('email-subject').value = '';
                 counterBadge.textContent = '0 / 300';
+                counterBadge.className = 'counter-badge';
             } catch (err) {
                 alert(`Error: ${err.message}`);
             } finally {
