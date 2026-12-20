@@ -205,6 +205,7 @@
     .alert-danger { background: var(--failed-bg); color: var(--failed-text); border: 1px solid #FECACA; }
     .alert-info { background: #F0F6FF; color: var(--bryt-navy); border: 1px solid #BFDBFE; }
     .alert-warning { background: var(--pending-bg); color: var(--pending-text); border: 1px solid #FDE68A; }
+    .alert-success { background: var(--success-bg); color: var(--success-text); border: 1px solid #A7F3D0; }
 
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
     .check-pill {
@@ -221,6 +222,7 @@
       background: var(--surface-white); border-radius: var(--radius-lg); width: 100%;
       max-width: 600px; padding: 26px 24px; box-shadow: var(--shadow-md); max-height: 92vh; overflow-y: auto;
     }
+    .modal-content.wide { max-width: 780px; }
     .summary-box {
       background: var(--bg-light); border: 1px solid var(--border-color);
       border-radius: var(--radius-sm); padding: 14px; margin: 12px 0; font-size: 0.83rem;
@@ -234,6 +236,46 @@
       background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm);
       padding: 10px 12px; margin-top: 8px; font-size: 0.82rem; color: var(--text-main);
       white-space: pre-wrap; word-break: break-word; line-height: 1.5;
+    }
+
+    /* Inspect & Auto-Pay Security Strip */
+    .audit-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px; margin: 14px 0;
+    }
+    .audit-tile {
+      border: 1.5px solid var(--border-color); border-radius: var(--radius-md);
+      padding: 12px 14px; background: var(--surface-white);
+    }
+    .audit-tile.ok { border-color: #6EE7B7; background: #ECFDF5; }
+    .audit-tile.warn { border-color: #FCD34D; background: #FFFBEB; }
+    .audit-tile.bad { border-color: #FCA5A5; background: #FEF2F2; }
+    .audit-tile-label { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-muted); }
+    .audit-tile-val { font-size: 0.92rem; font-weight: 800; color: var(--bryt-navy); margin-top: 4px; word-break: break-word; }
+    .audit-tile-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 3px; line-height: 1.35; }
+
+    .mini-tabs {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px;
+      border-bottom: 1px solid var(--border-color); padding-bottom: 10px;
+    }
+    .mini-tab {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+      background: var(--bg-light); color: var(--text-muted); font-size: 0.75rem;
+      font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .mini-tab.active { background: var(--bryt-navy); color: #FFFFFF; border-color: var(--bryt-navy); }
+    .mini-table-wrap { max-height: 220px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); margin-top: 10px; }
+    .mini-table-wrap table { font-size: 0.76rem; }
+    .mini-table-wrap th { padding: 8px 10px; font-size: 0.66rem; position: sticky; top: 0; background: #F8FAFC; }
+    .mini-table-wrap td { padding: 8px 10px; }
+
+    .otp-panel {
+      background: #F0F6FF; border: 1.5px solid #BFDBFE; border-radius: var(--radius-md);
+      padding: 16px; margin-top: 16px;
+    }
+    .otp-input {
+      font-family: ui-monospace, monospace; font-size: 1.25rem; font-weight: 800;
+      letter-spacing: 6px; text-align: center;
     }
 
     .decision-toggle {
@@ -255,7 +297,7 @@
       position: fixed; bottom: 20px; right: 20px; z-index: 300;
       background: var(--bryt-navy); color: #fff; padding: 12px 18px; border-radius: var(--radius-md);
       font-size: 0.84rem; font-weight: 600; box-shadow: var(--shadow-md);
-      transform: translateY(130%); transition: transform 0.2s ease; max-width: 380px;
+      transform: translateY(130%); transition: transform 0.2s ease; max-width: 400px;
     }
     #toast.show { transform: translateY(0); }
     #toast.error { background: var(--failed-text); }
@@ -288,7 +330,7 @@
       <span class="badge badge-navy">Admin Console</span>
     </div>
     <h1 style="font-size:1.3rem;font-weight:800;color:var(--bryt-navy);margin-top:20px;">BRYT Admin Sign In</h1>
-    <p class="text-muted mt-12">Restricted to authorized BRYT Technologies administrators for API onboarding approvals, payment reconciliation, and manual payout operations.</p>
+    <p class="text-muted mt-12">Restricted to authorized BRYT Technologies administrators for API onboarding approvals, payment reconciliation, and settlement payouts.</p>
 
     <div id="auth-error" class="alert alert-danger hidden mt-12"></div>
 
@@ -418,7 +460,7 @@
       <!-- ==================== TAB 0: API ACCESS APPLICATIONS ==================== -->
       <section id="tab-applications" class="tab-panel">
         <div class="alert alert-info">
-          <strong>One-Click Partner Onboarding:</strong> Every applicant below has already verified their BRYT Pay account and accepted the <strong>BRYT Pay API Usage Policy</strong>. Clicking <strong>Review &amp; Approve</strong> automatically creates the active partner organization, provisions isolated Test &amp; Live wallets, and links their BRYT Pay account as <span class="mono">owner</span>.
+          <strong>One-Click Partner Onboarding:</strong> Every applicant below has verified their BRYT Pay account and accepted the <strong>BRYT Pay API Usage Policy</strong>. Clicking <strong>Review &amp; Approve</strong> activates their partner workspace, provisions Test &amp; Live wallets, links their BRYT Pay account, and emails them a branded BRYT Pay approval notice.
         </div>
 
         <div class="card">
@@ -461,7 +503,7 @@
       <!-- ==================== TAB 1: WITHDRAWALS ==================== -->
       <section id="tab-withdrawals" class="tab-panel hidden">
         <div class="alert alert-info">
-          <strong>Manual Payout Checklist (SLA: 30 min – 3 hrs):</strong> Every withdrawal includes a flat <strong>₦50.00 payout fee</strong> deducted from the requested amount. 1) Verify partner bank details &rarr; 2) Manually transfer the exact green <strong>Send to Bank (Net)</strong> amount &rarr; 3) Click <strong>Mark Paid</strong> with the bank session/transfer ref (fires signed <span class="mono">withdrawal.paid</span> webhook). Clicking <strong>Reject</strong> atomically refunds the full requested amount back to the partner's Live balance.
+          <strong>Automated PayVessel Payout Flow (Telegram OTP Protected):</strong> Click <strong>Inspect &amp; Auto-Pay</strong> to audit the partner's Live ledger math, recent collections, live PayVessel bank name match, and PayVessel float balance. After confirming your 6-digit Telegram OTP, BRYT Pay transfers the exact <strong>Net Amount</strong> via PayVessel, fires the partner's signed <span class="mono">withdrawal.paid</span> webhook, and emails a branded BRYT Pay Settlement Receipt to their contact email.
         </div>
 
         <div class="card">
@@ -474,7 +516,8 @@
               <select id="wd-status-filter" class="form-select" style="width:auto;padding:8px 12px;">
                 <option value="">All Statuses</option>
                 <option value="pending">Pending Only</option>
-                <option value="approved">Approved (Awaiting Transfer)</option>
+                <option value="processing">Processing (In-Flight)</option>
+                <option value="approved">Approved</option>
                 <option value="paid">Paid</option>
                 <option value="rejected">Rejected</option>
               </select>
@@ -669,6 +712,104 @@
   </div>
 </div>
 
+<!-- ===================== MODAL: INSPECT & AUTO-PAY WITHDRAWAL ===================== -->
+<div id="auto-payout-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-content wide">
+    <div class="flex-between">
+      <div>
+        <h3 id="ap-title" style="font-size:1.12rem;font-weight:800;color:var(--bryt-navy);">Inspect &amp; Authorize Auto-Payout</h3>
+        <p id="ap-subtitle" class="text-muted" style="margin-top:2px;">Running live ledger audit &amp; PayVessel bank verification...</p>
+      </div>
+      <button id="ap-close-top" class="btn btn-outline btn-sm" type="button">Close</button>
+    </div>
+
+    <div id="ap-loading" class="empty-state" style="padding:36px 16px;">
+      Verifying partner Live ledger math, PayVessel account name, and PayVessel float balance...
+    </div>
+
+    <div id="ap-body" class="hidden">
+      <!-- 3-Card Security Health Strip -->
+      <div id="ap-health-grid" class="audit-strip"></div>
+
+      <!-- Alerts for Discrepancy / Cap / Kill Switch -->
+      <div id="ap-ledger-warn" class="alert alert-danger hidden"></div>
+      <div id="ap-block-alert" class="alert alert-warning hidden"></div>
+
+      <!-- Payout Summary -->
+      <div id="ap-summary" class="summary-box"></div>
+
+      <!-- Partner Activity Audit Tabs -->
+      <div class="mini-tabs" id="ap-activity-tabs">
+        <button type="button" class="mini-tab active" data-aptab="payments">Recent Live Payments</button>
+        <button type="button" class="mini-tab" data-aptab="ledger">Recent Ledger Entries</button>
+        <button type="button" class="mini-tab" data-aptab="withdrawals">Partner Payout History</button>
+      </div>
+
+      <div id="ap-tab-payments" class="mini-table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ref</th><th>Customer</th><th>Received</th><th>Net Credit</th><th>Status</th><th>Date</th></tr>
+          </thead>
+          <tbody id="ap-payments-body"></tbody>
+        </table>
+      </div>
+
+      <div id="ap-tab-ledger" class="mini-table-wrap hidden">
+        <table>
+          <thead>
+            <tr><th>Type</th><th>Amount</th><th>Balance After</th><th>Description</th><th>Date</th></tr>
+          </thead>
+          <tbody id="ap-ledger-body"></tbody>
+        </table>
+      </div>
+
+      <div id="ap-tab-withdrawals" class="mini-table-wrap hidden">
+        <table>
+          <thead>
+            <tr><th>Ref</th><th>Requested / Net</th><th>Status</th><th>Bank Ref</th><th>Date</th></tr>
+          </thead>
+          <tbody id="ap-withdrawals-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Telegram OTP & Execute Payout Box -->
+      <div id="ap-payout-controls" class="otp-panel">
+        <div class="flex-between">
+          <div>
+            <strong style="font-size:0.9rem;color:var(--bryt-navy);">2-Step Telegram OTP Approval</strong>
+            <div class="text-muted" style="font-size:0.76rem;">Once you confirm the activity above is legitimate, request a 6-digit OTP to your Telegram chat and authorize PayVessel transfer.</div>
+          </div>
+          <button id="ap-send-otp-btn" class="btn btn-navy btn-sm" type="button">Send Telegram OTP</button>
+        </div>
+
+        <div id="ap-otp-status" class="alert alert-success hidden mt-12" style="margin-bottom:0;"></div>
+
+        <form id="auto-payout-form" class="mt-16">
+          <input type="hidden" id="ap-wd-id" />
+          <div class="form-grid">
+            <div>
+              <label class="form-label" for="ap-otp-input">6-Digit Telegram OTP *</label>
+              <input id="ap-otp-input" class="form-input otp-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" required />
+            </div>
+            <div>
+              <label class="form-label" for="ap-notes-input">Admin Audit Note (Optional)</label>
+              <input id="ap-notes-input" class="form-input" type="text" maxlength="250" placeholder="e.g. Verified live sales & approved payout" />
+            </div>
+          </div>
+
+          <div class="flex-between mt-16">
+            <span class="text-muted" style="font-size:0.74rem;">Branded BRYT Pay Receipt will be emailed to <strong id="ap-receipt-email">—</strong></span>
+            <div class="flex">
+              <button id="ap-close-btn" class="btn btn-outline" type="button">Cancel</button>
+              <button id="ap-execute-btn" class="btn btn-success" type="submit" disabled>Approve &amp; Transfer via PayVessel</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===================== MODAL: REVIEW API ACCESS APPLICATION ===================== -->
 <div id="review-app-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
   <div class="modal-content">
@@ -678,7 +819,6 @@
     </div>
 
     <div id="ra-summary" class="summary-box"></div>
-
     <div id="ra-reviewed-info" class="alert alert-info hidden"></div>
 
     <form id="review-app-form" class="hidden">
@@ -739,7 +879,7 @@
   </div>
 </div>
 
-<!-- ===================== MODAL: RESOLVE WITHDRAWAL ===================== -->
+<!-- ===================== MODAL: MANUAL RESOLVE / REJECT WITHDRAWAL ===================== -->
 <div id="resolve-wd-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
   <div class="modal-content">
     <h3 id="rwd-title" style="font-size:1.1rem;font-weight:800;color:var(--bryt-navy);">Resolve Withdrawal</h3>
@@ -757,7 +897,7 @@
 
       <div class="mt-12">
         <label class="form-label" for="rwd-notes">Admin Notes (Optional — visible to partner)</label>
-        <textarea id="rwd-notes" class="form-textarea" rows="3" placeholder="e.g. Disbursed via GTBank corporate transfer" maxlength="250"></textarea>
+        <textarea id="rwd-notes" class="form-textarea" rows="3" placeholder="e.g. Disbursed via corporate transfer" maxlength="250"></textarea>
       </div>
 
       <div class="flex mt-20" style="justify-content:flex-end;">
@@ -891,6 +1031,7 @@
     const SUPABASE_URL = "https://yivxlmjaiczsnxakumof.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpdnhsbWphaWN6c254YWt1bW9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMzIzNDMsImV4cCI6MjEwNDgwODM0M30.Niu_DNJKGCF1CClm3xl4hjYr2yGgvgOs37w85OuThGQ";
     const PORTAL_API = "/api/partner-portal";
+    const PAYOUT_API = "/api/api-partner-payout";
     const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
     const WITHDRAWAL_FEE_NGN = 50;
 
@@ -909,7 +1050,8 @@
       accessRequests: [],
       partners: [],
       withdrawals: [],
-      exceptions: []
+      exceptions: [],
+      currentInspection: null
     };
 
     function esc(val) {
@@ -961,6 +1103,7 @@
     function statusBadge(status) {
       const s = String(status || "").toLowerCase();
       if (["paid", "active", "approved"].includes(s)) return `<span class="badge badge-success">${esc(s)}</span>`;
+      if (s === "processing") return `<span class="badge badge-primary">${esc(s)}</span>`;
       if (["pending"].includes(s)) return `<span class="badge badge-pending">${esc(s)}</span>`;
       if (["suspended", "rejected", "failed", "underpaid"].includes(s)) return `<span class="badge badge-failed">${esc(s)}</span>`;
       return `<span class="badge badge-muted">${esc(s)}</span>`;
@@ -972,7 +1115,7 @@
       el.textContent = msg;
       el.className = "show" + (type ? " " + type : "");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.className = ""; }, 4500);
+      toastTimer = setTimeout(() => { el.className = ""; }, 5000);
     }
 
     let idleTimer;
@@ -985,13 +1128,13 @@
       document.addEventListener(evt, resetIdleTimer, { passive: true });
     });
 
-    async function apiCall(payload) {
+    async function callEdgeApi(endpoint, payload, allowStatus202 = false) {
       const { data: { session } } = await sb.auth.getSession();
       if (!session) {
         showAuthView();
         throw new Error("Session expired. Please sign in again.");
       }
-      const res = await fetch(PORTAL_API, {
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: {
           "Authorization": "Bearer " + session.access_token,
@@ -1004,10 +1147,21 @@
         await handleLogout(false);
         throw new Error("Session expired.");
       }
+      if (allowStatus202 && res.status === 202) {
+        return { ...data, http_status: 202 };
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || `Request failed (HTTP ${res.status})`);
       }
       return data;
+    }
+
+    function apiCall(payload) {
+      return callEdgeApi(PORTAL_API, payload, false);
+    }
+
+    function payoutApiCall(payload, allowStatus202 = false) {
+      return callEdgeApi(PAYOUT_API, payload, allowStatus202);
     }
 
     function showAuthView(message = "") {
@@ -1043,7 +1197,7 @@
       state.activeTab = tab;
       const titles = {
         applications: "API Access Applications",
-        withdrawals: "Manual Settlement Withdrawals",
+        withdrawals: "Partner Settlement Withdrawals",
         reconciliation: "Payment Exceptions & Reconciliation",
         partners: "Partner Organizations & Governance",
         audit: "Security & API Audit Logs"
@@ -1115,6 +1269,7 @@
       body.innerHTML = state.accessRequests.map(req => {
         const websiteLink = safeHref(req.website_url);
         const isPending = req.status === "pending";
+        const isApproved = req.status === "approved";
         return `
           <tr>
             <td>
@@ -1138,9 +1293,14 @@
             <td>${statusBadge(req.status)}</td>
             <td class="text-muted">${fmtDate(req.created_at)}</td>
             <td>
-              ${isPending
-                ? `<button class="btn btn-primary btn-sm" type="button" data-action="review-app" data-id="${esc(req.id)}">Review &amp; Approve</button>`
-                : `<button class="btn btn-outline btn-sm" type="button" data-action="review-app" data-id="${esc(req.id)}">View Details</button>`}
+              <div class="flex flex-wrap">
+                ${isPending
+                  ? `<button class="btn btn-primary btn-sm" type="button" data-action="review-app" data-id="${esc(req.id)}">Review &amp; Approve</button>`
+                  : `<button class="btn btn-outline btn-sm" type="button" data-action="review-app" data-id="${esc(req.id)}">View</button>`}
+                ${isApproved
+                  ? `<button class="btn btn-outline btn-sm" type="button" data-action="resend-approval-email" data-id="${esc(req.id)}">Send Approval Email</button>`
+                  : ""}
+              </div>
             </td>
           </tr>
         `;
@@ -1223,6 +1383,7 @@
       document.getElementById("review-app-modal").classList.remove("hidden");
     }
 
+    // ===================== LOAD PARTNERS =====================
     async function loadPartners() {
       const res = await apiCall({ action: "admin_list_partners" });
       state.partners = res.partners || [];
@@ -1291,29 +1452,27 @@
       }).join("");
     }
 
+    // ===================== LOAD WITHDRAWALS =====================
     async function loadWithdrawals() {
       const statusFilter = document.getElementById("wd-status-filter").value;
       const res = await apiCall({ action: "admin_list_withdrawals", status: statusFilter });
       state.withdrawals = res.withdrawals || [];
 
-      let pendingItems = state.withdrawals.filter(w => w.status === "pending" || w.status === "approved");
+      let activeItems = state.withdrawals.filter(w => ["pending", "approved", "processing"].includes(w.status));
       if (statusFilter) {
-        const [allPending, allApproved] = await Promise.all([
-          apiCall({ action: "admin_list_withdrawals", status: "pending" }),
-          apiCall({ action: "admin_list_withdrawals", status: "approved" })
-        ]);
-        pendingItems = [...(allPending.withdrawals || []), ...(allApproved.withdrawals || [])];
+        const allRes = await apiCall({ action: "admin_list_withdrawals", status: "" });
+        activeItems = (allRes.withdrawals || []).filter(w => ["pending", "approved", "processing"].includes(w.status));
       }
 
-      const pendingNetSum = pendingItems.reduce((acc, w) => acc + getWdBreakdown(w).net, 0);
-      const pendingGrossSum = pendingItems.reduce((acc, w) => acc + getWdBreakdown(w).gross, 0);
+      const pendingNetSum = activeItems.reduce((acc, w) => acc + getWdBreakdown(w).net, 0);
+      const pendingGrossSum = activeItems.reduce((acc, w) => acc + getWdBreakdown(w).gross, 0);
       document.getElementById("kpi-pending-amount").textContent = fmtNaira(pendingNetSum);
       document.getElementById("kpi-pending-count").textContent =
-        `${pendingItems.length} request(s) • Gross: ${fmtNaira(pendingGrossSum)}`;
+        `${activeItems.length} request(s) • Gross: ${fmtNaira(pendingGrossSum)}`;
 
       const navBadge = document.getElementById("nav-pending-badge");
-      navBadge.textContent = String(pendingItems.length);
-      navBadge.classList.toggle("hidden", pendingItems.length === 0);
+      navBadge.textContent = String(activeItems.length);
+      navBadge.classList.toggle("hidden", activeItems.length === 0);
 
       const body = document.getElementById("admin-withdrawals-body");
       if (!state.withdrawals.length) {
@@ -1323,8 +1482,34 @@
 
       body.innerHTML = state.withdrawals.map(wd => {
         const partner = Array.isArray(wd.partner) ? wd.partner[0] : wd.partner;
-        const canAct = wd.status === "pending" || wd.status === "approved";
         const { gross, fee, net } = getWdBreakdown(wd);
+
+        let actionsHtml = `<span class="text-muted">Finalized ${fmtDate(wd.processed_at)}</span>`;
+
+        if (wd.status === "pending" || wd.status === "approved") {
+          actionsHtml = `
+            <div class="flex flex-wrap">
+              <button class="btn btn-primary btn-sm" type="button" data-action="wd-inspect" data-id="${esc(wd.id)}">Inspect &amp; Auto-Pay</button>
+              <button class="btn btn-outline btn-sm" type="button" data-action="wd-paid" data-id="${esc(wd.id)}">Manual Paid</button>
+              <button class="btn btn-danger btn-sm" type="button" data-action="wd-reject" data-id="${esc(wd.id)}">Reject</button>
+            </div>
+          `;
+        } else if (wd.status === "processing") {
+          actionsHtml = `
+            <div class="flex flex-wrap">
+              <button class="btn btn-primary btn-sm" type="button" data-action="wd-check-status" data-id="${esc(wd.id)}">Check Bank Status</button>
+              <button class="btn btn-success btn-sm" type="button" data-action="wd-paid" data-id="${esc(wd.id)}">Manual Paid</button>
+              <button class="btn btn-danger btn-sm" type="button" data-action="wd-reopen" data-id="${esc(wd.id)}">Re-open</button>
+            </div>
+          `;
+        } else if (wd.status === "paid") {
+          actionsHtml = `
+            <div class="flex flex-wrap">
+              <button class="btn btn-outline btn-sm" type="button" data-action="wd-resend-receipt" data-id="${esc(wd.id)}">Send Receipt</button>
+            </div>
+            <div class="text-muted" style="font-size:0.7rem;margin-top:4px;">Paid ${fmtDate(wd.processed_at)}</div>
+          `;
+        }
 
         return `
           <tr>
@@ -1350,20 +1535,205 @@
               <div class="mono">${esc(wd.external_transfer_ref || "—")}</div>
               ${wd.admin_notes ? `<div class="text-muted">${esc(wd.admin_notes)}</div>` : ""}
             </td>
-            <td>
-              ${canAct ? `
-                <div class="flex flex-wrap">
-                  ${wd.status === "pending" ? `<button class="btn btn-outline btn-sm" type="button" data-action="wd-approve" data-id="${esc(wd.id)}">Approve</button>` : ""}
-                  <button class="btn btn-success btn-sm" type="button" data-action="wd-paid" data-id="${esc(wd.id)}">Mark Paid</button>
-                  <button class="btn btn-danger btn-sm" type="button" data-action="wd-reject" data-id="${esc(wd.id)}">Reject</button>
-                </div>
-              ` : `<span class="text-muted">Finalized ${fmtDate(wd.processed_at)}</span>`}
-            </td>
+            <td>${actionsHtml}</td>
           </tr>
         `;
       }).join("");
     }
 
+    // ===================== INSPECT & AUTO-PAY MODAL =====================
+    function switchInspectTab(tabName) {
+      document.querySelectorAll(".mini-tab").forEach(t => t.classList.toggle("active", t.dataset.aptab === tabName));
+      ["payments", "ledger", "withdrawals"].forEach(name => {
+        document.getElementById("ap-tab-" + name).classList.toggle("hidden", name !== tabName);
+      });
+    }
+
+    function closeAutoPayoutModal() {
+      document.getElementById("auto-payout-modal").classList.add("hidden");
+      document.getElementById("ap-otp-input").value = "";
+      document.getElementById("ap-notes-input").value = "";
+      state.currentInspection = null;
+    }
+
+    async function openAutoPayoutModal(withdrawalId) {
+      const modal = document.getElementById("auto-payout-modal");
+      const loadingEl = document.getElementById("ap-loading");
+      const bodyEl = document.getElementById("ap-body");
+
+      document.getElementById("ap-title").textContent = "Inspect & Authorize Auto-Payout";
+      document.getElementById("ap-subtitle").textContent = "Running live ledger audit & PayVessel bank verification...";
+      document.getElementById("ap-otp-input").value = "";
+      document.getElementById("ap-notes-input").value = "";
+      document.getElementById("ap-otp-status").classList.add("hidden");
+      document.getElementById("ap-execute-btn").disabled = true;
+
+      loadingEl.classList.remove("hidden");
+      bodyEl.classList.add("hidden");
+      modal.classList.remove("hidden");
+      switchInspectTab("payments");
+
+      try {
+        const data = await payoutApiCall({
+          action: "inspect_withdrawal",
+          withdrawal_id: withdrawalId
+        });
+
+        state.currentInspection = data;
+        const wd = data.withdrawal;
+        const partner = data.partner || {};
+        const audit = data.ledger_audit || {};
+        const bank = data.bank_verification || {};
+        const pvBal = data.payvessel_balance || {};
+
+        document.getElementById("ap-wd-id").value = wd.id;
+        document.getElementById("ap-title").textContent = `Audit & Pay: ${partner.name || wd.reference}`;
+        document.getElementById("ap-subtitle").textContent = `Ref: ${wd.reference} • Requested ${fmtDate(wd.created_at)}`;
+        document.getElementById("ap-receipt-email").textContent = partner.contact_email || "No contact email";
+
+        // 1. Security Health Strip
+        const ledgerClass = audit.is_balanced ? "ok" : "bad";
+        const ledgerTitle = audit.is_balanced ? "BALANCED" : `MISMATCH (${fmtNaira(audit.balance_discrepancy)})`;
+        const ledgerSub = `${audit.paid_live_orders_count || 0} Live paid order(s) • Paid Net: ${fmtNaira(audit.sum_paid_net)} • Past Paid WDs: ${fmtNaira(audit.sum_paid_withdrawals)}`;
+
+        let bankClass = "warn";
+        let bankTitle = "Not Verified";
+        let bankSub = bank.message || "Could not verify bank name";
+        if (bank.verified && bank.resolved_name) {
+          const savedNorm = String(wd.account_name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const resolvedNorm = String(bank.resolved_name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          const partialMatch = savedNorm && resolvedNorm && (
+            resolvedNorm.includes(savedNorm.slice(0, 6)) || savedNorm.includes(resolvedNorm.slice(0, 6))
+          );
+          bankClass = partialMatch ? "ok" : "warn";
+          bankTitle = bank.resolved_name;
+          bankSub = partialMatch ? "Matches partner saved account name" : `Saved name: ${wd.account_name} (Verify closely)`;
+        }
+
+        let floatClass = "warn";
+        let floatTitle = "Unavailable";
+        let floatSub = pvBal.message || "Could not read PayVessel float";
+        if (pvBal.available_balance != null) {
+          const hasFloat = Number(pvBal.available_balance) >= Number(wd.net_amount);
+          floatClass = hasFloat ? "ok" : "bad";
+          floatTitle = fmtNaira(pvBal.available_balance);
+          floatSub = hasFloat ? "Sufficient PayVessel float for this payout" : `Insufficient float — need ${fmtNaira(wd.net_amount)}`;
+        }
+
+        document.getElementById("ap-health-grid").innerHTML = `
+          <div class="audit-tile ${ledgerClass}">
+            <div class="audit-tile-label">Partner Live Ledger Math</div>
+            <div class="audit-tile-val">${esc(ledgerTitle)}</div>
+            <div class="audit-tile-sub">${esc(ledgerSub)}</div>
+          </div>
+          <div class="audit-tile ${bankClass}">
+            <div class="audit-tile-label">PayVessel Bank Name Check</div>
+            <div class="audit-tile-val">${esc(bankTitle)}</div>
+            <div class="audit-tile-sub">${esc(bankSub)}</div>
+          </div>
+          <div class="audit-tile ${floatClass}">
+            <div class="audit-tile-label">PayVessel Live Float</div>
+            <div class="audit-tile-val">${esc(floatTitle)}</div>
+            <div class="audit-tile-sub">${esc(floatSub)}</div>
+          </div>
+        `;
+
+        // Discrepancy Warning
+        const ledgerWarn = document.getElementById("ap-ledger-warn");
+        if (!audit.is_balanced) {
+          ledgerWarn.textContent = `SECURITY WARNING: Wallet total (${fmtNaira(audit.actual_wallet_total)}) does not match expected Live collections minus past payouts (${fmtNaira(audit.expected_wallet_total)}). Do NOT disburse until you investigate the ledger tabs below.`;
+          ledgerWarn.classList.remove("hidden");
+        } else {
+          ledgerWarn.classList.add("hidden");
+        }
+
+        // Payout Summary
+        document.getElementById("ap-summary").innerHTML = `
+          <div class="summary-row"><span class="text-muted">Partner</span><strong>${esc(partner.name || "—")} (${esc(partner.status || "")})</strong></div>
+          <div class="summary-row"><span class="text-muted">Live Wallet (Avail / Pending)</span><span>${fmtNaira(audit.wallet_available)} / <strong>${fmtNaira(audit.wallet_pending)}</strong></span></div>
+          <div class="summary-row"><span class="text-muted">Destination Bank</span><strong>${esc(wd.bank_name)} — <span class="mono">${esc(wd.account_number)}</span></strong></div>
+          <div class="summary-row"><span class="text-muted">Saved Account Name</span><span>${esc(wd.account_name)}</span></div>
+          <div class="summary-row"><span class="text-muted">Requested Gross / Fee</span><span>${fmtNaira(wd.amount)} (-${fmtNaira(wd.fee_amount)} fee)</span></div>
+          <div class="summary-row highlight"><strong>NET TRANSFER VIA PAYVESSEL</strong><strong style="color:var(--success-text);font-size:1.05rem;">${fmtNaira(wd.net_amount)}</strong></div>
+        `;
+
+        // Populate Recent Live Payments
+        const payBody = document.getElementById("ap-payments-body");
+        const payments = data.recent_payments || [];
+        payBody.innerHTML = payments.length
+          ? payments.map(p => `
+              <tr>
+                <td class="mono" style="font-weight:700;">${esc(p.reference)}</td>
+                <td><div>${esc(p.customer_name)}</div><div class="text-muted" style="font-size:0.7rem;">${esc(p.customer_email)}</div></td>
+                <td>${fmtNaira(p.amount_received)}</td>
+                <td><strong>${fmtNaira(p.net_amount)}</strong></td>
+                <td>${statusBadge(p.status)}</td>
+                <td class="text-muted">${fmtDate(p.paid_at || p.created_at)}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="6" class="empty-state">No Live payments found for this partner.</td></tr>`;
+
+        // Populate Recent Ledger Entries
+        const ledBody = document.getElementById("ap-ledger-body");
+        const ledger = data.recent_ledger || [];
+        ledBody.innerHTML = ledger.length
+          ? ledger.map(l => `
+              <tr>
+                <td><span class="badge badge-primary">${esc(l.entry_type)}</span></td>
+                <td><strong>${fmtNaira(l.amount)}</strong></td>
+                <td>${fmtNaira(l.balance_after)}</td>
+                <td class="text-muted">${esc(l.description || "—")}</td>
+                <td class="text-muted">${fmtDate(l.created_at)}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="5" class="empty-state">No ledger entries found.</td></tr>`;
+
+        // Populate Recent Withdrawals
+        const wdBody = document.getElementById("ap-withdrawals-body");
+        const pastWds = data.recent_withdrawals || [];
+        wdBody.innerHTML = pastWds.length
+          ? pastWds.map(w => {
+              const b = getWdBreakdown(w);
+              return `
+                <tr>
+                  <td class="mono" style="font-weight:700;">${esc(w.reference)}</td>
+                  <td>${fmtNaira(b.gross)} <span class="text-muted">(Net ${fmtNaira(b.net)})</span></td>
+                  <td>${statusBadge(w.status)}</td>
+                  <td class="mono text-muted">${esc(w.external_transfer_ref || "—")}</td>
+                  <td class="text-muted">${fmtDate(w.processed_at || w.created_at)}</td>
+                </tr>
+              `;
+            }).join("")
+          : `<tr><td colspan="5" class="empty-state">No withdrawal history yet.</td></tr>`;
+
+        // Blockers check (Kill switch / Max Cap / Status)
+        const blockers = [];
+        if (!data.auto_payouts_enabled) blockers.push("Automated payouts are disabled via API_AUTO_PAYOUTS_ENABLED=false.");
+        if (!data.within_auto_limit) blockers.push(`Net payout (${fmtNaira(wd.net_amount)}) exceeds MAX_AUTO_PAYOUT_NGN (${fmtNaira(data.max_auto_payout_ngn)}). Use Manual Paid after transferring from your bank app.`);
+        if (!data.otp_target_configured) blockers.push("Telegram OTP chat (TELEGRAM_TX_GROUP_ID) is not configured in Supabase Secrets.");
+        if (!["pending", "approved"].includes(wd.status)) blockers.push(`Withdrawal status is '${wd.status}' and cannot be auto-disbursed.`);
+
+        const blockAlert = document.getElementById("ap-block-alert");
+        const payoutControls = document.getElementById("ap-payout-controls");
+        if (blockers.length > 0) {
+          blockAlert.textContent = blockers.join(" ");
+          blockAlert.classList.remove("hidden");
+          payoutControls.classList.add("hidden");
+        } else {
+          blockAlert.classList.add("hidden");
+          payoutControls.classList.remove("hidden");
+          document.getElementById("ap-execute-btn").textContent = `Approve & Send ${fmtNaira(wd.net_amount)}`;
+        }
+
+        loadingEl.classList.add("hidden");
+        bodyEl.classList.remove("hidden");
+      } catch (err) {
+        closeAutoPayoutModal();
+        showToast(err.message || "Could not inspect withdrawal.", "error");
+      }
+    }
+
+    // ===================== LOAD EXCEPTIONS & AUDIT LOGS =====================
     async function loadExceptions() {
       const envFilter = document.getElementById("recon-env-filter").value || "live";
       const typeFilter = document.getElementById("recon-type-filter").value || "open";
@@ -1496,12 +1866,13 @@
       }).join("");
     }
 
+    // ===================== EXISTING MODALS =====================
     function openResolveModal(wd, resolution) {
       const partner = Array.isArray(wd.partner) ? wd.partner[0] : wd.partner;
       const { gross, fee, net } = getWdBreakdown(wd);
       const titles = {
         approved: "Approve Withdrawal Request",
-        paid: "Confirm Bank Transfer & Mark Paid",
+        paid: "Confirm Manual Bank Transfer & Mark Paid",
         rejected: "Reject Withdrawal & Refund Balance"
       };
       document.getElementById("rwd-title").textContent = titles[resolution] || "Resolve Withdrawal";
@@ -1635,7 +2006,14 @@
       document.getElementById("link-member-modal").classList.remove("hidden");
     }
 
-    document.addEventListener("click", (e) => {
+    // ===================== GLOBAL BUTTON DELEGATION =====================
+    document.addEventListener("click", async (e) => {
+      const miniTab = e.target.closest(".mini-tab[data-aptab]");
+      if (miniTab) {
+        switchInspectTab(miniTab.dataset.aptab);
+        return;
+      }
+
       const btn = e.target.closest("button[data-action]");
       if (!btn) return;
       const action = btn.dataset.action;
@@ -1644,6 +2022,65 @@
       if (action === "review-app") {
         const req = state.accessRequests.find(x => x.id === id);
         if (req) openReviewAppModal(req);
+      } else if (action === "resend-approval-email") {
+        btn.disabled = true;
+        const origText = btn.textContent;
+        btn.textContent = "Sending...";
+        try {
+          const res = await apiCall({ action: "admin_resend_approval_email", request_id: id });
+          showToast(res.message, "success");
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      } else if (action === "wd-inspect") {
+        openAutoPayoutModal(id);
+      } else if (action === "wd-check-status") {
+        btn.disabled = true;
+        const origText = btn.textContent;
+        btn.textContent = "Checking...";
+        try {
+          const res = await payoutApiCall({ action: "check_transfer_status", withdrawal_id: id });
+          showToast(res.message, res.status === "paid" ? "success" : "");
+          await refreshAll();
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      } else if (action === "wd-reopen") {
+        const typed = prompt("WARNING: Only re-open if you verified in your PayVessel dashboard that NO money was debited.\n\nType NOT DEBITED to confirm:");
+        if (!typed) return;
+        btn.disabled = true;
+        try {
+          const res = await payoutApiCall({
+            action: "reopen_processing_payout",
+            withdrawal_id: id,
+            confirm_phrase: typed.trim()
+          });
+          showToast(res.message, "success");
+          await refreshAll();
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+        }
+      } else if (action === "wd-resend-receipt") {
+        btn.disabled = true;
+        const origText = btn.textContent;
+        btn.textContent = "Sending...";
+        try {
+          const res = await payoutApiCall({ action: "resend_receipt", withdrawal_id: id });
+          showToast(res.message, "success");
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
       } else if (action === "edit-partner") {
         const p = state.partners.find(x => x.id === id);
         if (p) openEditPartnerModal(p);
@@ -1667,6 +2104,98 @@
       }
     });
 
+    // ===================== AUTO-PAYOUT OTP & EXECUTE HANDLERS =====================
+    document.getElementById("ap-otp-input").addEventListener("input", (e) => {
+      e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6);
+      document.getElementById("ap-execute-btn").disabled = e.target.value.length !== 6;
+    });
+
+    document.getElementById("ap-send-otp-btn").addEventListener("click", async () => {
+      const wdId = document.getElementById("ap-wd-id").value;
+      if (!wdId) return;
+
+      const btn = document.getElementById("ap-send-otp-btn");
+      const statusBox = document.getElementById("ap-otp-status");
+      btn.disabled = true;
+      btn.textContent = "Sending OTP...";
+
+      try {
+        const res = await payoutApiCall({ action: "send_payout_otp", withdrawal_id: wdId });
+        statusBox.textContent = res.message || "6-digit OTP sent to your Telegram chat.";
+        statusBox.classList.remove("hidden");
+        showToast("Approval OTP sent to Telegram!", "success");
+        document.getElementById("ap-otp-input").focus();
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Resend Telegram OTP";
+      }
+    });
+
+    document.getElementById("auto-payout-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const wdId = document.getElementById("ap-wd-id").value;
+      const otp = document.getElementById("ap-otp-input").value.replace(/\D/g, "");
+      const notes = document.getElementById("ap-notes-input").value.trim() || null;
+
+      if (otp.length !== 6) {
+        return showToast("Enter the 6-digit Telegram OTP code.", "error");
+      }
+
+      const wd = state.currentInspection?.withdrawal;
+      const audit = state.currentInspection?.ledger_audit;
+      if (audit && !audit.is_balanced) {
+        const force = confirm(
+          "WARNING: This partner's Live ledger math shows a discrepancy.\n\nAre you 100% sure you want to send real money via PayVessel anyway?"
+        );
+        if (!force) return;
+      } else if (wd) {
+        const ok = confirm(
+          `Authorize LIVE PayVessel bank transfer?\n\n` +
+          `Net Amount: ${fmtNaira(wd.net_amount)}\n` +
+          `Bank: ${wd.bank_name}\n` +
+          `Account: ${wd.account_number} (${wd.account_name})`
+        );
+        if (!ok) return;
+      }
+
+      const btn = document.getElementById("ap-execute-btn");
+      const origLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Disbursing via PayVessel...";
+
+      try {
+        const res = await payoutApiCall({
+          action: "execute_payout",
+          withdrawal_id: wdId,
+          otp,
+          admin_notes: notes
+        }, true);
+
+        if (res.http_status === 202 || res.status === "processing") {
+          closeAutoPayoutModal();
+          showToast(res.message || "Transfer pending bank confirmation. Click Check Bank Status shortly.");
+          await refreshAll();
+          return;
+        }
+
+        closeAutoPayoutModal();
+        showToast(res.message || "Transfer successful!", "success");
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message || "Auto-payout failed.", "error");
+        document.getElementById("ap-otp-input").value = "";
+        btn.textContent = origLabel;
+        btn.disabled = true;
+        await refreshAll();
+      }
+    });
+
+    document.getElementById("ap-close-top").addEventListener("click", closeAutoPayoutModal);
+    document.getElementById("ap-close-btn").addEventListener("click", closeAutoPayoutModal);
+
+    // ===================== EXISTING FORM HANDLERS =====================
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("login-btn");
