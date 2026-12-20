@@ -147,6 +147,7 @@
       padding: 2px 7px; border-radius: 999px;
     }
     .nav-count.warn { background: #F59E0B; color: #0B1220; }
+    .nav-count.info { background: #38BDF8; color: #071A3A; }
 
     .sidebar-footer {
       margin-top: auto; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.12);
@@ -168,7 +169,7 @@
     }
     .content { padding: 24px; max-width: 1260px; width: 100%; margin: 0 auto; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; margin-bottom: 20px; }
     .stat-card {
       background: var(--surface-white); border: 1px solid var(--border-color);
       border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);
@@ -218,7 +219,7 @@
     }
     .modal-content {
       background: var(--surface-white); border-radius: var(--radius-lg); width: 100%;
-      max-width: 540px; padding: 26px 24px; box-shadow: var(--shadow-md); max-height: 92vh; overflow-y: auto;
+      max-width: 600px; padding: 26px 24px; box-shadow: var(--shadow-md); max-height: 92vh; overflow-y: auto;
     }
     .summary-box {
       background: var(--bg-light); border: 1px solid var(--border-color);
@@ -228,6 +229,26 @@
     .summary-row.highlight {
       margin-top: 6px; padding-top: 9px; border-top: 1px dashed var(--border-color);
       font-size: 0.92rem;
+    }
+    .desc-box {
+      background: #FFFFFF; border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+      padding: 10px 12px; margin-top: 8px; font-size: 0.82rem; color: var(--text-main);
+      white-space: pre-wrap; word-break: break-word; line-height: 1.5;
+    }
+
+    .decision-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
+    }
+    .decision-btn {
+      padding: 10px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-color);
+      background: var(--surface-white); font-size: 0.82rem; font-weight: 700; cursor: pointer;
+      color: var(--text-muted); transition: var(--transition);
+    }
+    .decision-btn.active-approve {
+      border-color: var(--success-text); background: var(--success-bg); color: var(--success-text);
+    }
+    .decision-btn.active-reject {
+      border-color: var(--failed-text); background: var(--failed-bg); color: var(--failed-text);
     }
 
     #toast {
@@ -267,7 +288,7 @@
       <span class="badge badge-navy">Admin Console</span>
     </div>
     <h1 style="font-size:1.3rem;font-weight:800;color:var(--bryt-navy);margin-top:20px;">BRYT Admin Sign In</h1>
-    <p class="text-muted mt-12">Restricted to authorized BRYT Technologies administrators for partner governance, payment reconciliation, and manual payout approvals.</p>
+    <p class="text-muted mt-12">Restricted to authorized BRYT Technologies administrators for API onboarding approvals, payment reconciliation, and manual payout operations.</p>
 
     <div id="auth-error" class="alert alert-danger hidden mt-12"></div>
 
@@ -293,7 +314,7 @@
     <p class="text-muted mt-12" id="forbidden-email"></p>
     <p class="text-muted mt-12">This console is locked strictly to accounts listed in <span class="mono">public.admins</span>.</p>
     <div class="flex mt-20" style="justify-content:center;">
-      <a href="/developers/" class="btn btn-primary">Partner Portal</a>
+      <a href="/portal" class="btn btn-primary">Partner Portal</a>
       <button id="forbidden-logout-btn" class="btn btn-outline" type="button">Sign Out</button>
     </div>
   </div>
@@ -310,7 +331,14 @@
     </div>
 
     <nav class="nav-list" aria-label="Admin Navigation">
-      <button class="nav-btn active" type="button" data-tab="withdrawals">
+      <button class="nav-btn active" type="button" data-tab="applications">
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+          Applications
+        </span>
+        <span id="nav-apps-badge" class="nav-count info hidden">0</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="withdrawals">
         <span class="nav-btn-left">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           Withdrawals
@@ -339,7 +367,8 @@
     </nav>
 
     <div class="sidebar-footer">
-      <a href="/developers/" class="btn-sidebar-ghost">Switch to Partner Portal</a>
+      <a href="/portal" class="btn-sidebar-ghost">Switch to Partner Portal</a>
+      <a href="/" class="btn-sidebar-ghost">Public API Docs</a>
       <div id="admin-email-badge" style="font-size:0.74rem;color:#94A3B8;word-break:break-all;"></div>
       <button id="logout-btn" class="btn-sidebar-ghost" type="button">Sign Out</button>
     </div>
@@ -349,7 +378,7 @@
     <header class="topbar">
       <div class="flex">
         <button id="mobile-menu-btn" class="btn btn-outline btn-sm mobile-menu-btn" type="button">Menu</button>
-        <strong id="topbar-title" style="font-size:1.05rem;color:var(--bryt-navy);">Manual Settlement Withdrawals</strong>
+        <strong id="topbar-title" style="font-size:1.05rem;color:var(--bryt-navy);">API Access Applications</strong>
       </div>
       <div class="flex">
         <button id="refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh Data</button>
@@ -359,8 +388,13 @@
     <main class="content">
       <!-- GLOBAL ADMIN KPI STRIP -->
       <div class="stats-grid">
-        <div class="stat-card navy">
-          <div class="stat-label">Pending Queue (Net to Send)</div>
+        <div id="kpi-apps-card" class="stat-card clickable" title="Review Pending API Access Applications">
+          <div class="stat-label">Pending API Requests</div>
+          <div class="stat-value" id="kpi-pending-apps">0</div>
+          <div class="stat-sub">Awaiting onboarding review</div>
+        </div>
+        <div id="kpi-wd-card" class="stat-card navy clickable" title="Open Withdrawal Queue">
+          <div class="stat-label">Pending Payouts (Net)</div>
           <div class="stat-value" id="kpi-pending-amount">₦0.00</div>
           <div class="stat-sub" id="kpi-pending-count">0 requests awaiting transfer</div>
         </div>
@@ -375,21 +409,59 @@
           <div class="stat-sub">Across all API partners</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">BRYT API Fee Revenue (Live)</div>
+          <div class="stat-label">BRYT API Fee Revenue</div>
           <div class="stat-value" id="kpi-live-fees">₦0.00</div>
-          <div class="stat-sub">Collection fee earnings</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Active Partners</div>
-          <div class="stat-value" id="kpi-partners-count">0 / 0</div>
-          <div class="stat-sub">Active / Total registered</div>
+          <div class="stat-sub" id="kpi-partners-count">0 / 0 Active partners</div>
         </div>
       </div>
 
-      <!-- ==================== TAB 1: WITHDRAWALS ==================== -->
-      <section id="tab-withdrawals" class="tab-panel">
+      <!-- ==================== TAB 0: API ACCESS APPLICATIONS ==================== -->
+      <section id="tab-applications" class="tab-panel">
         <div class="alert alert-info">
-          <strong>Manual Payout Checklist (SLA: 30 min – 3 hrs):</strong> Every withdrawal includes a flat <strong>₦50.00 payout fee</strong> deducted from the requested amount. 1) Verify partner bank details → 2) Manually transfer the exact green <strong>Send to Bank (Net)</strong> amount → 3) Click <strong>Mark Paid</strong> with the bank session/transfer ref (fires signed <span class="mono">withdrawal.paid</span> webhook). Clicking <strong>Reject</strong> atomically refunds the full requested amount back to the partner's Live balance.
+          <strong>One-Click Partner Onboarding:</strong> Every applicant below has already verified their BRYT Pay account and accepted the <strong>BRYT Pay API Usage Policy</strong>. Clicking <strong>Review &amp; Approve</strong> automatically creates the active partner organization, provisions isolated Test &amp; Live wallets, and links their BRYT Pay account as <span class="mono">owner</span>.
+        </div>
+
+        <div class="card">
+          <div class="flex-between">
+            <div>
+              <div class="card-title">API Access Requests</div>
+              <div class="text-muted">Review business details, verify policy compliance, and provision partner workspaces</div>
+            </div>
+            <div class="flex">
+              <select id="app-status-filter" class="form-select" style="width:auto;padding:8px 12px;">
+                <option value="pending">Pending Only</option>
+                <option value="">All Applications</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Business &amp; Category</th>
+                  <th>Applicant &amp; BRYT Account</th>
+                  <th>Contacts (Email / WhatsApp)</th>
+                  <th>Policy</th>
+                  <th>Status</th>
+                  <th>Submitted</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-apps-body">
+                <tr><td colspan="7" class="empty-state">Loading API access requests...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: WITHDRAWALS ==================== -->
+      <section id="tab-withdrawals" class="tab-panel hidden">
+        <div class="alert alert-info">
+          <strong>Manual Payout Checklist (SLA: 30 min – 3 hrs):</strong> Every withdrawal includes a flat <strong>₦50.00 payout fee</strong> deducted from the requested amount. 1) Verify partner bank details &rarr; 2) Manually transfer the exact green <strong>Send to Bank (Net)</strong> amount &rarr; 3) Click <strong>Mark Paid</strong> with the bank session/transfer ref (fires signed <span class="mono">withdrawal.paid</span> webhook). Clicking <strong>Reject</strong> atomically refunds the full requested amount back to the partner's Live balance.
         </div>
 
         <div class="card">
@@ -484,8 +556,8 @@
       <!-- ==================== TAB 3: PARTNERS ==================== -->
       <section id="tab-partners" class="tab-panel hidden">
         <div class="card">
-          <div class="card-title">Onboard New API Partner</div>
-          <div class="text-muted">Automatically provisions isolated Test &amp; Live settlement wallets and optionally links their owner account.</div>
+          <div class="card-title">Manually Onboard New API Partner</div>
+          <div class="text-muted">Use this for direct/VIP onboarding outside the self-service Applications queue. Automatically provisions Test &amp; Live settlement wallets.</div>
 
           <form id="create-partner-form" class="mt-16">
             <div class="form-grid">
@@ -594,6 +666,76 @@
         </div>
       </section>
     </main>
+  </div>
+</div>
+
+<!-- ===================== MODAL: REVIEW API ACCESS APPLICATION ===================== -->
+<div id="review-app-modal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div class="modal-content">
+    <div class="flex-between">
+      <h3 id="ra-title" style="font-size:1.1rem;font-weight:800;color:var(--bryt-navy);">Review API Application</h3>
+      <span id="ra-status-badge"></span>
+    </div>
+
+    <div id="ra-summary" class="summary-box"></div>
+
+    <div id="ra-reviewed-info" class="alert alert-info hidden"></div>
+
+    <form id="review-app-form" class="hidden">
+      <input type="hidden" id="ra-id" />
+      <input type="hidden" id="ra-decision" value="approve" />
+
+      <div class="decision-toggle">
+        <button id="ra-btn-approve-mode" type="button" class="decision-btn active-approve">Approve &amp; Provision</button>
+        <button id="ra-btn-reject-mode" type="button" class="decision-btn">Reject Application</button>
+      </div>
+
+      <div id="ra-approve-fields" class="mt-16">
+        <div class="form-grid">
+          <div>
+            <label class="form-label" for="ra-name">Partner Name</label>
+            <input id="ra-name" class="form-input" type="text" maxlength="80" />
+          </div>
+          <div>
+            <label class="form-label" for="ra-slug">Partner Slug (lowercase)</label>
+            <input id="ra-slug" class="form-input mono" type="text" pattern="[a-z0-9][a-z0-9-]{1,48}[a-z0-9]" />
+          </div>
+          <div>
+            <label class="form-label" for="ra-fee">Fee Percent (%)</label>
+            <input id="ra-fee" class="form-input" type="number" step="0.05" min="0" max="20" value="1.5" />
+          </div>
+          <div>
+            <label class="form-label" for="ra-cap">Fee Cap NGN (Optional)</label>
+            <input id="ra-cap" class="form-input" type="number" step="1" min="0" placeholder="No cap" />
+          </div>
+          <div>
+            <label class="form-label" for="ra-bearer">Default Fee Bearer</label>
+            <select id="ra-bearer" class="form-select">
+              <option value="merchant">Merchant (deducted)</option>
+              <option value="customer">Customer (added on top)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label" for="ra-rpm">Rate Limit (req/min)</label>
+            <input id="ra-rpm" class="form-input" type="number" min="5" max="10000" value="60" />
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-12">
+        <label id="ra-notes-label" class="form-label" for="ra-notes">Admin Notes (Optional)</label>
+        <textarea id="ra-notes" class="form-textarea" rows="3" maxlength="300" placeholder="Internal approval note or rejection reason..."></textarea>
+      </div>
+
+      <div class="flex mt-20" style="justify-content:flex-end;">
+        <button id="ra-cancel-btn" class="btn btn-outline" type="button">Cancel</button>
+        <button id="ra-submit-btn" class="btn btn-success" type="submit">Approve &amp; Activate Partner</button>
+      </div>
+    </form>
+
+    <div id="ra-readonly-footer" class="flex mt-20 hidden" style="justify-content:flex-end;">
+      <button id="ra-close-btn" class="btn btn-outline" type="button">Close</button>
+    </div>
   </div>
 </div>
 
@@ -763,7 +905,8 @@
 
     const state = {
       user: null,
-      activeTab: "withdrawals",
+      activeTab: "applications",
+      accessRequests: [],
       partners: [],
       withdrawals: [],
       exceptions: []
@@ -776,6 +919,21 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    function safeHref(url) {
+      if (!url) return "";
+      const s = String(url).trim();
+      return /^https?:\/\//i.test(s) ? s : "";
+    }
+
+    function toSlug(str) {
+      const cleaned = String(str || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 46);
+      return cleaned.length >= 3 ? cleaned : `${cleaned || "partner"}-ng`;
     }
 
     function fmtNaira(amount) {
@@ -802,8 +960,8 @@
 
     function statusBadge(status) {
       const s = String(status || "").toLowerCase();
-      if (["paid", "active"].includes(s)) return `<span class="badge badge-success">${esc(s)}</span>`;
-      if (["pending", "approved"].includes(s)) return `<span class="badge badge-pending">${esc(s)}</span>`;
+      if (["paid", "active", "approved"].includes(s)) return `<span class="badge badge-success">${esc(s)}</span>`;
+      if (["pending"].includes(s)) return `<span class="badge badge-pending">${esc(s)}</span>`;
       if (["suspended", "rejected", "failed", "underpaid"].includes(s)) return `<span class="badge badge-failed">${esc(s)}</span>`;
       return `<span class="badge badge-muted">${esc(s)}</span>`;
     }
@@ -814,7 +972,7 @@
       el.textContent = msg;
       el.className = "show" + (type ? " " + type : "");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.className = ""; }, 4000);
+      toastTimer = setTimeout(() => { el.className = ""; }, 4500);
     }
 
     let idleTimer;
@@ -869,7 +1027,7 @@
     async function handleLogout(isIdle = false) {
       clearTimeout(idleTimer);
       await sb.auth.signOut().catch(() => {});
-      ["admin-withdrawals-body", "admin-recon-body", "admin-partners-body", "admin-audit-body"].forEach(id => {
+      ["admin-apps-body", "admin-withdrawals-body", "admin-recon-body", "admin-partners-body", "admin-audit-body"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = "";
       });
@@ -884,6 +1042,7 @@
     function switchTab(tab) {
       state.activeTab = tab;
       const titles = {
+        applications: "API Access Applications",
         withdrawals: "Manual Settlement Withdrawals",
         reconciliation: "Payment Exceptions & Reconciliation",
         partners: "Partner Organizations & Governance",
@@ -893,6 +1052,7 @@
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
       setMobileDrawer(false);
+      if (tab === "applications") loadAccessRequests().catch(e => showToast(e.message, "error"));
       if (tab === "reconciliation") loadExceptions().catch(e => showToast(e.message, "error"));
       if (tab === "audit") loadAuditLogs().catch(e => showToast(e.message, "error"));
     }
@@ -927,11 +1087,140 @@
 
     async function refreshAll() {
       try {
-        await Promise.all([loadPartners(), loadWithdrawals(), loadExceptions()]);
+        await Promise.all([loadAccessRequests(), loadPartners(), loadWithdrawals(), loadExceptions()]);
         if (state.activeTab === "audit") await loadAuditLogs();
       } catch (err) {
         showToast(err.message, "error");
       }
+    }
+
+    // ===================== LOAD API ACCESS APPLICATIONS =====================
+    async function loadAccessRequests() {
+      const statusFilter = document.getElementById("app-status-filter").value;
+      const res = await apiCall({ action: "admin_list_access_requests", status: statusFilter });
+      state.accessRequests = res.requests || [];
+      const pendingCount = Number(res.pending_count || 0);
+
+      document.getElementById("kpi-pending-apps").textContent = String(pendingCount);
+      const appsBadge = document.getElementById("nav-apps-badge");
+      appsBadge.textContent = String(pendingCount);
+      appsBadge.classList.toggle("hidden", pendingCount === 0);
+
+      const body = document.getElementById("admin-apps-body");
+      if (!state.accessRequests.length) {
+        body.innerHTML = `<tr><td colspan="7" class="empty-state">No API access applications match this filter.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = state.accessRequests.map(req => {
+        const websiteLink = safeHref(req.website_url);
+        const isPending = req.status === "pending";
+        return `
+          <tr>
+            <td>
+              <strong style="color:var(--bryt-navy);">${esc(req.business_name)}</strong>
+              <div class="text-muted">${esc(req.business_category)}</div>
+              ${websiteLink ? `<div><a href="${esc(websiteLink)}" target="_blank" rel="noopener noreferrer" style="font-size:0.74rem;color:var(--bryt-primary);word-break:break-all;">${esc(websiteLink)}</a></div>` : ""}
+            </td>
+            <td>
+              <div style="font-weight:600;">${esc(req.full_name)}</div>
+              <div class="mono text-muted">${esc(req.bryt_account_email)}</div>
+              <div class="mono text-muted">WA: ${esc(req.account_whatsapp)}</div>
+            </td>
+            <td>
+              <div class="mono">${esc(req.business_email)}</div>
+              <div class="mono text-muted">Biz WA: ${esc(req.business_whatsapp)}</div>
+            </td>
+            <td>
+              ${req.policy_accepted ? '<span class="badge badge-success">Accepted</span>' : '<span class="badge badge-failed">No</span>'}
+              <div class="text-muted" style="font-size:0.7rem;margin-top:3px;">${esc(req.policy_version || "v1.0")}</div>
+            </td>
+            <td>${statusBadge(req.status)}</td>
+            <td class="text-muted">${fmtDate(req.created_at)}</td>
+            <td>
+              ${isPending
+                ? `<button class="btn btn-primary btn-sm" type="button" data-action="review-app" data-id="${esc(req.id)}">Review &amp; Approve</button>`
+                : `<button class="btn btn-outline btn-sm" type="button" data-action="review-app" data-id="${esc(req.id)}">View Details</button>`}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function setReviewDecisionMode(mode) {
+      const isApprove = mode === "approve";
+      document.getElementById("ra-decision").value = mode;
+      document.getElementById("ra-btn-approve-mode").className = "decision-btn" + (isApprove ? " active-approve" : "");
+      document.getElementById("ra-btn-reject-mode").className = "decision-btn" + (!isApprove ? " active-reject" : "");
+      document.getElementById("ra-approve-fields").classList.toggle("hidden", !isApprove);
+
+      document.getElementById("ra-name").required = isApprove;
+      document.getElementById("ra-slug").required = isApprove;
+      document.getElementById("ra-fee").required = isApprove;
+      document.getElementById("ra-rpm").required = isApprove;
+
+      document.getElementById("ra-notes-label").textContent = isApprove
+        ? "Admin Notes (Optional — Internal)"
+        : "Rejection Reason (Shown to applicant in Portal)";
+      document.getElementById("ra-notes").placeholder = isApprove
+        ? "e.g. Verified business website and category"
+        : "e.g. Please provide a clearer business description or website link";
+
+      const submitBtn = document.getElementById("ra-submit-btn");
+      submitBtn.className = "btn " + (isApprove ? "btn-success" : "btn-danger");
+      submitBtn.textContent = isApprove ? "Approve & Activate Partner" : "Reject Application";
+    }
+
+    function openReviewAppModal(req) {
+      document.getElementById("ra-id").value = req.id;
+      document.getElementById("ra-title").textContent = req.status === "pending"
+        ? `Review: ${req.business_name}`
+        : `Application: ${req.business_name}`;
+      document.getElementById("ra-status-badge").innerHTML = statusBadge(req.status);
+
+      const websiteLink = safeHref(req.website_url);
+      document.getElementById("ra-summary").innerHTML = `
+        <div class="summary-row"><span class="text-muted">Full Name</span><strong>${esc(req.full_name)}</strong></div>
+        <div class="summary-row"><span class="text-muted">Business Name</span><strong>${esc(req.business_name)}</strong></div>
+        <div class="summary-row"><span class="text-muted">Business Category</span><span>${esc(req.business_category)}</span></div>
+        <div class="summary-row"><span class="text-muted">BRYT Account Email</span><span class="mono">${esc(req.bryt_account_email)}</span></div>
+        <div class="summary-row"><span class="text-muted">Personal WhatsApp</span><span class="mono">${esc(req.account_whatsapp)}</span></div>
+        <div class="summary-row"><span class="text-muted">Business Email</span><span class="mono">${esc(req.business_email)}</span></div>
+        <div class="summary-row"><span class="text-muted">Business WhatsApp</span><span class="mono">${esc(req.business_whatsapp)}</span></div>
+        <div class="summary-row"><span class="text-muted">Website</span><span>${websiteLink ? `<a href="${esc(websiteLink)}" target="_blank" rel="noopener noreferrer" style="color:var(--bryt-primary);">${esc(websiteLink)}</a>` : "Not provided"}</span></div>
+        <div class="summary-row"><span class="text-muted">Policy Accepted</span><span>${req.policy_accepted ? `Yes (${fmtDate(req.policy_accepted_at)})` : "No"}</span></div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border-color);">
+          <div class="text-muted" style="font-weight:700;font-size:0.74rem;text-transform:uppercase;">Business Description</div>
+          <div class="desc-box">${esc(req.business_description)}</div>
+        </div>
+      `;
+
+      const form = document.getElementById("review-app-form");
+      const readonlyFooter = document.getElementById("ra-readonly-footer");
+      const reviewedInfo = document.getElementById("ra-reviewed-info");
+
+      if (req.status === "pending") {
+        reviewedInfo.classList.add("hidden");
+        readonlyFooter.classList.add("hidden");
+        form.classList.remove("hidden");
+
+        document.getElementById("ra-name").value = req.business_name || "";
+        document.getElementById("ra-slug").value = toSlug(req.business_name);
+        document.getElementById("ra-fee").value = "1.5";
+        document.getElementById("ra-cap").value = "";
+        document.getElementById("ra-bearer").value = "merchant";
+        document.getElementById("ra-rpm").value = "60";
+        document.getElementById("ra-notes").value = "";
+        setReviewDecisionMode("approve");
+      } else {
+        form.classList.add("hidden");
+        readonlyFooter.classList.remove("hidden");
+        reviewedInfo.textContent = `Status: ${req.status.toUpperCase()} on ${fmtDate(req.reviewed_at)}` +
+          (req.admin_notes ? ` — Notes: ${req.admin_notes}` : "");
+        reviewedInfo.classList.remove("hidden");
+      }
+
+      document.getElementById("review-app-modal").classList.remove("hidden");
     }
 
     async function loadPartners() {
@@ -951,7 +1240,7 @@
 
       document.getElementById("kpi-live-collected").textContent = fmtNaira(totalLiveCollected);
       document.getElementById("kpi-live-fees").textContent = fmtNaira(totalLiveFees);
-      document.getElementById("kpi-partners-count").textContent = `${activeCount} / ${state.partners.length}`;
+      document.getElementById("kpi-partners-count").textContent = `${activeCount} / ${state.partners.length} Active partners`;
 
       const auditSel = document.getElementById("audit-partner-filter");
       const currentAuditPartner = auditSel.value;
@@ -1352,7 +1641,10 @@
       const action = btn.dataset.action;
       const id = btn.dataset.id;
 
-      if (action === "edit-partner") {
+      if (action === "review-app") {
+        const req = state.accessRequests.find(x => x.id === id);
+        if (req) openReviewAppModal(req);
+      } else if (action === "edit-partner") {
         const p = state.partners.find(x => x.id === id);
         if (p) openEditPartnerModal(p);
       } else if (action === "link-member") {
@@ -1405,16 +1697,60 @@
     document.getElementById("mobile-menu-btn").addEventListener("click", () => setMobileDrawer(true));
     document.getElementById("drawer-backdrop").addEventListener("click", () => setMobileDrawer(false));
     document.getElementById("refresh-btn").addEventListener("click", refreshAll);
+
+    document.getElementById("kpi-apps-card").addEventListener("click", () => switchTab("applications"));
+    document.getElementById("kpi-wd-card").addEventListener("click", () => switchTab("withdrawals"));
     document.getElementById("kpi-recon-card").addEventListener("click", () => switchTab("reconciliation"));
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    document.getElementById("app-status-filter").addEventListener("change", () => loadAccessRequests().catch(e => showToast(e.message, "error")));
     document.getElementById("wd-status-filter").addEventListener("change", () => loadWithdrawals().catch(e => showToast(e.message, "error")));
     document.getElementById("recon-env-filter").addEventListener("change", () => loadExceptions().catch(e => showToast(e.message, "error")));
     document.getElementById("recon-type-filter").addEventListener("change", () => loadExceptions().catch(e => showToast(e.message, "error")));
     document.getElementById("audit-apply-btn").addEventListener("click", () => loadAuditLogs().catch(e => showToast(e.message, "error")));
+
+    document.getElementById("ra-btn-approve-mode").addEventListener("click", () => setReviewDecisionMode("approve"));
+    document.getElementById("ra-btn-reject-mode").addEventListener("click", () => setReviewDecisionMode("reject"));
+
+    document.getElementById("review-app-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("ra-submit-btn");
+      const decision = document.getElementById("ra-decision").value;
+      const requestId = document.getElementById("ra-id").value;
+      const adminNotes = document.getElementById("ra-notes").value.trim() || null;
+
+      const payload = {
+        action: "admin_review_access_request",
+        request_id: requestId,
+        decision,
+        admin_notes: adminNotes
+      };
+
+      if (decision === "approve") {
+        const capVal = document.getElementById("ra-cap").value.trim();
+        payload.name = document.getElementById("ra-name").value.trim();
+        payload.slug = document.getElementById("ra-slug").value.trim().toLowerCase();
+        payload.fee_percent = Number(document.getElementById("ra-fee").value);
+        payload.fee_cap = capVal === "" ? null : Number(capVal);
+        payload.default_fee_bearer = document.getElementById("ra-bearer").value;
+        payload.rate_limit_rpm = Number(document.getElementById("ra-rpm").value);
+      }
+
+      btn.disabled = true;
+      try {
+        const res = await apiCall(payload);
+        document.getElementById("review-app-modal").classList.add("hidden");
+        showToast(res.message, "success");
+        await refreshAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     document.getElementById("np-name").addEventListener("input", (e) => {
       const slugInput = document.getElementById("np-slug");
@@ -1558,6 +1894,12 @@
       }
     });
 
+    document.getElementById("ra-cancel-btn").addEventListener("click", () => {
+      document.getElementById("review-app-modal").classList.add("hidden");
+    });
+    document.getElementById("ra-close-btn").addEventListener("click", () => {
+      document.getElementById("review-app-modal").classList.add("hidden");
+    });
     document.getElementById("rwd-cancel-btn").addEventListener("click", () => {
       document.getElementById("resolve-wd-modal").classList.add("hidden");
     });

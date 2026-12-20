@@ -42,17 +42,6 @@
   ],
   "redirects": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
-      "destination": "/developers/",
-      "permanent": false
-    },
-    {
       "source": "/auth/:path*",
       "has": [
         {
@@ -60,7 +49,7 @@
           "value": "developer.brytpay.name.ng"
         }
       ],
-      "destination": "/developers/",
+      "destination": "/portal",
       "permanent": false
     },
     {
@@ -71,7 +60,7 @@
           "value": "developer.brytpay.name.ng"
         }
       ],
-      "destination": "/developers/",
+      "destination": "/portal",
       "permanent": false
     },
     {
@@ -87,6 +76,46 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer.brytpay.name.ng"
+        }
+      ],
+      "destination": "/developers/index.html"
+    },
+    {
+      "source": "/portal",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer.brytpay.name.ng"
+        }
+      ],
+      "destination": "/developers/portal.html"
+    },
+    {
+      "source": "/portal/",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer.brytpay.name.ng"
+        }
+      ],
+      "destination": "/developers/portal.html"
+    },
+    {
+      "source": "/docs",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer.brytpay.name.ng"
+        }
+      ],
+      "destination": "/developers/index.html"
+    },
     {
       "source": "/api/v1/:path*",
       "destination": "https://yivxlmjaiczsnxakumof.supabase.co/functions/v1/api-v1/:path*"

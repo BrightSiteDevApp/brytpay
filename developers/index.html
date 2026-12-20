@@ -3,28 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BRYT Pay Developers | Partner API &amp; Settlement Portal</title>
-  <meta name="theme-color" content="#1D5ED0" />
-  <meta name="robots" content="noindex, nofollow" />
+  <title>BRYT Pay Developers | Dynamic Bank Transfer Payment API for Nigeria</title>
+  <meta name="description" content="Accept instant Nigerian bank transfer payments inside your app with dynamic virtual accounts, HMAC-SHA256 webhooks, and transparent pay-as-you-go pricing." />
+  <meta name="theme-color" content="#071A3A" />
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
   <link rel="apple-touch-icon" href="/assets/img/brytpay-logo1.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bryt-primary: #1D5ED0;
       --bryt-primary-hover: #174EB0;
       --bryt-accent: #159FE3;
       --bryt-navy: #071A3A;
+      --bryt-slate: #0F274F;
       --bryt-black: #0B1220;
       --bryt-white: #FFFFFF;
 
       --bg-light: #F5F8FC;
       --surface-white: #FFFFFF;
       --border-color: #E2E8F0;
-      --border-focus: #1D5ED0;
       --text-main: #0B1220;
       --text-muted: #64748B;
 
@@ -37,1711 +36,1235 @@
 
       --radius-sm: 8px;
       --radius-md: 12px;
-      --radius-lg: 16px;
-      --shadow-sm: 0 2px 8px rgba(7, 26, 58, 0.04);
-      --shadow-md: 0 10px 25px rgba(7, 26, 58, 0.08);
+      --radius-lg: 18px;
+      --shadow-sm: 0 2px 10px rgba(7, 26, 58, 0.04);
+      --shadow-md: 0 14px 34px rgba(7, 26, 58, 0.09);
       --transition: 0.2s ease;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body { background-color: var(--bg-light); color: var(--text-main); line-height: 1.5; min-height: 100vh; overflow-x: hidden; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg-light); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
+    a { text-decoration: none; color: inherit; }
 
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     .hidden { display: none !important; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.8rem; }
-    .text-muted { color: var(--text-muted); font-size: 0.82rem; }
-    .flex { display: flex; align-items: center; gap: 10px; }
-    .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .mt-12 { margin-top: 12px; }
-    .mt-16 { margin-top: 16px; }
-    .mt-20 { margin-top: 20px; }
 
+    /* Buttons */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 11px 18px; border-radius: var(--radius-sm); border: 1.5px solid transparent;
+      padding: 11px 20px; border-radius: var(--radius-sm); border: 1.5px solid transparent;
       font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: var(--transition);
-      text-decoration: none; white-space: nowrap;
+      white-space: nowrap;
     }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none !important; }
     .btn-primary {
-      background: linear-gradient(to right, var(--bryt-primary), var(--bryt-accent));
-      color: var(--bryt-white); box-shadow: 0 4px 12px rgba(29, 94, 208, 0.22);
+      background: linear-gradient(135deg, var(--bryt-primary), var(--bryt-accent));
+      color: var(--bryt-white); box-shadow: 0 6px 18px rgba(29, 94, 208, 0.25);
     }
-    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(29, 94, 208, 0.32); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(29, 94, 208, 0.34); }
     .btn-navy { background: var(--bryt-navy); color: var(--bryt-white); }
-    .btn-navy:hover:not(:disabled) { background: #0c2754; }
+    .btn-navy:hover { background: var(--bryt-slate); }
     .btn-outline { background: var(--surface-white); border-color: var(--border-color); color: var(--bryt-navy); }
-    .btn-outline:hover:not(:disabled) { border-color: var(--bryt-primary); color: var(--bryt-primary); background: #F0F6FF; }
-    .btn-danger { background: var(--failed-bg); color: var(--failed-text); }
-    .btn-danger:hover:not(:disabled) { background: #fecaca; }
-    .btn-sm { padding: 7px 12px; font-size: 0.76rem; }
+    .btn-outline:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); background: #F0F6FF; }
+    .btn-ghost-dark {
+      background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.2); color: #FFFFFF;
+    }
+    .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-sm { padding: 8px 14px; font-size: 0.78rem; }
 
-    .badge {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.4px;
-    }
-    .badge-success { background: var(--success-bg); color: var(--success-text); }
-    .badge-pending { background: var(--pending-bg); color: var(--pending-text); }
-    .badge-failed { background: var(--failed-bg); color: var(--failed-text); }
-    .badge-primary { background: #F0F6FF; color: var(--bryt-primary); }
-    .badge-muted { background: #E2E8F0; color: #475569; }
-
-    .form-label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--bryt-navy); margin-bottom: 6px; }
-    .form-input, .form-select {
-      width: 100%; padding: 12px 14px; border: 1.5px solid var(--border-color);
-      border-radius: var(--radius-sm); font-size: 0.88rem; color: var(--text-main);
-      background: var(--surface-white); outline: none; transition: var(--transition);
-    }
-    .form-input:focus, .form-select:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(29, 94, 208, 0.12); }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-
-    .auth-shell {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
-      background:
-        radial-gradient(circle at 90% 10%, rgba(21, 159, 227, 0.12) 0%, transparent 45%),
-        radial-gradient(circle at 10% 90%, rgba(29, 94, 208, 0.10) 0%, transparent 45%),
-        var(--bg-light);
-    }
-    .auth-card {
-      width: 100%; max-width: 440px; background: var(--surface-white);
-      border: 1px solid var(--border-color); border-radius: var(--radius-lg);
-      padding: 34px 28px; box-shadow: var(--shadow-md);
-    }
-    .auth-logo { height: 34px; width: auto; object-fit: contain; }
-    .dev-pill {
+    /* Badges */
+    .pill {
       display: inline-flex; align-items: center; gap: 6px;
-      padding: 4px 10px; border-radius: 999px; background: #F0F6FF; color: var(--bryt-primary);
-      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.5px;
     }
+    .pill-blue { background: #EBF3FF; color: var(--bryt-primary); }
+    .pill-dark { background: rgba(21, 159, 227, 0.18); color: #7DD3FC; border: 1px solid rgba(125, 211, 252, 0.25); }
+    .pill-green { background: var(--success-bg); color: var(--success-text); }
+    .pill-amber { background: var(--pending-bg); color: var(--pending-text); }
+    .pill-red { background: var(--failed-bg); color: var(--failed-text); }
 
-    .app-shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
-
-    .sidebar {
-      background: var(--surface-white); border-right: 1px solid var(--border-color);
-      padding: 20px 16px; display: flex; flex-direction: column; gap: 18px;
-      position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 60;
+    .method-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 3px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 800;
+      font-family: ui-monospace, monospace; letter-spacing: 0.4px;
     }
-    .sidebar-brand {
+    .method-get { background: #DBEAFE; color: #1D4ED8; }
+    .method-post { background: #D1FAE5; color: #047857; }
+
+    /* Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .nav-inner {
       display: flex; align-items: center; justify-content: space-between;
-      padding-bottom: 14px; border-bottom: 1px solid var(--border-color);
+      height: 68px; gap: 16px;
     }
-    .sidebar-brand img { height: 28px; width: auto; object-fit: contain; }
-
-    .nav-list { display: flex; flex-direction: column; gap: 4px; }
-    .nav-btn {
-      width: 100%; text-align: left; padding: 11px 14px; border-radius: var(--radius-sm);
-      border: none; background: transparent; color: var(--text-muted);
-      font-size: 0.86rem; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; gap: 10px; transition: var(--transition);
+    .brand-link { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-link img { height: 28px; width: auto; object-fit: contain; }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
+    .nav-links a { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); transition: var(--transition); }
+    .nav-links a:hover { color: var(--bryt-primary); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .nav-toggle {
+      display: none; background: var(--bg-light); border: 1px solid var(--border-color);
+      color: var(--bryt-navy); width: 38px; height: 38px; border-radius: 8px;
+      align-items: center; justify-content: center; cursor: pointer;
     }
-    .nav-btn:hover { background: var(--bg-light); color: var(--bryt-navy); }
-    .nav-btn.active { background: #F0F6FF; color: var(--bryt-primary); font-weight: 700; }
-    .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
-
-    .sidebar-footer {
-      margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-color);
-      display: flex; flex-direction: column; gap: 8px;
+    .mobile-drawer {
+      display: none; border-top: 1px solid var(--border-color); background: var(--surface-white);
+      padding: 16px 20px 20px; flex-direction: column; gap: 12px;
     }
-
-    .main-area { display: flex; flex-direction: column; min-width: 0; }
-    .topbar {
-      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border-color); padding: 14px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-      position: sticky; top: 0; z-index: 40;
+    .mobile-drawer.open { display: flex; }
+    .mobile-drawer a.drawer-link {
+      font-size: 0.9rem; font-weight: 600; color: var(--bryt-navy); padding: 8px 0;
+      border-bottom: 1px solid #F1F5F9;
     }
 
-    .env-toggle {
-      display: inline-flex; background: var(--bg-light); padding: 4px;
-      border-radius: var(--radius-sm); border: 1px solid var(--border-color);
+    /* Hero */
+    .hero {
+      background:
+        radial-gradient(circle at 85% 15%, rgba(21, 159, 227, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 12% 85%, rgba(29, 94, 208, 0.26) 0%, transparent 48%),
+        var(--bryt-navy);
+      color: #FFFFFF; padding: 68px 0 64px; position: relative; overflow: hidden;
     }
-    .env-btn {
-      padding: 6px 14px; border-radius: 6px; border: none; background: transparent;
-      font-size: 0.78rem; font-weight: 700; cursor: pointer; color: var(--text-muted); transition: var(--transition);
+    .hero-grid {
+      display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 36px; align-items: center;
     }
-    .env-btn.active-test { background: var(--pending-bg); color: var(--pending-text); }
-    .env-btn.active-live { background: var(--success-bg); color: var(--success-text); }
+    .hero h1 {
+      font-size: clamp(1.9rem, 3.6vw, 2.85rem); font-weight: 800; line-height: 1.15;
+      letter-spacing: -0.02em; margin-top: 16px;
+    }
+    .hero-sub {
+      font-size: 0.98rem; color: #CBD5E1; margin-top: 16px; max-width: 540px; line-height: 1.65;
+    }
+    .hero-cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+    .hero-account-note {
+      margin-top: 18px; font-size: 0.8rem; color: #94A3B8;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .hero-account-note a { color: #7DD3FC; font-weight: 700; }
+    .hero-account-note a:hover { color: #FFFFFF; }
 
-    .env-banner {
-      padding: 9px 24px; font-size: 0.78rem; font-weight: 600;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    .hero-metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin-top: 44px; padding-top: 28px; border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .env-banner.test { background: #FFFBEB; color: var(--pending-text); border-bottom: 1px solid #FDE68A; }
-    .env-banner.live { background: #ECFDF5; color: var(--success-text); border-bottom: 1px solid #A7F3D0; }
+    .metric-item strong { display: block; font-size: 1.25rem; font-weight: 800; color: #FFFFFF; }
+    .metric-item span { font-size: 0.76rem; color: #94A3B8; }
 
-    .content { padding: 24px; max-width: 1180px; width: 100%; margin: 0 auto; }
+    /* Code Window */
+    .code-window {
+      background: #080D18; border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+    }
+    .code-window-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: #0E1629; border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.74rem; color: #94A3B8;
+    }
+    .code-dots { display: flex; gap: 6px; align-items: center; }
+    .code-dot { width: 9px; height: 9px; border-radius: 50%; }
+    .code-pre {
+      padding: 16px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.77rem; line-height: 1.62; color: #E2E8F0; margin: 0;
+    }
+    .btn-copy-code {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #CBD5E1; padding: 4px 10px; border-radius: 6px; font-size: 0.7rem;
+      font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .btn-copy-code:hover { background: var(--bryt-primary); color: #FFFFFF; border-color: var(--bryt-primary); }
 
-    .settlement-hero {
-      background: var(--bryt-navy); border-radius: var(--radius-lg); padding: 26px 24px;
-      color: var(--bryt-white); box-shadow: var(--shadow-md); position: relative; overflow: hidden;
-      margin-bottom: 18px;
-    }
-    .settlement-hero::after {
-      content: ''; position: absolute; top: -60px; right: -40px; width: 240px; height: 240px;
-      background: radial-gradient(circle, rgba(29, 94, 208, 0.45) 0%, transparent 70%);
-      pointer-events: none;
-    }
-    .settlement-hero-grid {
-      position: relative; z-index: 2; display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; align-items: end;
-    }
-    .hero-kicker { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--bryt-accent); font-weight: 700; }
-    .hero-amount { font-size: 2rem; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; }
-    .hero-metric-label { font-size: 0.72rem; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
-    .hero-metric-val { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
-    .btn-ghost-light {
-      background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 0.74rem; font-weight: 600; cursor: pointer;
-    }
-    .btn-ghost-light:hover { background: rgba(255, 255, 255, 0.2); }
+    /* Sections */
+    .section { padding: 68px 0; }
+    .section-alt { background: var(--surface-white); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+    .section-head { max-width: 680px; margin-bottom: 34px; }
+    .section-head h2 { font-size: clamp(1.45rem, 2.6vw, 2rem); font-weight: 800; color: var(--bryt-navy); margin-top: 10px; line-height: 1.22; }
+    .section-head p { color: var(--text-muted); font-size: 0.92rem; margin-top: 10px; }
 
+    /* Feature & Flow Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
     .card {
       background: var(--surface-white); border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg); padding: 22px; box-shadow: var(--shadow-sm);
+      border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm);
     }
-    .card + .card { margin-top: 18px; }
-    .card-title { font-size: 1rem; font-weight: 700; color: var(--bryt-navy); margin-bottom: 4px; }
-
-    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
-    .stat-card {
-      background: var(--surface-white); border: 1px solid var(--border-color);
-      border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow-sm);
+    .card h3 { font-size: 1rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 8px; }
+    .card p { font-size: 0.85rem; color: var(--text-muted); }
+    .feature-icon {
+      width: 42px; height: 42px; border-radius: 10px; background: #EBF3FF; color: var(--bryt-primary);
+      display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
     }
-    .stat-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .stat-value { font-size: 1.4rem; font-weight: 800; color: var(--bryt-navy); margin-top: 6px; }
-    .stat-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+    .feature-icon svg { width: 20px; height: 20px; }
 
-    .policy-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .policy-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
-      background: var(--bg-light); border: 1px solid var(--border-color); color: var(--bryt-navy);
+    /* Onboarding Banner */
+    .onboarding-steps {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 20px;
     }
-
-    .payout-breakdown {
-      background: var(--bg-light); border: 1px solid var(--border-color); border-radius: var(--radius-sm);
-      padding: 12px 14px; margin-top: 12px; max-width: 560px; font-size: 0.82rem;
-      display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between;
+    .step-box {
+      background: var(--bg-light); border: 1px solid var(--border-color);
+      border-radius: var(--radius-md); padding: 18px;
     }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 8px; background: var(--bryt-primary);
+      color: #FFFFFF; font-size: 0.78rem; font-weight: 800; margin-bottom: 10px;
+    }
+    .step-box h4 { font-size: 0.9rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 6px; }
+    .step-box p { font-size: 0.8rem; color: var(--text-muted); }
 
-    .table-wrap { overflow-x: auto; margin-top: 14px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    /* Pricing & Fee Calculator */
+    .pricing-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 22px; align-items: stretch; }
+    .price-big { font-size: 2.3rem; font-weight: 800; color: var(--bryt-navy); letter-spacing: -0.03em; line-height: 1.1; }
+    .price-list { list-style: none; margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .price-list li {
+      display: flex; align-items: flex-start; gap: 10px; font-size: 0.84rem; color: var(--text-main);
+    }
+    .price-list svg { width: 17px; height: 17px; color: var(--success-text); flex-shrink: 0; margin-top: 2px; }
+
+    .calc-card {
+      background: var(--bryt-navy); color: #FFFFFF; border-radius: var(--radius-lg);
+      padding: 26px; box-shadow: var(--shadow-md); display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .calc-label { font-size: 0.75rem; font-weight: 700; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+    .calc-input {
+      width: 100%; padding: 13px 14px; border-radius: var(--radius-sm);
+      border: 1.5px solid rgba(148, 163, 184, 0.3); background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF; font-size: 1.1rem; font-weight: 800; outline: none;
+    }
+    .calc-input:focus { border-color: var(--bryt-accent); }
+    .bearer-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
+      background: rgba(255, 255, 255, 0.06); padding: 4px; border-radius: var(--radius-sm);
+    }
+    .bearer-btn {
+      padding: 9px 10px; border: none; border-radius: 6px; background: transparent;
+      color: #CBD5E1; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .bearer-btn.active { background: var(--bryt-primary); color: #FFFFFF; }
+    .calc-results {
+      margin-top: 18px; padding-top: 16px; border-top: 1px dashed rgba(255, 255, 255, 0.18);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .calc-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.86rem; }
+    .calc-row span { color: #94A3B8; }
+    .calc-row strong { font-size: 1rem; color: #FFFFFF; }
+    .calc-row.highlight strong { font-size: 1.25rem; color: #34D399; }
+
+    /* Docs Navigation & Layout */
+    .docs-subnav {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px;
+      position: sticky; top: 76px; z-index: 30; background: rgba(245, 248, 252, 0.94);
+      backdrop-filter: blur(8px); padding: 10px 0;
+    }
+    .docs-chip {
+      padding: 7px 13px; border-radius: 999px; background: var(--surface-white);
+      border: 1px solid var(--border-color); font-size: 0.78rem; font-weight: 700;
+      color: var(--bryt-navy); transition: var(--transition);
+    }
+    .docs-chip:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); background: #F0F6FF; }
+
+    .doc-block { margin-bottom: 28px; scroll-margin-top: 140px; }
+    .doc-block h3 { font-size: 1.15rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 8px; }
+    .doc-block h4 { font-size: 0.95rem; font-weight: 800; color: var(--bryt-navy); margin: 20px 0 8px; }
+    .doc-block p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--surface-white); margin: 14px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
     th {
-      text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px;
-      color: var(--text-muted); padding: 10px 12px; border-bottom: 1px solid var(--border-color); white-space: nowrap;
+      text-align: left; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--text-muted); background: #F8FAFC; padding: 11px 14px; border-bottom: 1px solid var(--border-color); white-space: nowrap;
     }
-    td { padding: 13px 12px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+    td { padding: 12px 14px; border-bottom: 1px solid #F1F5F9; vertical-align: top; color: var(--text-main); }
     tr:last-child td { border-bottom: none; }
-    .empty-state { text-align: center; padding: 32px 16px; color: var(--text-muted); font-size: 0.88rem; }
-
-    .code-block {
-      background: #080D18; color: #E2E8F0; border-radius: var(--radius-md);
-      padding: 14px 16px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem; line-height: 1.6; margin-top: 12px;
-    }
-    .alert { padding: 12px 14px; border-radius: var(--radius-sm); font-size: 0.83rem; margin-bottom: 14px; }
-    .alert-danger { background: var(--failed-bg); color: var(--failed-text); border: 1px solid #FECACA; }
-    .alert-info { background: #F0F6FF; color: var(--bryt-navy); border: 1px solid #BFDBFE; }
-    .alert-warning { background: var(--pending-bg); color: var(--pending-text); border: 1px solid #FDE68A; }
-
-    .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-    .check-pill {
-      display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px;
-      border: 1.5px solid var(--border-color); border-radius: var(--radius-sm);
-      font-size: 0.78rem; font-weight: 600; color: var(--bryt-navy); cursor: pointer;
+    code.inline {
+      background: #EFF6FF; color: var(--bryt-primary); padding: 2px 6px; border-radius: 5px;
+      font-family: ui-monospace, monospace; font-size: 0.78rem; font-weight: 600; word-break: break-word;
     }
 
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(7, 26, 58, 0.65); backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+    /* Endpoint Cards */
+    .endpoint-item {
+      border: 1px solid var(--border-color); border-radius: var(--radius-md);
+      background: var(--surface-white); padding: 20px; margin-bottom: 16px;
     }
-    .modal-content {
-      background: var(--surface-white); border-radius: var(--radius-lg); width: 100%;
-      max-width: 520px; padding: 26px 24px; box-shadow: var(--shadow-md);
+    .endpoint-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 10px;
     }
-    .secret-box {
-      background: #080D18; color: #38BDF8; padding: 12px 14px; border-radius: var(--radius-sm);
-      word-break: break-all; font-family: ui-monospace, monospace; font-size: 0.82rem; margin: 10px 0;
-      border: 1px solid rgba(56, 189, 248, 0.25);
+    .endpoint-path { font-family: ui-monospace, monospace; font-size: 0.88rem; font-weight: 700; color: var(--bryt-navy); word-break: break-all; }
+
+    /* Code Tabs */
+    .lang-tabs { display: flex; gap: 6px; }
+    .lang-tab {
+      background: transparent; border: 1px solid rgba(148, 163, 184, 0.25); color: #94A3B8;
+      padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .lang-tab.active { background: var(--bryt-primary); border-color: var(--bryt-primary); color: #FFFFFF; }
+
+    /* Callout */
+    .callout {
+      padding: 14px 16px; border-radius: var(--radius-sm); font-size: 0.83rem; margin: 14px 0;
+      border-left: 4px solid var(--bryt-primary); background: #F0F6FF; color: var(--bryt-navy);
+    }
+    .callout-warn { border-left-color: #D97706; background: #FFFBEB; color: #92400E; }
+
+    /* Checklist */
+    .checklist { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+    .checklist li {
+      background: var(--bg-light); border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+      padding: 12px 14px; font-size: 0.82rem; color: var(--text-main); display: flex; gap: 10px; align-items: flex-start;
+    }
+    .check-num {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bryt-primary); color: #fff;
+      font-size: 0.7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
     }
 
-    #toast {
-      position: fixed; bottom: 20px; right: 20px; z-index: 300;
-      background: var(--bryt-navy); color: #fff; padding: 12px 18px; border-radius: var(--radius-md);
-      font-size: 0.84rem; font-weight: 600; box-shadow: var(--shadow-md);
-      transform: translateY(130%); transition: transform 0.2s ease; max-width: 380px;
+    /* Footer */
+    .footer {
+      background: var(--bryt-navy); color: #CBD5E1; padding: 48px 0 32px;
     }
-    #toast.show { transform: translateY(0); }
-    #toast.error { background: var(--failed-text); }
-    #toast.success { background: var(--success-text); }
+    .footer-grid {
+      display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px;
+      padding-bottom: 28px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .footer-brand img { height: 28px; filter: brightness(0) invert(1); margin-bottom: 12px; }
+    .footer h4 { color: #FFFFFF; font-size: 0.85rem; font-weight: 800; margin-bottom: 12px; }
+    .footer-links { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.82rem; }
+    .footer-links a:hover { color: #FFFFFF; }
+    .footer-bottom {
+      margin-top: 22px; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; font-size: 0.76rem; color: #94A3B8;
+    }
 
-    .mobile-menu-btn { display: none; }
-    .drawer-backdrop { position: fixed; inset: 0; background: rgba(7, 26, 58, 0.45); z-index: 50; display: none; }
-    .drawer-backdrop.open { display: block; }
+    @media (max-width: 960px) {
+      .hero-grid, .pricing-grid, .grid-3, .onboarding-steps, .footer-grid { grid-template-columns: 1fr; }
+      .hero-metrics { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .checklist { grid-template-columns: 1fr; }
+    }
 
-    @media (max-width: 880px) {
-      .app-shell { grid-template-columns: 1fr; }
-      .sidebar {
-        position: fixed; left: -280px; top: 0; bottom: 0; width: 264px;
-        transition: left 0.22s ease; box-shadow: 8px 0 30px rgba(7, 26, 58, 0.18);
-      }
-      .sidebar.open { left: 0; }
-      .mobile-menu-btn { display: inline-flex; }
-      .content { padding: 16px; }
-      .topbar { padding: 12px 16px; }
-      .env-banner { padding: 9px 16px; }
-      .hero-amount { font-size: 1.6rem; }
+    @media (max-width: 780px) {
+      .nav-links, .nav-actions { display: none; }
+      .nav-toggle { display: inline-flex; }
+      .hero { padding: 44px 0 46px; }
+      .section { padding: 48px 0; }
     }
   </style>
 </head>
-<body class="landing-page">
+<body>
 
-<!-- ===================== LOGIN VIEW ===================== -->
-<div id="auth-view" class="auth-shell">
-  <div class="auth-card">
-    <div class="flex-between">
-      <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" class="auth-logo" />
-      <span class="dev-pill">Developers</span>
-    </div>
+  <!-- ===================== NAVBAR ===================== -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand-link">
+        <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" />
+        <span class="pill pill-blue">Developers</span>
+      </a>
 
-    <h1 style="font-size:1.35rem;font-weight:800;color:var(--bryt-navy);margin-top:20px;">Sign In to Partner Portal</h1>
-    <p class="text-muted mt-12">Manage your BRYT Pay API keys, dynamic bank transfer collections, webhooks, and settlement withdrawals.</p>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#docs">API Reference</a>
+        <a href="#webhooks">Webhooks</a>
+        <a href="#errors">Error Codes</a>
+      </nav>
 
-    <div id="auth-error" class="alert alert-danger hidden mt-12"></div>
-
-    <form id="login-form" class="mt-20" autocomplete="on">
-      <div>
-        <label class="form-label" for="login-email">BRYT Pay Account Email</label>
-        <input id="login-email" class="form-input" type="email" required placeholder="developer@company.com" autocomplete="email" />
-      </div>
-      <div class="mt-12">
-        <label class="form-label" for="login-password">Password</label>
-        <input id="login-password" class="form-input" type="password" required placeholder="••••••••" autocomplete="current-password" />
-      </div>
-      <button id="login-btn" type="submit" class="btn btn-primary mt-20" style="width:100%;">Sign In Securely</button>
-    </form>
-
-    <p class="text-muted mt-20" style="text-align:center;font-size:0.75rem;">
-      Protected by BRYT Pay Role-Based Access Control &amp; 30-minute idle auto-lock.
-    </p>
-  </div>
-</div>
-
-<!-- ===================== NO WORKSPACE VIEW ===================== -->
-<div id="empty-workspace-view" class="auth-shell hidden">
-  <div class="auth-card" style="text-align:center;">
-    <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" class="auth-logo" style="margin:0 auto;" />
-    <h2 style="margin-top:20px;font-size:1.2rem;color:var(--bryt-navy);">No Partner Workspace Linked</h2>
-    <p class="text-muted mt-12" id="empty-ws-email"></p>
-    <p class="text-muted mt-12">Your BRYT Pay account has not been assigned to a partner organization yet. Contact BRYT Technologies support to complete partner onboarding.</p>
-    <div class="flex mt-20" style="justify-content:center;">
-      <a id="empty-admin-link" href="/admin" class="btn btn-primary hidden">Open Admin Console</a>
-      <button id="empty-logout-btn" class="btn btn-outline" type="button">Sign Out</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== MAIN DEVELOPER PORTAL ===================== -->
-<div id="portal-view" class="app-shell hidden">
-  <div id="drawer-backdrop" class="drawer-backdrop"></div>
-
-  <aside id="sidebar" class="sidebar">
-    <div class="sidebar-brand">
-      <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" />
-      <span class="dev-pill">API v1</span>
-    </div>
-
-    <div>
-      <label class="form-label" for="workspace-select">Partner Workspace</label>
-      <select id="workspace-select" class="form-select" style="padding:9px 10px;font-size:0.84rem;"></select>
-    </div>
-
-    <nav class="nav-list" aria-label="Developer Portal Navigation">
-      <button class="nav-btn active" type="button" data-tab="overview">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-        Overview
-      </button>
-      <button class="nav-btn" type="button" data-tab="payments">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        Payments
-      </button>
-      <button class="nav-btn" type="button" data-tab="keys">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-        API Keys
-      </button>
-      <button class="nav-btn" type="button" data-tab="webhooks">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></svg>
-        Webhooks
-      </button>
-      <button class="nav-btn" type="button" data-tab="settlements">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-        Settlements
-      </button>
-      <button class="nav-btn" type="button" data-tab="settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        Settings
-      </button>
-    </nav>
-
-    <div class="sidebar-footer">
-      <a id="admin-console-link" href="/admin" class="btn btn-navy btn-sm hidden">BRYT Admin Console</a>
-      <div id="user-email-badge" class="text-muted" style="font-size:0.75rem;word-break:break-all;"></div>
-      <button id="logout-btn" class="btn btn-outline btn-sm" type="button">Sign Out</button>
-    </div>
-  </aside>
-
-  <div class="main-area">
-    <header class="topbar">
-      <div class="flex">
-        <button id="mobile-menu-btn" class="btn btn-outline btn-sm mobile-menu-btn" type="button">Menu</button>
-        <div class="flex">
-          <strong id="topbar-title" style="font-size:1.05rem;color:var(--bryt-navy);">Overview</strong>
-          <span id="partner-status-badge" class="badge badge-success">ACTIVE</span>
-        </div>
+      <div class="nav-actions">
+        <a href="/portal" class="btn btn-outline btn-sm">Sign In</a>
+        <a href="/portal" class="btn btn-primary btn-sm">Request API Access</a>
       </div>
 
-      <div class="flex">
-        <div class="env-toggle" role="group" aria-label="Environment Switch">
-          <button id="btn-env-test" class="env-btn active-test" type="button">Test Mode</button>
-          <button id="btn-env-live" class="env-btn" type="button">Live Mode</button>
-        </div>
-        <button id="refresh-btn" class="btn btn-outline btn-sm" type="button">Refresh</button>
-      </div>
-    </header>
-
-    <div id="env-banner" class="env-banner test">
-      <span id="env-banner-text">SANDBOX MODE — Simulated transfers &amp; test balances only. No real NGN is moved.</span>
-      <span class="mono" style="font-weight:700;">https://brytpay.name.ng/api/v1</span>
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Toggle Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
     </div>
 
-    <main class="content">
-      <!-- ==================== TAB: OVERVIEW ==================== -->
-      <section id="tab-overview" class="tab-panel">
-        <div class="settlement-hero">
-          <div class="flex-between" style="position:relative;z-index:2;margin-bottom:14px;">
-            <span class="hero-kicker" id="hero-env-kicker">Test Settlement Balance</span>
-            <button id="toggle-balance-btn" class="btn-ghost-light" type="button">Hide Balances</button>
+    <div id="mobile-drawer" class="mobile-drawer">
+      <a href="#how-it-works" class="drawer-link">How It Works</a>
+      <a href="#pricing" class="drawer-link">Pricing &amp; Fee Calculator</a>
+      <a href="#docs" class="drawer-link">API Reference</a>
+      <a href="#webhooks" class="drawer-link">Webhooks</a>
+      <a href="#errors" class="drawer-link">Error Codes</a>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <a href="/portal" class="btn btn-outline" style="flex:1;">Sign In</a>
+        <a href="/portal" class="btn btn-primary" style="flex:1;">Request Access</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <span class="pill pill-dark">BRYT Pay API v1 &bull; NGN Bank Transfers</span>
+          <h1>Collect Instant Bank Transfers Inside Your Own Checkout</h1>
+          <p class="hero-sub">
+            Generate single-use Nigerian virtual accounts via REST API, receive cryptographically signed HMAC-SHA256 webhooks on settlement, and keep customers inside your app from start to finish.
+          </p>
+
+          <div class="hero-cta-row">
+            <a href="/portal" class="btn btn-primary">Request API Access</a>
+            <a href="#docs" class="btn btn-ghost-dark">Explore API Docs</a>
           </div>
-          <div class="settlement-hero-grid">
-            <div>
-              <div class="hero-metric-label">Available Balance</div>
-              <div class="hero-amount" id="stat-available">₦0.00</div>
-            </div>
-            <div>
-              <div class="hero-metric-label">Pending Withdrawals</div>
-              <div class="hero-metric-val" id="stat-pending">₦0.00</div>
-            </div>
-            <div>
-              <div class="hero-metric-label">Total Collected</div>
-              <div class="hero-metric-val" id="stat-collected">₦0.00</div>
-            </div>
-            <div>
-              <div class="hero-metric-label" id="stat-fee-rate">Platform Fees (1.5%)</div>
-              <div class="hero-metric-val" id="stat-fees">₦0.00</div>
-            </div>
+
+          <div class="hero-account-note">
+            <span>Requires an active BRYT Pay account to apply.</span>
+            <a href="https://brytpay.name.ng/auth/register.html" target="_blank" rel="noopener noreferrer">Create free BRYT Pay account &rarr;</a>
           </div>
         </div>
 
+        <div class="code-window">
+          <div class="code-window-bar">
+            <div class="code-dots">
+              <span class="code-dot" style="background:#EF4444;"></span>
+              <span class="code-dot" style="background:#F59E0B;"></span>
+              <span class="code-dot" style="background:#10B981;"></span>
+              <span class="mono" style="margin-left:8px;">POST /api/v1/payments/initialize</span>
+            </div>
+            <button type="button" class="btn-copy-code" data-copy-target="hero-snippet">Copy</button>
+          </div>
+          <pre id="hero-snippet" class="code-pre">curl -X POST https://brytpay.name.ng/api/v1/payments/initialize \
+  -H "Authorization: Bearer bryt_test_sk_YOUR_KEY" \
+  -H "Idempotency-Key: ord_2026_1001" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 5000,
+    "customer_email": "amina@campus.edu.ng",
+    "customer_name": "Amina Musa",
+    "partner_reference": "ORD_2026_1001"
+  }'
+
+// 201 Created — Instant Dynamic Account
+{
+  "success": true,
+  "data": {
+    "reference": "BRYT_LIVE_1795780624609_F03E2AB2",
+    "status": "pending",
+    "expected_amount": 5000,
+    "net_amount": 4925,
+    "payment_instructions": {
+      "bank_name": "9Payment Service Bank",
+      "account_number": "9948102934",
+      "amount_to_pay": 5000
+    }
+  }
+}</pre>
+        </div>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="metric-item">
+          <strong>1.5%</strong>
+          <span>Simple pay-as-you-go fee</span>
+        </div>
+        <div class="metric-item">
+          <strong>₦100 &ndash; ₦5M</strong>
+          <span>Supported NGN per transfer</span>
+        </div>
+        <div class="metric-item">
+          <strong>HMAC-SHA256</strong>
+          <span>Signed webhooks + 24h rotation</span>
+        </div>
+        <div class="metric-item">
+          <strong>30m &ndash; 3h</strong>
+          <span>Live bank payout SLA</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== HOW IT WORKS & FEATURES ===================== -->
+  <section id="how-it-works" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="pill pill-blue">Flow B Architecture</span>
+        <h2>Built for Reliable Server-to-Server Collections</h2>
+        <p>No redirect pages or clunky popups. Your backend requests a temporary account, displays transfer details in your UI, and fulfills orders automatically when BRYT Pay sends a signed webhook.</p>
+      </div>
+
+      <div class="grid-3">
         <div class="card">
-          <div class="flex-between">
-            <div>
-              <div class="card-title">API Quick Reference</div>
-              <div class="text-muted">Server-to-server configuration for <strong id="cfg-partner-name">—</strong></div>
-            </div>
-            <button class="btn btn-outline btn-sm" type="button" data-copy="https://brytpay.name.ng/api/v1">Copy Base URL</button>
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           </div>
-          <div class="form-grid mt-16">
-            <div>
-              <div class="text-muted">Partner Slug</div>
-              <div class="mono" id="cfg-slug" style="font-weight:700;color:var(--bryt-navy);">—</div>
+          <h3>Dedicated Dynamic Accounts</h3>
+          <p>Provision a unique, expiring Nigerian bank account per checkout order so every transfer reconciles to the exact invoice automatically.</p>
+        </div>
+        <div class="card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          </div>
+          <h3>Bank-Grade Security Controls</h3>
+          <p>SHA-256 hashed keys, least-privilege scopes, idempotency keys, optional inbound HMAC + nonce replay protection, and SSRF-shielded webhooks.</p>
+        </div>
+        <div class="card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <h3>Full Sandbox &amp; Auto-Retries</h3>
+          <p>Simulate exact payments, underpayments, overpayments, and expiries in Test Mode before switching to Live. Failed webhooks retry automatically.</p>
+        </div>
+      </div>
+
+      <!-- 3-Step Onboarding Strip -->
+      <div class="card" style="margin-top:24px;">
+        <div class="flex-between" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <h3 style="margin-bottom:4px;">How to Get BRYT Pay API Access</h3>
+            <p>Access is linked directly to your verified BRYT Pay account — no external forms or manual back-and-forth.</p>
+          </div>
+          <a href="/portal" class="btn btn-primary btn-sm">Start Application &rarr;</a>
+        </div>
+        <div class="onboarding-steps">
+          <div class="step-box">
+            <span class="step-num">1</span>
+            <h4>Have a BRYT Pay Account</h4>
+            <p>Create a free account on <a href="https://brytpay.name.ng/auth/register.html" target="_blank" rel="noopener noreferrer" style="color:var(--bryt-primary);font-weight:700;">brytpay.name.ng</a> if you do not already have one.</p>
+          </div>
+          <div class="step-box">
+            <span class="step-num">2</span>
+            <h4>Request Access in Portal</h4>
+            <p>Sign in at <a href="/portal" style="color:var(--bryt-primary);font-weight:700;">developer.brytpay.name.ng/portal</a>, submit your business details, and accept the API Usage Policy.</p>
+          </div>
+          <div class="step-box">
+            <span class="step-num">3</span>
+            <h4>Test &amp; Go Live</h4>
+            <p>Once approved, generate your Sandbox &amp; Live keys, register your webhook URL, and start collecting NGN payments.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PRICING & FEE CALCULATOR ===================== -->
+  <section id="pricing" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <span class="pill pill-blue">Transparent Pricing</span>
+        <h2>Pay-As-You-Go. Zero Setup or Monthly Fees.</h2>
+        <p>Only pay when a bank transfer succeeds. Choose in your portal whether your business absorbs the transaction fee or passes it to the paying customer.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <span class="pill pill-green">Standard Collection Rate</span>
+            <div style="margin-top:14px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
+              <span class="price-big">1.5%</span>
+              <span style="font-size:0.88rem;font-weight:700;color:var(--text-muted);">per successful bank transfer</span>
             </div>
-            <div>
-              <div class="text-muted">Transaction Fee</div>
-              <div id="cfg-fee" style="font-weight:700;color:var(--bryt-navy);">—</div>
+            <p style="margin-top:10px;">No hidden charges, no recurring fees, and immediate credit into your Live settlement wallet upon transfer confirmation.</p>
+
+            <ul class="price-list">
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Transaction Range:</strong> ₦100.00 minimum up to ₦5,000,000.00 per transfer (NGN).</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Flexible Fee Bearer:</strong> Switch between <em>Merchant bears fee</em> or <em>Customer bears fee</em> in Portal Settings.</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Settlement Payouts:</strong> Flat <strong>₦50.00</strong> bank transfer fee per payout (₦1,000 minimum; processed within 30 mins &ndash; 3 hours, 9:00 AM &ndash; 10:00 PM WAT).</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
+                <span><strong>Free Unlimited Sandbox:</strong> Test every payment outcome and webhook signature at zero cost.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div style="margin-top:22px;padding-top:16px;border-top:1px solid var(--border-color);display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="/portal" class="btn btn-primary">Request API Access</a>
+            <a href="#settlements-doc" class="btn btn-outline">Payout Policy</a>
+          </div>
+        </div>
+
+        <!-- Interactive Fee Calculator -->
+        <div class="calc-card">
+          <div>
+            <span class="pill pill-dark">Live Fee Calculator</span>
+            <h3 style="color:#FFFFFF;font-size:1.15rem;margin-top:12px;">Estimate Your Settlement</h3>
+            <p style="color:#94A3B8;font-size:0.82rem;margin-top:4px;">Test how the 1.5% collection fee applies for merchant vs. customer fee bearer.</p>
+
+            <div style="margin-top:18px;">
+              <label class="calc-label" for="calc-amount">Order Amount (NGN)</label>
+              <input id="calc-amount" class="calc-input" type="number" min="100" max="5000000" step="100" value="10000" />
             </div>
-            <div>
-              <div class="text-muted">Default Fee Bearer</div>
-              <div id="cfg-bearer" style="font-weight:700;color:var(--bryt-navy);">—</div>
-            </div>
-            <div>
-              <div class="text-muted">Rate Limit</div>
-              <div id="cfg-rpm" style="font-weight:700;color:var(--bryt-navy);">—</div>
+
+            <div class="bearer-toggle" role="group" aria-label="Fee Bearer">
+              <button type="button" id="bearer-merchant" class="bearer-btn active">Merchant Bears Fee</button>
+              <button type="button" id="bearer-customer" class="bearer-btn">Customer Bears Fee</button>
             </div>
           </div>
 
-          <pre class="code-block" id="quick-curl-snippet">POST https://brytpay.name.ng/api/v1/payments/initialize
+          <div class="calc-results">
+            <div class="calc-row">
+              <span>Customer Transfers</span>
+              <strong id="calc-customer-pays">₦10,000.00</strong>
+            </div>
+            <div class="calc-row">
+              <span>BRYT Pay Fee (1.5%)</span>
+              <strong id="calc-fee">₦150.00</strong>
+            </div>
+            <div class="calc-row highlight">
+              <span>You Settle in Wallet</span>
+              <strong id="calc-net">₦9,850.00</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FULL API v1 DOCUMENTATION ===================== -->
+  <section id="docs" class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="pill pill-blue">Technical Reference &bull; API v1</span>
+        <h2>Partner Integration Manual</h2>
+        <p>Everything your engineering team needs to integrate dynamic bank transfers, authenticate requests, verify webhooks, and pass go-live checks.</p>
+      </div>
+
+      <div class="docs-subnav" aria-label="Documentation Sections">
+        <a href="#specs" class="docs-chip">1. Core Specs</a>
+        <a href="#auth" class="docs-chip">2. Auth &amp; Limits</a>
+        <a href="#endpoints" class="docs-chip">3. REST Endpoints</a>
+        <a href="#webhooks" class="docs-chip">4. Webhooks &amp; HMAC</a>
+        <a href="#exceptions" class="docs-chip">5. Exceptions</a>
+        <a href="#settlements-doc" class="docs-chip">6. Settlements</a>
+        <a href="#errors" class="docs-chip">7. Error Codes</a>
+        <a href="#checklist" class="docs-chip">8. Go-Live Checklist</a>
+      </div>
+
+      <!-- 1. CORE SPECS & ARCHITECTURE -->
+      <div id="specs" class="card doc-block">
+        <h3>1. Core Specifications &amp; Payment Flow</h3>
+        <p>BRYT Pay API v1 is strictly HTTPS/JSON and returns a uniform envelope containing <code class="inline">success</code>, <code class="inline">message</code>, <code class="inline">data</code> (or <code class="inline">error</code>), and <code class="inline">request_id</code>.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Parameter</th><th>Specification</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>API Base URL</strong></td><td><code class="inline">https://brytpay.name.ng/api/v1</code></td></tr>
+              <tr><td><strong>Developer Portal</strong></td><td><code class="inline">https://developer.brytpay.name.ng/portal</code></td></tr>
+              <tr><td><strong>Protocol &amp; Format</strong></td><td>HTTPS (TLS) only; JSON request &amp; response bodies (<code class="inline">application/json; charset=utf-8</code>)</td></tr>
+              <tr><td><strong>Supported Currency</strong></td><td>Nigerian Naira (<code class="inline">NGN</code>) &mdash; Min ₦100.00, Max ₦5,000,000.00 (up to 2 decimal places)</td></tr>
+              <tr><td><strong>Authentication</strong></td><td>Bearer Secret API Key (<code class="inline">bryt_test_sk_...</code> / <code class="inline">bryt_live_sk_...</code>) + Optional/Enforced Inbound HMAC</td></tr>
+              <tr><td><strong>Payload Limits</strong></td><td>Max request body: 64 KB (65,536 bytes) &bull; Max <code class="inline">metadata</code> object: 4 KB (4,096 bytes)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>6-Step Flow B Lifecycle</h4>
+        <ol style="padding-left:20px;font-size:0.85rem;color:var(--text-muted);display:flex;flex-direction:column;gap:6px;">
+          <li><strong style="color:var(--text-main);">Initialize Payment:</strong> Your backend sends <code class="inline">POST /payments/initialize</code> with an <code class="inline">Idempotency-Key</code> and your server-trusted order amount.</li>
+          <li><strong style="color:var(--text-main);">Display Instructions:</strong> Present <code class="inline">bank_name</code>, <code class="inline">account_number</code>, <code class="inline">account_name</code>, exact <code class="inline">amount_to_pay</code>, and <code class="inline">expires_at</code> to the customer.</li>
+          <li><strong style="color:var(--text-main);">Customer Transfers Funds:</strong> The customer transfers the exact NGN amount from any Nigerian bank app or USSD before expiry.</li>
+          <li><strong style="color:var(--text-main);">Signed Webhook Delivery:</strong> BRYT Pay credits your settlement wallet and dispatches a signed <code class="inline">payment.successful</code> webhook.</li>
+          <li><strong style="color:var(--text-main);">Verify &amp; Fulfill Once:</strong> Validate the HMAC-SHA256 signature and timestamp, deduplicate on <code class="inline">X-BRYT-Event-Id</code>, and unlock the order once.</li>
+          <li><strong style="color:var(--text-main);">Fallback Verification:</strong> If the customer clicks "I have paid" early, call <code class="inline">GET /payments/verify/{reference}</code> from your backend.</li>
+        </ol>
+      </div>
+
+      <!-- 2. AUTH, SCOPES & RATE LIMITS -->
+      <div id="auth" class="card doc-block">
+        <h3>2. Authentication, Scopes &amp; Security Controls</h3>
+        <p>Every endpoint except <code class="inline">GET /health</code> requires a Bearer secret key kept strictly in server-side environment variables. Test keys (<code class="inline">bryt_test_sk_...</code>) are completely isolated from Live keys (<code class="inline">bryt_live_sk_...</code>).</p>
+
+        <div class="code-window" style="margin-bottom:16px;">
+          <div class="code-window-bar">
+            <span class="mono">Authorization Header</span>
+            <button type="button" class="btn-copy-code" data-copy-target="auth-header-code">Copy</button>
+          </div>
+          <pre id="auth-header-code" class="code-pre">Authorization: Bearer bryt_test_sk_YOUR_SECRET_KEY</pre>
+        </div>
+
+        <h4>Least-Privilege Scopes</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Scope</th><th>Authorized Endpoints</th><th>Purpose</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code class="inline">payments:write</code></td><td><code class="inline">POST /payments/initialize</code>, <code class="inline">POST /sandbox/payments/{ref}/simulate</code></td><td>Create dynamic bank transfers and run sandbox simulations</td></tr>
+              <tr><td><code class="inline">payments:read</code></td><td><code class="inline">GET /payments/verify/{reference}</code></td><td>Verify authoritative payment state</td></tr>
+              <tr><td><code class="inline">transactions:read</code></td><td><code class="inline">GET /transactions</code>, <code class="inline">GET /transactions/{reference}</code></td><td>List and inspect historical collections</td></tr>
+              <tr><td><code class="inline">balance:read</code></td><td><code class="inline">GET /balance</code></td><td>Read available and pending settlement balances</td></tr>
+              <tr><td><code class="inline">webhooks:write</code></td><td><code class="inline">POST /webhooks/test</code></td><td>Trigger signed test webhook deliveries</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Rate Limits &amp; Brute-Force Lockout</h4>
+        <p>Authenticated responses return <code class="inline">X-Request-Id</code>, <code class="inline">X-RateLimit-Limit</code>, <code class="inline">X-RateLimit-Remaining</code>, and <code class="inline">X-RateLimit-Reset</code> headers. HTTP 429 responses include <code class="inline">Retry-After</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Control Bucket</th><th>Limit / Window</th><th>Error Code</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Pre-Auth IP Burst</td><td>120 req / 60s</td><td><code class="inline">429 IP_RATE_LIMIT_EXCEEDED</code></td></tr>
+              <tr><td>Partner / API Key Quota</td><td>60 req / 60s (default; configurable)</td><td><code class="inline">429 RATE_LIMIT_EXCEEDED</code></td></tr>
+              <tr><td>Payment Initialization</td><td>30 req / 60s per environment</td><td><code class="inline">429 PAYMENT_INIT_RATE_LIMIT</code></td></tr>
+              <tr><td>Test Webhook Dispatch</td><td>5 req / 60s per environment</td><td><code class="inline">429 WEBHOOK_TEST_RATE_LIMIT</code></td></tr>
+              <tr><td>Failed Auth Lockout</td><td>15 failures / 900s (15 min)</td><td><code class="inline">429 AUTH_LOCKED_OUT</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Inbound HMAC Request Signing (Optional or Key-Enforced)</h4>
+        <p>When enabled on a key in the Developer Portal, send <code class="inline">X-BRYT-Timestamp</code> (&plusmn;300s), single-use <code class="inline">X-BRYT-Nonce</code> (16&ndash;128 chars, 600s TTL), and <code class="inline">X-BRYT-Signature: v1=&lt;hex&gt;</code> computed with your <code class="inline">bryt_sig_...</code> secret:</p>
+        <div class="code-window">
+          <div class="code-window-bar">
+            <span class="mono">Inbound Canonical String</span>
+            <button type="button" class="btn-copy-code" data-copy-target="inbound-hmac-code">Copy</button>
+          </div>
+          <pre id="inbound-hmac-code" class="code-pre">canonical_string = "{timestamp}.{nonce}.{HTTP_METHOD}.{normalized_path}.{sha256_hex(raw_body)}"
+# Example for POST /api/v1/payments/initialize:
+# normalized_path = "/payments/initialize" (without "/api/v1" prefix)
+# For GET requests with empty body, use sha256_hex("")</pre>
+        </div>
+      </div>
+
+      <!-- 3. REST ENDPOINTS -->
+      <div id="endpoints" class="doc-block">
+        <div class="card">
+          <h3>3. REST API Endpoint Reference</h3>
+          <p>All paths below are relative to <code class="inline">https://brytpay.name.ng/api/v1</code>.</p>
+
+          <!-- 3.1 Health & Auth Me -->
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="endpoint-item" style="margin-bottom:0;">
+              <div class="endpoint-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="method-badge method-get">GET</span>
+                  <span class="endpoint-path">/health</span>
+                </div>
+                <span class="pill pill-green">Public</span>
+              </div>
+              <p style="margin-bottom:0;">Operational health probe requiring no authentication. Returns HTTP 200 with <code class="inline">service</code>, <code class="inline">version ("v1")</code>, <code class="inline">status</code>, and UTC timestamp.</p>
+            </div>
+            <div class="endpoint-item" style="margin-bottom:0;">
+              <div class="endpoint-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="method-badge method-get">GET</span>
+                  <span class="endpoint-path">/auth/me</span>
+                </div>
+                <span class="pill pill-blue">Bearer Key</span>
+              </div>
+              <p style="margin-bottom:0;">Validates your API key and returns partner config (<code class="inline">fee_percent</code>, <code class="inline">fee_cap</code>, <code class="inline">default_fee_bearer</code>, <code class="inline">allow_fee_bearer_override</code>), effective scopes, and <code class="inline">hmac_verified</code>.</p>
+            </div>
+          </div>
+
+          <!-- 3.2 Initialize Payment -->
+          <div class="endpoint-item">
+            <div class="endpoint-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="method-badge method-post">POST</span>
+                <span class="endpoint-path">/payments/initialize</span>
+              </div>
+              <span class="pill pill-blue">Scope: payments:write</span>
+            </div>
+            <p>Provisions a dedicated temporary bank transfer account. Requires an <code class="inline">Idempotency-Key</code> header (8&ndash;128 chars matching <code class="inline">[A-Za-z0-9._:-]</code>). Replaying the same key with identical params returns the cached response (<code class="inline">X-Idempotency-Replayed: true</code>); modifying params returns <code class="inline">409 IDEMPOTENCY_CONFLICT</code>.</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Field</th><th>Type</th><th>Required</th><th>Validation &amp; Description</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code class="inline">amount</code></td><td>number</td><td>Yes</td><td>Order amount in NGN (100 to 5,000,000; max 2 decimal places)</td></tr>
+                  <tr><td><code class="inline">customer_email</code></td><td>string</td><td>Yes</td><td>Valid customer email address (max 120 chars)</td></tr>
+                  <tr><td><code class="inline">customer_name</code></td><td>string</td><td>Yes</td><td>Customer full name (2&ndash;100 chars; angle brackets stripped)</td></tr>
+                  <tr><td><code class="inline">currency</code></td><td>string</td><td>No</td><td>Defaults to <code class="inline">"NGN"</code>; only NGN is supported</td></tr>
+                  <tr><td><code class="inline">customer_phone</code></td><td>string</td><td>No</td><td>Customer phone number (digits and +, max 20 chars)</td></tr>
+                  <tr><td><code class="inline">partner_reference</code></td><td>string</td><td>No</td><td>Your unique order ID (3&ndash;80 chars: <code class="inline">A-Za-z0-9._-</code>). Duplicate returns 409.</td></tr>
+                  <tr><td><code class="inline">fee_bearer</code></td><td>string</td><td>No</td><td><code class="inline">"merchant"</code> or <code class="inline">"customer"</code> (requires override permission if non-default)</td></tr>
+                  <tr><td><code class="inline">metadata</code></td><td>object</td><td>No</td><td>Arbitrary JSON object echoed on verify &amp; webhooks (max 4 KB serialized)</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-window">
+              <div class="code-window-bar">
+                <span class="mono">Sample Request &amp; 201 Created Response</span>
+                <button type="button" class="btn-copy-code" data-copy-target="init-sample-code">Copy</button>
+              </div>
+              <pre id="init-sample-code" class="code-pre">// Request
+POST https://brytpay.name.ng/api/v1/payments/initialize
 Authorization: Bearer bryt_test_sk_YOUR_SECRET_KEY
-Idempotency-Key: order_1001_unique
+Idempotency-Key: order_1001_attempt_1
 Content-Type: application/json
 
-{ "amount": 5000, "customer_email": "student@example.com", "customer_name": "Amina Musa" }</pre>
+{
+  "amount": 1000,
+  "currency": "NGN",
+  "customer_email": "amina@campus.edu.ng",
+  "customer_name": "Amina Musa",
+  "partner_reference": "ORD_2026_1001",
+  "fee_bearer": "merchant",
+  "metadata": { "item_id": "ticket_basic" }
+}
+
+// Response (HTTP 201 Created)
+{
+  "success": true,
+  "message": "Payment initialized successfully.",
+  "data": {
+    "reference": "BRYT_TEST_1795780624609_F03E2AB2",
+    "partner_reference": "ORD_2026_1001",
+    "environment": "test",
+    "status": "pending",
+    "currency": "NGN",
+    "requested_amount": 1000,
+    "fee_bearer": "merchant",
+    "fee_percent": 1.5,
+    "fee_amount": 15,
+    "expected_amount": 1000,
+    "net_amount": 985,
+    "amount_received": 0,
+    "is_overpaid": false,
+    "overpaid_amount": 0,
+    "payment_instructions": {
+      "method": "bank_transfer",
+      "bank_name": "BRYT Sandbox Bank",
+      "account_number": "9948102934",
+      "account_name": "BRYT TEST/AMINA MUSA",
+      "amount_to_pay": 1000,
+      "expires_at": "2026-11-27T13:28:00.000Z"
+    },
+    "customer": { "email": "amina@campus.edu.ng", "name": "Amina Musa", "phone": null },
+    "metadata": { "item_id": "ticket_basic" },
+    "paid_at": null,
+    "created_at": "2026-11-27T12:58:00.000Z"
+  },
+  "request_id": "req_7f53c5082bec4da785cc8bde05bf48ce"
+}</pre>
+            </div>
+          </div>
+
+          <!-- 3.3 Other Endpoints -->
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="endpoint-item" style="margin-bottom:0;">
+              <div class="endpoint-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="method-badge method-get">GET</span>
+                  <span class="endpoint-path">/payments/verify/{reference}</span>
+                </div>
+                <span class="pill pill-blue">payments:read</span>
+              </div>
+              <p style="margin-bottom:0;">Fetches authoritative payment state by BRYT reference or your <code class="inline">partner_reference</code>. Pending payments past <code class="inline">expires_at</code> automatically transition to <code class="inline">"expired"</code>.</p>
+            </div>
+
+            <div class="endpoint-item" style="margin-bottom:0;">
+              <div class="endpoint-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="method-badge method-get">GET</span>
+                  <span class="endpoint-path">/balance</span>
+                </div>
+                <span class="pill pill-blue">balance:read</span>
+              </div>
+              <p style="margin-bottom:0;">Returns wallet summary for the key's environment: <code class="inline">available_balance</code>, <code class="inline">pending_withdrawal_balance</code>, <code class="inline">total_collected</code>, and <code class="inline">total_fees</code>.</p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="endpoint-item" style="margin-bottom:0;">
+              <div class="endpoint-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="method-badge method-get">GET</span>
+                  <span class="endpoint-path">/transactions</span>
+                </div>
+                <span class="pill pill-blue">transactions:read</span>
+              </div>
+              <p style="margin-bottom:0;">Paginated list sorted newest first. Params: <code class="inline">page</code> (default 1), <code class="inline">limit</code> (1&ndash;100, default 20), and optional <code class="inline">status</code> (<code class="inline">pending</code>, <code class="inline">paid</code>, <code class="inline">underpaid</code>, <code class="inline">failed</code>, <code class="inline">expired</code>). Also supports <code class="inline">GET /transactions/{reference}</code>.</p>
+            </div>
+
+            <div class="endpoint-item" style="margin-bottom:0;">
+              <div class="endpoint-head">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="method-badge method-post">POST</span>
+                  <span class="endpoint-path">/webhooks/test</span>
+                </div>
+                <span class="pill pill-blue">webhooks:write</span>
+              </div>
+              <p style="margin-bottom:0;">Enqueues and immediately dispatches a signed <code class="inline">webhook.test</code> event to all active webhook endpoints in the active environment.</p>
+            </div>
+          </div>
+
+          <div class="endpoint-item" style="margin-bottom:0;">
+            <div class="endpoint-head">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="method-badge method-post">POST</span>
+                <span class="endpoint-path">/sandbox/payments/{reference}/simulate</span>
+              </div>
+              <span class="pill pill-amber">Test Keys Only &bull; payments:write</span>
+            </div>
+            <p>Simulates bank transfer outcomes in Sandbox mode and fires signed webhooks to your Test endpoints. Calling with a Live key returns <code class="inline">403 SANDBOX_ONLY_ENDPOINT</code>; simulating an already finalized payment returns <code class="inline">409 PAYMENT_ALREADY_FINALIZED</code>.</p>
+            <div class="code-window">
+              <div class="code-window-bar">
+                <span class="mono">Simulate Request Body</span>
+                <button type="button" class="btn-copy-code" data-copy-target="sim-code">Copy</button>
+              </div>
+              <pre id="sim-code" class="code-pre">{
+  "outcome": "paid",          // "paid" | "underpaid" | "failed" | "expired"
+  "amount_received": 1250     // Optional: >= expected_amount for paid/overpaid, or &lt; expected_amount for underpaid
+}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. WEBHOOKS & CRYPTOGRAPHIC VERIFICATION -->
+      <div id="webhooks" class="card doc-block">
+        <h3>4. Webhooks &amp; Cryptographic Verification</h3>
+        <p>Register public HTTPS endpoints on port 443 in <code class="inline">Developer Portal &rarr; Webhooks</code>. Deliveries time out after 8 seconds, expect any <code class="inline">2xx</code> response, and retry failed deliveries via exponential backoff (<code class="inline">1m &rarr; 5m &rarr; 15m &rarr; 1h &rarr; 6h</code>).</p>
+
+        <div class="callout">
+          <strong>Mandatory Webhook Security Contract:</strong> Every outbound BRYT Pay webhook is signed using HMAC-SHA256 over the exact canonical string <code class="inline">{X-BRYT-Timestamp}.{X-BRYT-Event-Id}.{raw_request_body}</code> with your endpoint's <code class="inline">whsec_...</code> secret. Always verify: (1) timestamp within &plusmn;300s, (2) constant-time match against <code class="inline">v1=</code> or <code class="inline">v1_prev=</code>, (3) <code class="inline">payload.id === X-BRYT-Event-Id</code>, and (4) deduplication on <code class="inline">event_id</code>. Fulfill strictly on <code class="inline">payment.successful</code>.
         </div>
 
-        <div class="card">
-          <div class="flex-between">
-            <div>
-              <div class="card-title">Recent Payments</div>
-              <div class="text-muted">Latest dynamic bank transfer payments</div>
+        <div class="grid-2">
+          <div>
+            <h4>Webhook Request Headers</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Header</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td><code class="inline">X-BRYT-Event-Id</code></td><td>Immutable event ID (use as idempotency key)</td></tr>
+                  <tr><td><code class="inline">X-BRYT-Event-Type</code></td><td>Event type from the catalog</td></tr>
+                  <tr><td><code class="inline">X-BRYT-Timestamp</code></td><td>Unix epoch timestamp (seconds)</td></tr>
+                  <tr><td><code class="inline">X-BRYT-Signature</code></td><td><code class="inline">v1=&lt;hex&gt;</code> (plus <code class="inline">,v1_prev=&lt;hex&gt;</code> during 24h rotation)</td></tr>
+                  <tr><td><code class="inline">X-BRYT-Delivery-Id</code></td><td>Delivery UUID in BRYT Pay</td></tr>
+                  <tr><td><code class="inline">X-BRYT-Environment</code></td><td><code class="inline">test</code> or <code class="inline">live</code></td></tr>
+                  <tr><td><code class="inline">User-Agent</code></td><td><code class="inline">BRYTPay-Webhooks/1.0</code></td></tr>
+                </tbody>
+              </table>
             </div>
-            <button class="btn btn-outline btn-sm" type="button" data-goto="payments">View All</button>
           </div>
-          <div class="table-wrap">
+
+          <div>
+            <h4>Subscribed Event Catalog</h4>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Event Type</th><th>Partner Action</th></tr></thead>
+                <tbody>
+                  <tr><td><code class="inline">payment.successful</code></td><td>Exact payment, overpayment, or Admin partial-credit settled. <strong>Safe to fulfill order.</strong></td></tr>
+                  <tr><td><code class="inline">payment.failed</code></td><td>Payment failed or underpaid (<code class="inline">failure_reason: "UNDERPAYMENT"</code>). Keep order locked.</td></tr>
+                  <tr><td><code class="inline">payment.expired</code></td><td>Virtual account expired unpaid. Keep order locked.</td></tr>
+                  <tr><td><code class="inline">withdrawal.paid</code></td><td>Live settlement payout transferred (includes <code class="inline">external_transfer_ref</code>).</td></tr>
+                  <tr><td><code class="inline">webhook.test</code></td><td>Manual connectivity &amp; signature validation probe.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <h4>Reference Webhook Verification Implementation</h4>
+        <div class="code-window">
+          <div class="code-window-bar">
+            <div class="lang-tabs">
+              <button type="button" class="lang-tab active" data-lang="node">Node.js / TypeScript</button>
+              <button type="button" class="lang-tab" data-lang="python">Python</button>
+            </div>
+            <button type="button" id="copy-wh-code-btn" class="btn-copy-code">Copy Code</button>
+          </div>
+          <pre id="wh-code-node" class="code-pre">import crypto from "node:crypto";
+
+export function verifyBrytWebhook(
+  rawBody: string,
+  headers: Record&lt;string, string | undefined&gt;,
+  secret: string
+): boolean {
+  const ts = headers["x-bryt-timestamp"];
+  const eventId = headers["x-bryt-event-id"];
+  const sigHeader = headers["x-bryt-signature"];
+  if (!secret || !ts || !eventId || !sigHeader) return false;
+
+  // 1. Reject stale timestamps (&gt; 5 minutes) to prevent replay attacks
+  const tsNum = Number(ts);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isInteger(tsNum) || Math.abs(nowSec - tsNum) &gt; 300) return false;
+
+  // 2. Compute expected HMAC-SHA256 over "{timestamp}.{event_id}.{raw_body}"
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(`${ts}.${eventId}.${rawBody}`, "utf8")
+    .digest("hex");
+
+  // 3. Support current (v1=) and 24-hour rotation grace window (v1_prev=)
+  const candidates = sigHeader
+    .split(",")
+    .map((p) =&gt; p.trim())
+    .filter((p) =&gt; p.startsWith("v1=") || p.startsWith("v1_prev="))
+    .map((p) =&gt; p.slice(p.indexOf("=") + 1).trim());
+
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const matched = candidates.some((sig) =&gt; {
+    const sigBuf = Buffer.from(sig, "utf8");
+    return sigBuf.length === expectedBuf.length &amp;&amp; crypto.timingSafeEqual(sigBuf, expectedBuf);
+  });
+  if (!matched) return false;
+
+  // 4. Confirm body event ID matches signed header
+  const parsed = JSON.parse(rawBody);
+  return String(parsed?.id || "") === eventId;
+}</pre>
+          <pre id="wh-code-python" class="code-pre hidden">import hashlib, hmac, json, time
+
+def verify_bryt_webhook(raw_body: str, headers: dict, secret: str) -&gt; bool:
+    ts = headers.get("x-bryt-timestamp")
+    event_id = headers.get("x-bryt-event-id")
+    sig_header = headers.get("x-bryt-signature")
+    if not (secret and ts and event_id and sig_header):
+        return False
+
+    try:
+        if abs(int(time.time()) - int(ts)) &gt; 300:
+            return False
+    except ValueError:
+        return False
+
+    canonical = f"{ts}.{event_id}.{raw_body}".encode("utf-8")
+    expected = hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
+
+    candidates = [
+        p.strip().split("=", 1)[1].strip()
+        for p in sig_header.split(",")
+        if p.strip().startswith(("v1=", "v1_prev="))
+    ]
+    if not any(hmac.compare_digest(sig, expected) for sig in candidates):
+        return False
+
+    return str(json.loads(raw_body).get("id", "")) == event_id</pre>
+        </div>
+      </div>
+
+      <!-- 5. EXCEPTIONS & 6. SETTLEMENTS -->
+      <div class="grid-2" style="margin-bottom:28px;">
+        <div id="exceptions" class="card doc-block" style="margin-bottom:0;">
+          <h3>5. Payment Exceptions &amp; Reconciliation</h3>
+          <div class="callout callout-warn">
+            <strong>Underpayment (<code class="inline">amount_received &lt; expected_amount</code>):</strong> Status becomes <code class="inline">underpaid</code>, wallet credit is ₦0.00, and BRYT Pay dispatches <code class="inline">payment.failed</code> (<code class="inline">failure_reason: "UNDERPAYMENT"</code>). Keep customer access locked. BRYT Admin either credits partial (firing a fresh signed <code class="inline">payment.successful</code> with <code class="inline">manually_reconciled: true</code>) or refunds the sender.
+          </div>
+          <div class="callout" style="margin-bottom:0;">
+            <strong>Overpayment (<code class="inline">amount_received &gt; expected_amount</code>):</strong> Settles immediately as <code class="inline">paid</code> and fires <code class="inline">payment.successful</code> with <code class="inline">is_overpaid: true</code> and <code class="inline">overpaid_amount</code> set to the excess NGN value. Your order unlocks immediately while excess reconciliation is tracked separately.
+          </div>
+        </div>
+
+        <div id="settlements-doc" class="card doc-block" style="margin-bottom:0;">
+          <h3>6. Settlement Withdrawals &amp; Payout Policy</h3>
+          <p>Request Live payouts from <code class="inline">Developer Portal &rarr; Settlements</code> after saving a verified 10-digit Nigerian NUBAN account under Settings.</p>
+          <div class="table-wrap" style="margin-bottom:0;">
             <table>
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Customer</th>
-                  <th>Expected</th>
-                  <th>Fee / Net</th>
-                  <th>Status</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody id="overview-payments-body">
-                <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+              <tbody>
+                <tr><td><strong>Source Balance</strong></td><td>Live Available Balance only (Test balances cannot be withdrawn)</td></tr>
+                <tr><td><strong>Minimum &amp; Fee</strong></td><td>Min ₦1,000.00 &bull; Flat ₦50.00 bank transfer fee per payout</td></tr>
+                <tr><td><strong>Operating Hours</strong></td><td>Daily 9:00 AM &ndash; 10:00 PM WAT</td></tr>
+                <tr><td><strong>Queue Guards</strong></td><td>1-hour cooldown &bull; Max 2 active pending/approved withdrawals</td></tr>
+                <tr><td><strong>Processing SLA</strong></td><td>Processed within 30 minutes &ndash; 3 hours; fires signed <code class="inline">withdrawal.paid</code></td></tr>
               </tbody>
             </table>
           </div>
         </div>
+      </div>
 
-        <div class="card">
-          <div class="card-title">Immutable Settlement Ledger</div>
-          <div class="text-muted">Append-only audit trail of every credit, fee, and withdrawal hold</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Entry Type</th>
-                  <th>Reference</th>
-                  <th>Amount</th>
-                  <th>Balance After</th>
-                  <th>Description</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody id="overview-ledger-body">
-                <tr><td colspan="6" class="empty-state">No ledger entries yet.</td></tr>
-              </tbody>
-            </table>
+      <!-- 7. HTTP STATUS & ERROR CODES -->
+      <div id="errors" class="card doc-block">
+        <h3>7. HTTP Status &amp; Error Code Reference</h3>
+        <p>Handle errors programmatically using <code class="inline">error.code</code> in the JSON envelope <code class="inline">{ "success": false, "message": "...", "error": { "code": "..." }, "request_id": "req_..." }</code>.</p>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table>
+            <thead>
+              <tr><th>HTTP</th><th>Error Codes</th><th>Cause &amp; Recommended Action</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>400</strong></td><td><code class="inline">INVALID_JSON</code>, <code class="inline">INVALID_AMOUNT</code>, <code class="inline">UNSUPPORTED_CURRENCY</code>, <code class="inline">INVALID_CUSTOMER_EMAIL</code>, <code class="inline">INVALID_CUSTOMER_NAME</code>, <code class="inline">INVALID_METADATA</code>, <code class="inline">METADATA_TOO_LARGE</code>, <code class="inline">INVALID_FEE_BEARER</code>, <code class="inline">INVALID_IDEMPOTENCY_KEY</code>, <code class="inline">INVALID_STATUS_FILTER</code>, <code class="inline">INVALID_PARTNER_REFERENCE</code></td><td>Validation failed. Inspect <code class="inline">message</code> and correct payload or header format before retrying.</td></tr>
+              <tr><td><strong>401</strong></td><td><code class="inline">MISSING_API_KEY</code>, <code class="inline">INVALID_API_KEY</code>, <code class="inline">API_KEY_REVOKED</code>, <code class="inline">API_KEY_EXPIRED</code></td><td>Check Bearer token formatting and confirm the key has not been revoked in the Portal.</td></tr>
+              <tr><td><strong>401</strong></td><td><code class="inline">MISSING_SIGNATURE_HEADERS</code>, <code class="inline">EXPIRED_TIMESTAMP</code>, <code class="inline">INVALID_NONCE</code>, <code class="inline">SIGNING_NOT_CONFIGURED</code>, <code class="inline">INVALID_SIGNATURE</code>, <code class="inline">REPLAY_DETECTED</code></td><td>Inbound HMAC verification failed. Sync server clock (NTP), generate a fresh 16&ndash;128 char nonce, and verify canonical string formatting.</td></tr>
+              <tr><td><strong>403</strong></td><td><code class="inline">INSUFFICIENT_SCOPE</code>, <code class="inline">FEE_BEARER_OVERRIDE_NOT_ALLOWED</code>, <code class="inline">SANDBOX_ONLY_ENDPOINT</code>, <code class="inline">PARTNER_SUSPENDED</code>, <code class="inline">PARTNER_NOT_ACTIVE</code></td><td>Permission or environment restriction. Use a key with the required scope or match partner workspace settings.</td></tr>
+              <tr><td><strong>404</strong></td><td><code class="inline">ENDPOINT_NOT_FOUND</code>, <code class="inline">PAYMENT_NOT_FOUND</code>, <code class="inline">TRANSACTION_NOT_FOUND</code>, <code class="inline">NO_ACTIVE_WEBHOOK_ENDPOINT</code></td><td>Resource does not exist in the active key's workspace or environment (Test vs. Live).</td></tr>
+              <tr><td><strong>405</strong></td><td><code class="inline">METHOD_NOT_ALLOWED</code></td><td>Only <code class="inline">GET</code> and <code class="inline">POST</code> are accepted on API v1 routes.</td></tr>
+              <tr><td><strong>409</strong></td><td><code class="inline">IDEMPOTENCY_CONFLICT</code>, <code class="inline">IDEMPOTENCY_IN_PROGRESS</code>, <code class="inline">DUPLICATE_PARTNER_REFERENCE</code>, <code class="inline">PAYMENT_ALREADY_FINALIZED</code></td><td>Use a fresh <code class="inline">Idempotency-Key</code> when changing parameters, or back off briefly if an identical call is in flight.</td></tr>
+              <tr><td><strong>413 / 415</strong></td><td><code class="inline">PAYLOAD_TOO_LARGE</code>, <code class="inline">UNSUPPORTED_MEDIA_TYPE</code></td><td>Keep JSON bodies under 64 KB and always send <code class="inline">Content-Type: application/json</code>.</td></tr>
+              <tr><td><strong>429</strong></td><td><code class="inline">IP_RATE_LIMIT_EXCEEDED</code>, <code class="inline">AUTH_LOCKED_OUT</code>, <code class="inline">RATE_LIMIT_EXCEEDED</code>, <code class="inline">PAYMENT_INIT_RATE_LIMIT</code>, <code class="inline">WEBHOOK_TEST_RATE_LIMIT</code></td><td>Honor the <code class="inline">Retry-After</code> header and apply exponential backoff.</td></tr>
+              <tr><td><strong>500&ndash;503</strong></td><td><code class="inline">PAYMENT_PROVIDER_UNAVAILABLE</code>, <code class="inline">SERVICE_UNAVAILABLE</code>, <code class="inline">INTERNAL_SERVER_ERROR</code></td><td>Transient error. Retry safely with the same <code class="inline">Idempotency-Key</code> and log <code class="inline">request_id</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 8. PRODUCTION GO-LIVE CHECKLIST -->
+      <div id="checklist" class="card doc-block" style="margin-bottom:0;">
+        <div class="flex-between" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+          <div>
+            <h3>8. Production Go-Live Checklist</h3>
+            <p style="margin-bottom:0;">Complete these 8 steps before routing live customer transfers through BRYT Pay API v1.</p>
           </div>
+          <a href="/portal" class="btn btn-primary btn-sm">Open Partner Portal &rarr;</a>
         </div>
-      </section>
-
-      <!-- ==================== TAB: PAYMENTS ==================== -->
-      <section id="tab-payments" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-title">Payment Transactions</div>
-          <div class="text-muted">Search and filter Flow B bank transfer collections</div>
-
-          <div class="form-grid mt-12">
-            <div>
-              <input id="pay-search" class="form-input" type="text" placeholder="Search BRYT ref, partner ref, or email..." />
-            </div>
-            <div>
-              <select id="pay-status" class="form-select">
-                <option value="">All Statuses</option>
-                <option value="paid">Paid</option>
-                <option value="pending">Pending</option>
-                <option value="underpaid">Underpaid</option>
-                <option value="failed">Failed</option>
-                <option value="expired">Expired</option>
-              </select>
-            </div>
-            <div class="flex">
-              <button id="pay-filter-btn" class="btn btn-primary" type="button">Filter</button>
-              <button id="pay-reset-btn" class="btn btn-outline" type="button">Reset</button>
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Virtual Account</th>
-                  <th>Customer</th>
-                  <th>Expected / Received</th>
-                  <th>Fee &amp; Net</th>
-                  <th>Status</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody id="payments-table-body">
-                <tr><td colspan="7" class="empty-state">Loading...</td></tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="flex-between mt-16">
-            <span id="pay-page-info" class="text-muted">Page 1 of 1</span>
-            <div class="flex">
-              <button id="pay-prev-btn" class="btn btn-outline btn-sm" type="button">Previous</button>
-              <button id="pay-next-btn" class="btn btn-outline btn-sm" type="button">Next</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB: API KEYS ==================== -->
-      <section id="tab-keys" class="tab-panel hidden">
-        <div class="alert alert-info">
-          <strong>Security Rule:</strong> Secret keys (<span class="mono">bryt_live_sk_...</span> / <span class="mono">bryt_test_sk_...</span>) are hashed with SHA-256 and displayed <strong>only once</strong>. Never embed secret keys in browser JavaScript or mobile APKs.
-        </div>
-
-        <div class="card">
-          <div class="card-title">Generate New API Key</div>
-          <div class="text-muted">Create separate least-privilege keys for Test and Live backends.</div>
-
-          <form id="create-key-form" class="mt-16">
-            <div class="form-grid">
-              <div>
-                <label class="form-label" for="key-name">Key Label</label>
-                <input id="key-name" class="form-input" type="text" required placeholder="e.g. Campus Pulse Production Edge" maxlength="80" />
-              </div>
-              <div>
-                <label class="form-label" for="key-env">Environment</label>
-                <select id="key-env" class="form-select">
-                  <option value="test">Test (Sandbox)</option>
-                  <option value="live">Live (Production)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="mt-16">
-              <label class="form-label">Allowed Scopes</label>
-              <div class="checkbox-group">
-                <label class="check-pill"><input type="checkbox" name="key-scope" value="payments:write" checked /> payments:write</label>
-                <label class="check-pill"><input type="checkbox" name="key-scope" value="payments:read" checked /> payments:read</label>
-                <label class="check-pill"><input type="checkbox" name="key-scope" value="transactions:read" checked /> transactions:read</label>
-                <label class="check-pill"><input type="checkbox" name="key-scope" value="balance:read" checked /> balance:read</label>
-                <label class="check-pill"><input type="checkbox" name="key-scope" value="webhooks:write" checked /> webhooks:write</label>
-              </div>
-            </div>
-
-            <div class="mt-12">
-              <label class="check-pill">
-                <input id="key-require-hmac" type="checkbox" />
-                Enforce Inbound HMAC Request Signing &amp; Nonce Replay Protection
-              </label>
-            </div>
-
-            <button id="create-key-btn" type="submit" class="btn btn-primary mt-16">Generate Secret Key</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Active &amp; Revoked Keys</div>
-          <div class="text-muted">Revoking a key blocks all requests using it immediately.</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name &amp; Scopes</th>
-                  <th>Environment</th>
-                  <th>Key Prefix</th>
-                  <th>HMAC</th>
-                  <th>Last Used</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="keys-table-body">
-                <tr><td colspan="7" class="empty-state">Loading...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB: WEBHOOKS ==================== -->
-      <section id="tab-webhooks" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-title">Register Webhook Endpoint (<span id="wh-env-label">TEST</span>)</div>
-          <div class="text-muted">Public HTTPS endpoints on port 443 only. Every delivery is signed with HMAC-SHA256 and protected against SSRF.</div>
-
-          <form id="create-webhook-form" class="mt-16">
-            <div class="form-grid">
-              <div>
-                <label class="form-label" for="wh-url">HTTPS Endpoint URL</label>
-                <input id="wh-url" class="form-input" type="url" required placeholder="https://your-project.supabase.co/functions/v1/bryt-webhook" />
-              </div>
-              <div>
-                <label class="form-label" for="wh-desc">Description</label>
-                <input id="wh-desc" class="form-input" type="text" placeholder="e.g. Order Fulfilment Webhook" maxlength="120" />
-              </div>
-            </div>
-
-            <div class="mt-16">
-              <label class="form-label">Subscribed Events</label>
-              <div class="checkbox-group">
-                <label class="check-pill"><input type="checkbox" name="wh-event" value="payment.successful" checked /> payment.successful</label>
-                <label class="check-pill"><input type="checkbox" name="wh-event" value="payment.failed" checked /> payment.failed</label>
-                <label class="check-pill"><input type="checkbox" name="wh-event" value="payment.expired" checked /> payment.expired</label>
-                <label class="check-pill"><input type="checkbox" name="wh-event" value="withdrawal.paid" checked /> withdrawal.paid</label>
-              </div>
-            </div>
-
-            <button id="create-wh-btn" type="submit" class="btn btn-primary mt-16">Register Endpoint</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Configured Endpoints</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Endpoint URL</th>
-                  <th>Secret Prefix</th>
-                  <th>Failures</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody id="webhooks-endpoints-body">
-                <tr><td colspan="5" class="empty-state">No webhook endpoints registered yet.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Recent Deliveries</div>
-          <div class="text-muted">Failed deliveries retry automatically via exponential backoff (1m → 5m → 15m → 1h → 6h).</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Event</th>
-                  <th>Status</th>
-                  <th>HTTP</th>
-                  <th>Attempts</th>
-                  <th>Last Error</th>
-                  <th>Time</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody id="webhooks-deliveries-body">
-                <tr><td colspan="7" class="empty-state">No deliveries yet.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB: SETTLEMENTS ==================== -->
-      <section id="tab-settlements" class="tab-panel hidden">
-        <div class="alert alert-info">
-          <strong>Manual Payout Policy &amp; SLA:</strong> Withdrawals draw strictly from your <strong>Live Available Balance</strong> (minimum <strong>₦1,000.00</strong>; flat <strong>₦50.00 payout fee</strong> deducted per transfer). Requests are accepted daily from <strong>9:00 AM – 10:00 PM WAT</strong>, require a <strong>1-hour cooldown</strong> between requests, and are limited to <strong>2 pending withdrawals</strong> at a time. Payouts are processed within <strong>30 minutes – 3 hours</strong>.
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-card">
-            <div class="stat-label">Live Available to Withdraw</div>
-            <div class="stat-value" id="wd-live-available">₦0.00</div>
-            <div class="stat-sub">Min: ₦1,000.00 • Fee: ₦50.00 flat</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Live Pending Payout</div>
-            <div class="stat-value" id="wd-live-pending">₦0.00</div>
-            <div class="stat-sub" id="wd-pending-slot-sub">Active requests: 0 / 2</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Settlement Destination</div>
-            <div style="font-weight:700;margin-top:8px;font-size:0.95rem;color:var(--bryt-navy);" id="wd-bank-display">Not Configured</div>
-            <div class="stat-sub" id="wd-bank-sub">Configure in Settings tab first</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="flex-between">
-            <div>
-              <div class="card-title">Request Live Settlement Withdrawal</div>
-              <div class="text-muted">Processing time: <strong>30 minutes – 3 hours</strong> • Flat <strong>₦50.00</strong> bank transfer fee applies</div>
-            </div>
-            <span id="wd-window-badge" class="badge badge-success">Window Open (WAT)</span>
-          </div>
-
-          <div class="policy-pills">
-            <span class="policy-pill">Min: ₦1,000</span>
-            <span class="policy-pill">Fee: ₦50 / payout</span>
-            <span class="policy-pill">Hours: 9:00 AM – 10:00 PM WAT</span>
-            <span class="policy-pill" id="wd-cooldown-pill">Cooldown: Ready</span>
-            <span class="policy-pill" id="wd-slots-pill">Pending Slots: 0 / 2</span>
-            <span class="policy-pill">ETA: 30 min – 3 hrs</span>
-          </div>
-
-          <div id="wd-guard-notice" class="alert alert-warning hidden mt-12"></div>
-
-          <form id="withdrawal-form" class="mt-16">
-            <div class="form-grid" style="max-width:560px;">
-              <div>
-                <label class="form-label" for="wd-amount">Withdrawal Amount (NGN)</label>
-                <input id="wd-amount" class="form-input" type="number" min="1000" step="0.01" required placeholder="e.g. 5000" />
-              </div>
-              <div style="display:flex;align-items:flex-end;">
-                <button id="wd-submit-btn" type="submit" class="btn btn-primary" style="width:100%;">Submit Payout Request</button>
-              </div>
-            </div>
-
-            <div id="wd-fee-preview" class="payout-breakdown hidden">
-              <div><span class="text-muted">Requested:</span> <strong id="wd-prev-req">₦0.00</strong></div>
-              <div><span class="text-muted">Payout Fee:</span> <strong>₦50.00</strong></div>
-              <div><span class="text-muted">You Receive:</span> <strong id="wd-prev-net" style="color:var(--success-text);">₦0.00</strong></div>
-            </div>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Withdrawal History</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Requested / Net</th>
-                  <th>Destination Bank</th>
-                  <th>Status</th>
-                  <th>Bank Transfer Ref</th>
-                  <th>Date</th>
-                </tr>
-              </thead>
-              <tbody id="withdrawals-table-body">
-                <tr><td colspan="6" class="empty-state">No withdrawal requests yet.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB: SETTINGS ==================== -->
-      <section id="tab-settings" class="tab-panel hidden">
-        <div class="card">
-          <div class="card-title">Fee Bearer Preferences</div>
-          <div class="text-muted">Choose whether your business absorbs the BRYT Pay fee or passes it to the paying customer.</div>
-
-          <form id="fee-settings-form" class="mt-16">
-            <div class="form-grid" style="max-width:580px;">
-              <div>
-                <label class="form-label" for="set-fee-bearer">Default Fee Bearer</label>
-                <select id="set-fee-bearer" class="form-select">
-                  <option value="merchant">Merchant bears fee (Deducted from settlement)</option>
-                  <option value="customer">Customer bears fee (Added to transfer amount)</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label" for="set-contact-phone">Technical Contact Phone</label>
-                <input id="set-contact-phone" class="form-input" type="text" placeholder="08012345678" maxlength="20" />
-              </div>
-            </div>
-            <div id="fee-preview-box" class="alert alert-info mt-12" style="max-width:580px;"></div>
-            <button id="save-fee-btn" type="submit" class="btn btn-primary">Save Fee Preferences</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="card-title">Settlement Bank Account</div>
-          <div class="text-muted">Verified Nigerian bank account for receiving manual settlement transfers.</div>
-
-          <form id="bank-settings-form" class="mt-16">
-            <div class="form-grid">
-              <div>
-                <label class="form-label" for="set-bank-select">Bank Name</label>
-                <select id="set-bank-select" class="form-select" required>
-                  <option value="">Select Bank...</option>
-                  <option value="044">Access Bank</option>
-                  <option value="050">Ecobank Nigeria</option>
-                  <option value="070">Fidelity Bank</option>
-                  <option value="011">First Bank of Nigeria</option>
-                  <option value="214">First City Monument Bank (FCMB)</option>
-                  <option value="058">Guaranty Trust Bank (GTBank)</option>
-                  <option value="030">Heritage Bank</option>
-                  <option value="301">Jaiz Bank</option>
-                  <option value="082">Keystone Bank</option>
-                  <option value="50211">Kuda Microfinance Bank</option>
-                  <option value="50515">Moniepoint MFB</option>
-                  <option value="999992">OPay (Paycom)</option>
-                  <option value="999991">PalmPay</option>
-                  <option value="076">Polaris Bank</option>
-                  <option value="101">Providus Bank</option>
-                  <option value="221">Stanbic IBTC Bank</option>
-                  <option value="232">Sterling Bank</option>
-                  <option value="033">United Bank for Africa (UBA)</option>
-                  <option value="032">Union Bank of Nigeria</option>
-                  <option value="215">Unity Bank</option>
-                  <option value="035">Wema Bank</option>
-                  <option value="057">Zenith Bank</option>
-                  <option value="120001">9Payment Service Bank (9PSB)</option>
-                </select>
-              </div>
-              <div>
-                <label class="form-label" for="set-acc-number">Account Number (10-digit NUBAN)</label>
-                <input id="set-acc-number" class="form-input" type="text" pattern="\d{10}" maxlength="10" required placeholder="0123456789" />
-              </div>
-              <div>
-                <label class="form-label" for="set-acc-name">Account Holder Name</label>
-                <input id="set-acc-name" class="form-input" type="text" required placeholder="CAMPUS PULSE TECHNOLOGIES" maxlength="100" />
-              </div>
-            </div>
-            <button id="save-bank-btn" type="submit" class="btn btn-primary mt-16">Save Settlement Account</button>
-          </form>
-        </div>
-      </section>
-    </main>
-  </div>
-</div>
-
-<!-- ===================== ONE-TIME SECRET MODAL ===================== -->
-<div id="secret-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="secret-modal-title">
-  <div class="modal-content">
-    <h3 id="secret-modal-title" style="font-size:1.1rem;font-weight:800;color:var(--bryt-navy);">Copy Your Secret Now</h3>
-    <div class="alert alert-warning mt-12">
-      For security, this secret will <strong>never be displayed again</strong>. Copy it to your backend environment variables right now.
+        <ol class="checklist">
+          <li><span class="check-num">1</span><span>Complete Sandbox tests for exact payments, underpayments, overpayments, expired accounts, and idempotency retries using <code class="inline">bryt_test_sk_...</code>.</span></li>
+          <li><span class="check-num">2</span><span>Configure your verified 10-digit Nigerian settlement bank account and default fee bearer in Portal Settings.</span></li>
+          <li><span class="check-num">3</span><span>Switch Portal to Live Mode, generate a least-privilege <code class="inline">bryt_live_sk_...</code> key, and store it in your server's secret manager.</span></li>
+          <li><span class="check-num">4</span><span>Register your production HTTPS webhook URL in Live Mode &rarr; Webhooks and save the Live <code class="inline">whsec_...</code> signing secret.</span></li>
+          <li><span class="check-num">5</span><span>Confirm your webhook handler verifies <code class="inline">{timestamp}.{event_id}.{raw_body}</code> with constant-time comparison, &plusmn;300s tolerance, and <code class="inline">v1=</code> / <code class="inline">v1_prev=</code>.</span></li>
+          <li><span class="check-num">6</span><span>Enforce a <code class="inline">UNIQUE</code> database constraint on processed <code class="inline">event_id</code> values and fulfill strictly on <code class="inline">payment.successful</code>.</span></li>
+          <li><span class="check-num">7</span><span>Trigger <code class="inline">POST /api/v1/webhooks/test</code> in Live Mode and confirm HTTP 200 delivery in the Developer Portal.</span></li>
+          <li><span class="check-num">8</span><span>Run one small live end-to-end bank transfer (e.g. ₦200.00), confirm automatic webhook settlement, and verify balance credit in Payments.</span></li>
+        </ol>
+      </div>
     </div>
-    <div id="secret-primary-label" class="form-label">Secret Key</div>
-    <div id="secret-primary-value" class="secret-box"></div>
-    <button id="copy-primary-secret-btn" class="btn btn-primary btn-sm" type="button">Copy Secret</button>
+  </section>
 
-    <div id="secret-secondary-wrap" class="hidden mt-16">
-      <div class="form-label">HMAC Signing Secret</div>
-      <div id="secret-secondary-value" class="secret-box"></div>
-      <button id="copy-secondary-secret-btn" class="btn btn-outline btn-sm" type="button">Copy Signing Secret</button>
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" />
+          <p style="font-size:0.83rem;color:#94A3B8;max-width:360px;">
+            Server-to-server dynamic bank transfer payment infrastructure built by BRYT Technologies for Nigerian apps, schools, marketplaces, and digital platforms.
+          </p>
+        </div>
+
+        <div>
+          <h4>Developers</h4>
+          <ul class="footer-links">
+            <li><a href="/portal">Partner Portal Sign In</a></li>
+            <li><a href="/portal">Request API Access</a></li>
+            <li><a href="#pricing">Pricing &amp; Fee Calculator</a></li>
+            <li><a href="#docs">API v1 Reference</a></li>
+            <li><a href="#webhooks">Webhook Verification</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>BRYT Pay &amp; Support</h4>
+          <ul class="footer-links">
+            <li><a href="https://brytpay.name.ng" target="_blank" rel="noopener noreferrer">BRYT Pay Main Platform</a></li>
+            <li><a href="https://brytpay.name.ng/auth/register.html" target="_blank" rel="noopener noreferrer">Create BRYT Pay Account</a></li>
+            <li><a href="https://wa.me/2349153375488" target="_blank" rel="noopener noreferrer">WhatsApp Support (09153375488)</a></li>
+            <li><a href="mailto:bryttechnologies@gmail.com">bryttechnologies@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 BRYT Technologies. All rights reserved.</span>
+        <span class="mono">Base URL: https://brytpay.name.ng/api/v1</span>
+      </div>
     </div>
+  </footer>
 
-    <div style="text-align:right;margin-top:22px;">
-      <button id="secret-modal-close" class="btn btn-outline" type="button">I Have Saved It Safely</button>
-    </div>
-  </div>
-</div>
+  <script>
+    (() => {
+      "use strict";
 
-<div id="toast"></div>
-
-<script>
-  (() => {
-    "use strict";
-
-    const SUPABASE_URL = "https://yivxlmjaiczsnxakumof.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpdnhsbWphaWN6c254YWt1bW9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMzIzNDMsImV4cCI6MjEwNDgwODM0M30.Niu_DNJKGCF1CClm3xl4hjYr2yGgvgOs37w85OuThGQ";
-    const PORTAL_API = "/api/partner-portal";
-    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-    const MIN_WITHDRAWAL_NGN = 1000;
-    const WITHDRAWAL_FEE_NGN = 50;
-    const MAX_PENDING_WITHDRAWALS = 2;
-    const COOLDOWN_MS = 60 * 60 * 1000;
-
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: {
-        storageKey: "bryt-dev-portal-auth",
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: false
-      }
-    });
-
-    const state = {
-      user: null,
-      workspaces: [],
-      partnerId: null,
-      environment: "test",
-      activeTab: "overview",
-      overviewData: null,
-      hideBalances: false,
-      paymentsPage: 1,
-      paymentsTotalPages: 1
-    };
-
-    function esc(val) {
-      return String(val ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
-    function fmtNaira(amount, maskable = false) {
-      if (maskable && state.hideBalances) return "₦ •••••••";
-      const n = Number(amount || 0);
-      return "₦" + n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function fmtDate(iso) {
-      if (!iso) return "—";
-      try {
-        return new Intl.DateTimeFormat("en-GB", {
-          day: "2-digit", month: "short", year: "numeric",
-          hour: "2-digit", minute: "2-digit"
-        }).format(new Date(iso));
-      } catch { return "—"; }
-    }
-
-    function statusBadge(status) {
-      const s = String(status || "").toLowerCase();
-      if (["paid", "active", "delivered"].includes(s)) return `<span class="badge badge-success">${esc(s)}</span>`;
-      if (["pending", "retrying", "approved"].includes(s)) return `<span class="badge badge-pending">${esc(s)}</span>`;
-      if (["failed", "underpaid", "suspended", "revoked", "rejected", "dead_letter"].includes(s)) return `<span class="badge badge-failed">${esc(s)}</span>`;
-      return `<span class="badge badge-muted">${esc(s)}</span>`;
-    }
-
-    let toastTimer;
-    function showToast(msg, type = "") {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.className = "show" + (type ? " " + type : "");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.className = ""; }, 4000);
-    }
-
-    async function copyText(text) {
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast("Copied to clipboard", "success");
-      } catch {
-        showToast("Copy blocked by browser — select and copy manually", "error");
-      }
-    }
-
-    function openSecretModal(title, label, secret, signingSecret = null) {
-      document.getElementById("secret-modal-title").textContent = title;
-      document.getElementById("secret-primary-label").textContent = label;
-      document.getElementById("secret-primary-value").textContent = secret;
-      const secWrap = document.getElementById("secret-secondary-wrap");
-      if (signingSecret) {
-        document.getElementById("secret-secondary-value").textContent = signingSecret;
-        secWrap.classList.remove("hidden");
-      } else {
-        document.getElementById("secret-secondary-value").textContent = "";
-        secWrap.classList.add("hidden");
-      }
-      document.getElementById("secret-modal").classList.remove("hidden");
-    }
-
-    function closeAndScrubSecretModal() {
-      document.getElementById("secret-primary-value").textContent = "";
-      document.getElementById("secret-secondary-value").textContent = "";
-      document.getElementById("secret-modal").classList.add("hidden");
-    }
-
-    let idleTimer;
-    function resetIdleTimer() {
-      clearTimeout(idleTimer);
-      if (!state.user) return;
-      idleTimer = setTimeout(async () => { await handleLogout(true); }, IDLE_TIMEOUT_MS);
-    }
-    ["click", "keydown", "mousemove", "touchstart"].forEach(evt => {
-      document.addEventListener(evt, resetIdleTimer, { passive: true });
-    });
-
-    async function apiCall(payload) {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) {
-        showAuthView();
-        throw new Error("Session expired. Please sign in again.");
-      }
-      const res = await fetch(PORTAL_API, {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + session.access_token,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
+      // Mobile Navigation Drawer
+      const navToggle = document.getElementById("nav-toggle");
+      const mobileDrawer = document.getElementById("mobile-drawer");
+      navToggle.addEventListener("click", () => {
+        mobileDrawer.classList.toggle("open");
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.status === 401) {
-        await handleLogout(false);
-        throw new Error("Session expired. Please sign in again.");
-      }
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || `Request failed (HTTP ${res.status})`);
-      }
-      return data;
-    }
+      mobileDrawer.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => mobileDrawer.classList.remove("open"));
+      });
 
-    function evaluateWithdrawalEligibility(withdrawals, partner) {
-      const lagosHour = (new Date().getUTCHours() + 1) % 24;
-      const windowOpen = lagosHour >= 9 && lagosHour < 22;
+      // Interactive Fee Calculator (1.5% rate)
+      const calcInput = document.getElementById("calc-amount");
+      const btnMerchant = document.getElementById("bearer-merchant");
+      const btnCustomer = document.getElementById("bearer-customer");
+      const outCustomerPays = document.getElementById("calc-customer-pays");
+      const outFee = document.getElementById("calc-fee");
+      const outNet = document.getElementById("calc-net");
+      let feeBearer = "merchant";
 
-      const activePending = (withdrawals || []).filter(w => w.status === "pending" || w.status === "approved").length;
-      const latestValid = (withdrawals || []).find(w => w.status !== "rejected");
-      let cooldownMinsLeft = 0;
-      if (latestValid?.created_at) {
-        const elapsed = Date.now() - new Date(latestValid.created_at).getTime();
-        if (elapsed < COOLDOWN_MS) {
-          cooldownMinsLeft = Math.max(1, Math.ceil((COOLDOWN_MS - elapsed) / 60000));
+      function fmtNaira(n) {
+        return "₦" + Number(n || 0).toLocaleString("en-NG", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function updateCalc() {
+        let amt = Number(calcInput.value);
+        if (!Number.isFinite(amt) || amt < 0) amt = 0;
+        const fee = Math.round((amt * 1.5) / 100 * 100) / 100;
+        const customerPays = feeBearer === "customer" ? amt + fee : amt;
+        const partnerNet = feeBearer === "customer" ? amt : Math.max(0, amt - fee);
+
+        outCustomerPays.textContent = fmtNaira(customerPays);
+        outFee.textContent = fmtNaira(fee);
+        outNet.textContent = fmtNaira(partnerNet);
+      }
+
+      btnMerchant.addEventListener("click", () => {
+        feeBearer = "merchant";
+        btnMerchant.classList.add("active");
+        btnCustomer.classList.remove("active");
+        updateCalc();
+      });
+
+      btnCustomer.addEventListener("click", () => {
+        feeBearer = "customer";
+        btnCustomer.classList.add("active");
+        btnMerchant.classList.remove("active");
+        updateCalc();
+      });
+
+      calcInput.addEventListener("input", updateCalc);
+      updateCalc();
+
+      // Webhook Verification Code Language Switcher
+      let activeLang = "node";
+      const nodePre = document.getElementById("wh-code-node");
+      const pyPre = document.getElementById("wh-code-python");
+      document.querySelectorAll(".lang-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          activeLang = tab.dataset.lang;
+          document.querySelectorAll(".lang-tab").forEach((t) => {
+            t.classList.toggle("active", t.dataset.lang === activeLang);
+          });
+          nodePre.classList.toggle("hidden", activeLang !== "node");
+          pyPre.classList.toggle("hidden", activeLang !== "python");
+        });
+      });
+
+      async function copyWithFeedback(text, btn) {
+        const original = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = original; }, 1600);
+        } catch {
+          btn.textContent = "Select & Copy";
+          setTimeout(() => { btn.textContent = original; }, 1600);
         }
       }
 
-      const reasons = [];
-      if (!partner?.settlement_account_number) {
-        reasons.push("Configure your settlement bank account in the Settings tab first.");
-      }
-      if (!windowOpen) {
-        reasons.push("Withdrawal window is currently closed (open daily 9:00 AM – 10:00 PM WAT).");
-      }
-      if (activePending >= MAX_PENDING_WITHDRAWALS) {
-        reasons.push(`Maximum ${MAX_PENDING_WITHDRAWALS} pending withdrawals reached. Wait for one to be processed.`);
-      }
-      if (cooldownMinsLeft > 0) {
-        reasons.push(`1-hour cooldown active — wait ${cooldownMinsLeft} minute(s) before placing another request.`);
-      }
-
-      return { windowOpen, activePending, cooldownMinsLeft, canSubmit: reasons.length === 0, reasons };
-    }
-
-    function updateWithdrawalPreview() {
-      const raw = Number(document.getElementById("wd-amount").value);
-      const box = document.getElementById("wd-fee-preview");
-      if (!Number.isFinite(raw) || raw <= 0) {
-        box.classList.add("hidden");
-        return;
-      }
-      const net = Math.max(0, raw - WITHDRAWAL_FEE_NGN);
-      document.getElementById("wd-prev-req").textContent = fmtNaira(raw);
-      document.getElementById("wd-prev-net").textContent = fmtNaira(net);
-      box.classList.remove("hidden");
-    }
-
-    function showAuthView(message = "") {
-      closeAndScrubSecretModal();
-      state.user = null;
-      state.overviewData = null;
-      document.getElementById("auth-view").classList.remove("hidden");
-      document.getElementById("portal-view").classList.add("hidden");
-      document.getElementById("empty-workspace-view").classList.add("hidden");
-      const errEl = document.getElementById("auth-error");
-      if (message) {
-        errEl.textContent = message;
-        errEl.classList.remove("hidden");
-      } else {
-        errEl.classList.add("hidden");
-      }
-    }
-
-    async function handleLogout(isIdle = false) {
-      clearTimeout(idleTimer);
-      await sb.auth.signOut().catch(() => {});
-      ["overview-payments-body", "overview-ledger-body", "payments-table-body", "keys-table-body", "webhooks-endpoints-body", "webhooks-deliveries-body", "withdrawals-table-body"]
-        .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
-      showAuthView(isIdle ? "Signed out automatically after 30 minutes of inactivity." : "");
-    }
-
-    async function bootPortal() {
-      const { data: { session } } = await sb.auth.getSession();
-      if (!session) { showAuthView(); return; }
-
-      try {
-        const ctx = await apiCall({ action: "portal_context" });
-        state.user = ctx.user;
-        state.workspaces = ctx.workspaces || [];
-        resetIdleTimer();
-
-        if (state.workspaces.length === 0) {
-          document.getElementById("auth-view").classList.add("hidden");
-          document.getElementById("portal-view").classList.add("hidden");
-          document.getElementById("empty-workspace-view").classList.remove("hidden");
-          document.getElementById("empty-ws-email").textContent = `Signed in as ${ctx.user.email}`;
-          document.getElementById("empty-admin-link").classList.toggle("hidden", !ctx.user.is_admin);
-          return;
-        }
-
-        document.getElementById("auth-view").classList.add("hidden");
-        document.getElementById("empty-workspace-view").classList.add("hidden");
-        document.getElementById("portal-view").classList.remove("hidden");
-        document.getElementById("user-email-badge").textContent = ctx.user.email;
-        document.getElementById("admin-console-link").classList.toggle("hidden", !ctx.user.is_admin);
-
-        const wsSelect = document.getElementById("workspace-select");
-        wsSelect.innerHTML = state.workspaces
-          .map(w => `<option value="${esc(w.id)}">${esc(w.name)} (${esc(w.member_role)})</option>`)
-          .join("");
-
-        state.partnerId = state.workspaces[0].id;
-        await loadActiveTab();
-      } catch (err) {
-        showAuthView(err.message);
-      }
-    }
-
-    function updateEnvUI() {
-      const isLive = state.environment === "live";
-      document.getElementById("btn-env-test").className = "env-btn" + (!isLive ? " active-test" : "");
-      document.getElementById("btn-env-live").className = "env-btn" + (isLive ? " active-live" : "");
-      const banner = document.getElementById("env-banner");
-      banner.className = "env-banner " + (isLive ? "live" : "test");
-      document.getElementById("env-banner-text").textContent = isLive
-        ? "LIVE PRODUCTION MODE — Real NGN transfers and partner settlement balances."
-        : "SANDBOX MODE — Simulated transfers & test balances only. No real NGN is moved.";
-      document.getElementById("hero-env-kicker").textContent = isLive ? "Live Settlement Balance" : "Test Settlement Balance";
-      document.getElementById("wh-env-label").textContent = isLive ? "LIVE" : "TEST";
-      document.getElementById("key-env").value = state.environment;
-      const prefixSample = isLive ? "bryt_live_sk_YOUR_SECRET_KEY" : "bryt_test_sk_YOUR_SECRET_KEY";
-      document.getElementById("quick-curl-snippet").textContent =
-`POST https://brytpay.name.ng/api/v1/payments/initialize
-Authorization: Bearer ${prefixSample}
-Idempotency-Key: order_1001_unique
-Content-Type: application/json
-
-{ "amount": 5000, "customer_email": "student@example.com", "customer_name": "Amina Musa" }`;
-    }
-
-    function setMobileDrawer(open) {
-      document.getElementById("sidebar").classList.toggle("open", open);
-      document.getElementById("drawer-backdrop").classList.toggle("open", open);
-    }
-
-    function switchTab(tab) {
-      state.activeTab = tab;
-      const titles = {
-        overview: "Overview", payments: "Payments", keys: "API Keys",
-        webhooks: "Webhooks", settlements: "Settlements", settings: "Settings"
-      };
-      document.getElementById("topbar-title").textContent = titles[tab] || "Overview";
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
-      setMobileDrawer(false);
-      loadActiveTab();
-    }
-
-    async function loadActiveTab() {
-      if (!state.partnerId) return;
-      updateEnvUI();
-      try {
-        if (["overview", "settlements", "settings"].includes(state.activeTab)) await loadOverview();
-        if (state.activeTab === "payments") await loadPayments();
-        if (state.activeTab === "keys") await loadKeys();
-        if (state.activeTab === "webhooks") await loadWebhooks();
-      } catch (err) {
-        showToast(err.message, "error");
-      }
-    }
-
-    function renderBalances() {
-      if (!state.overviewData) return;
-      const w = state.overviewData.wallets[state.environment] || {};
-      const liveW = state.overviewData.wallets.live || {};
-      document.getElementById("stat-available").textContent = fmtNaira(w.available_balance, true);
-      document.getElementById("stat-pending").textContent = fmtNaira(w.pending_withdrawal_balance, true);
-      document.getElementById("stat-collected").textContent = fmtNaira(w.total_collected, true);
-      document.getElementById("stat-fees").textContent = fmtNaira(w.total_fees, true);
-      document.getElementById("wd-live-available").textContent = fmtNaira(liveW.available_balance, true);
-      document.getElementById("wd-live-pending").textContent = fmtNaira(liveW.pending_withdrawal_balance, true);
-      document.getElementById("toggle-balance-btn").textContent = state.hideBalances ? "Show Balances" : "Hide Balances";
-    }
-
-    async function loadOverview() {
-      const data = await apiCall({
-        action: "partner_overview",
-        partner_id: state.partnerId,
-        environment: state.environment
-      });
-      state.overviewData = data;
-      const p = data.partner;
-
-      const badge = document.getElementById("partner-status-badge");
-      badge.textContent = p.status.toUpperCase();
-      badge.className = "badge " + (p.status === "active" ? "badge-success" : p.status === "suspended" ? "badge-failed" : "badge-pending");
-
-      document.getElementById("stat-fee-rate").textContent = `Platform Fees (${Number(p.fee_percent)}%)`;
-      document.getElementById("cfg-partner-name").textContent = p.name;
-      document.getElementById("cfg-slug").textContent = p.slug;
-      document.getElementById("cfg-fee").textContent = `${Number(p.fee_percent)}%${p.fee_cap ? ` (cap ${fmtNaira(p.fee_cap)})` : ""}`;
-      document.getElementById("cfg-bearer").textContent = p.default_fee_bearer === "customer" ? "Customer (added on top)" : "Merchant (deducted)";
-      document.getElementById("cfg-rpm").textContent = `${p.rate_limit_rpm} req/min`;
-      renderBalances();
-
-      const pBody = document.getElementById("overview-payments-body");
-      if (!data.recent_payments.length) {
-        pBody.innerHTML = `<tr><td colspan="6" class="empty-state">No ${esc(state.environment)} payments recorded yet.</td></tr>`;
-      } else {
-        pBody.innerHTML = data.recent_payments.slice(0, 8).map(tx => `
-          <tr>
-            <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(tx.reference)}</div><div class="text-muted">${esc(tx.partner_reference || "")}</div></td>
-            <td><div style="font-weight:600;">${esc(tx.customer_name)}</div><div class="text-muted">${esc(tx.customer_email)}</div></td>
-            <td><strong>${fmtNaira(tx.expected_amount)}</strong></td>
-            <td><div class="text-muted">Fee: ${fmtNaira(tx.fee_amount)}</div><div style="font-weight:700;color:var(--bryt-navy);">Net: ${fmtNaira(tx.net_amount)}</div></td>
-            <td>${statusBadge(tx.status)}</td>
-            <td class="text-muted">${fmtDate(tx.created_at)}</td>
-          </tr>
-        `).join("");
-      }
-
-      const lBody = document.getElementById("overview-ledger-body");
-      if (!data.ledger.length) {
-        lBody.innerHTML = `<tr><td colspan="6" class="empty-state">No ledger entries in ${esc(state.environment)} mode yet.</td></tr>`;
-      } else {
-        lBody.innerHTML = data.ledger.map(l => `
-          <tr>
-            <td><span class="badge badge-primary">${esc(l.entry_type)}</span></td>
-            <td class="mono">${esc(l.reference)}</td>
-            <td><strong>${fmtNaira(l.amount)}</strong></td>
-            <td>${fmtNaira(l.balance_after)}</td>
-            <td class="text-muted">${esc(l.description || "—")}</td>
-            <td class="text-muted">${fmtDate(l.created_at)}</td>
-          </tr>
-        `).join("");
-      }
-
-      if (p.settlement_account_number) {
-        document.getElementById("wd-bank-display").textContent = `${p.settlement_bank_name || p.settlement_bank_code} — ${p.settlement_account_number}`;
-        document.getElementById("wd-bank-sub").textContent = p.settlement_account_name || "";
-      } else {
-        document.getElementById("wd-bank-display").textContent = "Not Configured";
-        document.getElementById("wd-bank-sub").textContent = "Add your settlement bank account in Settings";
-      }
-
-      const elig = evaluateWithdrawalEligibility(data.withdrawals, p);
-      const winBadge = document.getElementById("wd-window-badge");
-      winBadge.textContent = elig.windowOpen ? "Window Open (WAT)" : "Window Closed";
-      winBadge.className = "badge " + (elig.windowOpen ? "badge-success" : "badge-failed");
-
-      document.getElementById("wd-pending-slot-sub").textContent = `Active requests: ${elig.activePending} / ${MAX_PENDING_WITHDRAWALS}`;
-      document.getElementById("wd-slots-pill").textContent = `Pending Slots: ${elig.activePending} / ${MAX_PENDING_WITHDRAWALS}`;
-      document.getElementById("wd-cooldown-pill").textContent =
-        elig.cooldownMinsLeft > 0 ? `Cooldown: Wait ${elig.cooldownMinsLeft} min` : "Cooldown: Ready";
-
-      const guardNotice = document.getElementById("wd-guard-notice");
-      const wdBtn = document.getElementById("wd-submit-btn");
-      if (!elig.canSubmit) {
-        guardNotice.textContent = elig.reasons.join(" ");
-        guardNotice.classList.remove("hidden");
-        wdBtn.disabled = true;
-      } else {
-        guardNotice.classList.add("hidden");
-        wdBtn.disabled = false;
-      }
-
-      const wdBody = document.getElementById("withdrawals-table-body");
-      if (!data.withdrawals.length) {
-        wdBody.innerHTML = `<tr><td colspan="6" class="empty-state">No manual withdrawal requests yet.</td></tr>`;
-      } else {
-        wdBody.innerHTML = data.withdrawals.map(wd => {
-          const feeAmt = wd.fee_amount != null ? Number(wd.fee_amount) : WITHDRAWAL_FEE_NGN;
-          const netAmt = wd.net_amount != null ? Number(wd.net_amount) : Math.max(0, Number(wd.amount) - feeAmt);
-          return `
-            <tr>
-              <td class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(wd.reference)}</td>
-              <td>
-                <strong>${fmtNaira(wd.amount)}</strong>
-                <div class="text-muted">Net: <strong style="color:var(--success-text);">${fmtNaira(netAmt)}</strong> (${fmtNaira(feeAmt)} fee)</div>
-              </td>
-              <td><div style="font-weight:600;">${esc(wd.bank_name)}</div><div class="text-muted mono">${esc(wd.account_number)} • ${esc(wd.account_name)}</div></td>
-              <td>${statusBadge(wd.status)}</td>
-              <td class="mono">${esc(wd.external_transfer_ref || "—")}${wd.admin_notes ? `<div class="text-muted">${esc(wd.admin_notes)}</div>` : ""}</td>
-              <td class="text-muted">${fmtDate(wd.created_at)}</td>
-            </tr>
-          `;
-        }).join("");
-      }
-
-      document.getElementById("set-fee-bearer").value = p.default_fee_bearer || "merchant";
-      document.getElementById("set-contact-phone").value = p.contact_phone || "";
-      if (p.settlement_bank_code) document.getElementById("set-bank-select").value = p.settlement_bank_code;
-      document.getElementById("set-acc-number").value = p.settlement_account_number || "";
-      document.getElementById("set-acc-name").value = p.settlement_account_name || "";
-      updateFeePreview();
-      updateWithdrawalPreview();
-    }
-
-    function updateFeePreview() {
-      const rate = Number(state.overviewData?.partner?.fee_percent ?? 1.5);
-      const bearer = document.getElementById("set-fee-bearer").value;
-      const fee = Math.round((1000 * rate) / 100 * 100) / 100;
-      const box = document.getElementById("fee-preview-box");
-      box.textContent = "";
-      const strong = document.createElement("strong");
-      strong.textContent = `Example on ₦1,000.00 (${rate}%): `;
-      box.appendChild(strong);
-      box.appendChild(document.createTextNode(
-        bearer === "customer"
-          ? `Customer transfers ${fmtNaira(1000 + fee)} → You settle ₦1,000.00.`
-          : `Customer transfers ₦1,000.00 → BRYT fee is ${fmtNaira(fee)} → You settle ${fmtNaira(1000 - fee)}.`
-      ));
-    }
-
-    async function loadPayments() {
-      const data = await apiCall({
-        action: "partner_payments",
-        partner_id: state.partnerId,
-        environment: state.environment,
-        page: state.paymentsPage,
-        limit: 15,
-        status: document.getElementById("pay-status").value,
-        search: document.getElementById("pay-search").value.trim()
+      document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (target) copyWithFeedback(target.textContent, btn);
+        });
       });
 
-      state.paymentsTotalPages = Math.max(1, data.pagination.total_pages || 1);
-      document.getElementById("pay-page-info").textContent = `Page ${data.pagination.page} of ${state.paymentsTotalPages} (${data.pagination.total} total)`;
-      document.getElementById("pay-prev-btn").disabled = state.paymentsPage <= 1;
-      document.getElementById("pay-next-btn").disabled = state.paymentsPage >= state.paymentsTotalPages;
-
-      const body = document.getElementById("payments-table-body");
-      if (!data.items.length) {
-        body.innerHTML = `<tr><td colspan="7" class="empty-state">No matching payments found.</td></tr>`;
-        return;
-      }
-
-      body.innerHTML = data.items.map(tx => `
-        <tr>
-          <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(tx.reference)}</div><div class="text-muted mono">${esc(tx.partner_reference || "—")}</div></td>
-          <td><div>${esc(tx.virtual_account_bank)}</div><div class="mono text-muted">${esc(tx.virtual_account_number)}</div></td>
-          <td><div>${esc(tx.customer_name)}</div><div class="text-muted">${esc(tx.customer_email)}</div></td>
-          <td><div>Exp: ${fmtNaira(tx.expected_amount)}</div><div class="text-muted">Rcvd: ${fmtNaira(tx.amount_received)}</div></td>
-          <td><div>Net: <strong>${fmtNaira(tx.net_amount)}</strong></div><div class="text-muted">Fee (${esc(tx.fee_bearer)}): ${fmtNaira(tx.fee_amount)}</div></td>
-          <td>${statusBadge(tx.status)}</td>
-          <td class="text-muted">${fmtDate(tx.created_at)}</td>
-        </tr>
-      `).join("");
-    }
-
-    async function loadKeys() {
-      const data = await apiCall({ action: "partner_list_keys", partner_id: state.partnerId });
-      const body = document.getElementById("keys-table-body");
-      if (!data.keys.length) {
-        body.innerHTML = `<tr><td colspan="7" class="empty-state">No API keys created yet.</td></tr>`;
-        return;
-      }
-
-      body.innerHTML = data.keys.map(k => `
-        <tr>
-          <td><strong style="color:var(--bryt-navy);">${esc(k.name)}</strong><div class="text-muted">${esc((k.scopes || []).join(", "))}</div></td>
-          <td><span class="badge ${k.environment === "live" ? "badge-success" : "badge-pending"}">${esc(k.environment)}</span></td>
-          <td class="mono">${esc(k.key_prefix)}</td>
-          <td>${k.require_hmac ? '<span class="badge badge-primary">Enforced</span>' : '<span class="text-muted">Optional</span>'}</td>
-          <td class="text-muted">${k.last_used_at ? fmtDate(k.last_used_at) : "Never"}</td>
-          <td>${statusBadge(k.status)}</td>
-          <td>
-            ${k.status === "active"
-              ? `<button class="btn btn-danger btn-sm" type="button" data-action="revoke-key" data-id="${esc(k.id)}" data-label="${esc(k.key_prefix)}">Revoke</button>`
-              : `<span class="text-muted">Revoked</span>`}
-          </td>
-        </tr>
-      `).join("");
-    }
-
-    async function loadWebhooks() {
-      const data = await apiCall({
-        action: "partner_list_webhooks",
-        partner_id: state.partnerId,
-        environment: state.environment
+      document.getElementById("copy-wh-code-btn").addEventListener("click", (e) => {
+        const activePre = activeLang === "python" ? pyPre : nodePre;
+        copyWithFeedback(activePre.textContent, e.currentTarget);
       });
-
-      const epBody = document.getElementById("webhooks-endpoints-body");
-      if (!data.endpoints.length) {
-        epBody.innerHTML = `<tr><td colspan="5" class="empty-state">No webhook endpoints registered for ${esc(state.environment)} mode.</td></tr>`;
-      } else {
-        epBody.innerHTML = data.endpoints.map(ep => `
-          <tr>
-            <td><div class="mono" style="word-break:break-all;font-weight:700;color:var(--bryt-navy);">${esc(ep.url)}</div><div class="text-muted">${esc(ep.description || "")}</div></td>
-            <td class="mono">${esc(ep.secret_prefix)}</td>
-            <td>${ep.consecutive_failures > 0 ? `<span class="badge badge-failed">${ep.consecutive_failures}</span>` : "0"}</td>
-            <td>${ep.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-muted">Paused</span>'}</td>
-            <td>
-              <div class="flex">
-                <button class="btn btn-outline btn-sm" type="button" data-action="rotate-wh" data-id="${esc(ep.id)}">Rotate Secret</button>
-                <button class="btn btn-outline btn-sm" type="button" data-action="toggle-wh" data-id="${esc(ep.id)}" data-next="${ep.is_active ? "false" : "true"}">${ep.is_active ? "Pause" : "Enable"}</button>
-              </div>
-            </td>
-          </tr>
-        `).join("");
-      }
-
-      const delBody = document.getElementById("webhooks-deliveries-body");
-      if (!data.deliveries.length) {
-        delBody.innerHTML = `<tr><td colspan="7" class="empty-state">No webhook deliveries in ${esc(state.environment)} mode yet.</td></tr>`;
-      } else {
-        delBody.innerHTML = data.deliveries.map(d => `
-          <tr>
-            <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(d.event_type)}</div><div class="text-muted mono">${esc(d.event_id)}</div></td>
-            <td>${statusBadge(d.status)}</td>
-            <td class="mono">${d.last_http_status ?? "—"}</td>
-            <td>${d.attempt_count} / ${d.max_attempts}</td>
-            <td class="text-muted" style="max-width:220px;word-break:break-word;">${esc(d.last_error || "—")}</td>
-            <td class="text-muted">${fmtDate(d.delivered_at || d.created_at)}</td>
-            <td><button class="btn btn-outline btn-sm" type="button" data-action="replay-wh" data-id="${esc(d.id)}">Replay</button></td>
-          </tr>
-        `).join("");
-      }
-    }
-
-    document.addEventListener("click", async (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      if (btn.dataset.copy) { await copyText(btn.dataset.copy); return; }
-      if (btn.dataset.goto) { switchTab(btn.dataset.goto); return; }
-
-      const action = btn.dataset.action;
-      if (!action) return;
-
-      const id = btn.dataset.id;
-      btn.disabled = true;
-      try {
-        if (action === "revoke-key") {
-          const label = btn.dataset.label || "this key";
-          if (!confirm(`Revoke API key ${label} immediately? Any server using it will fail instantly.`)) return;
-          await apiCall({ action: "partner_revoke_key", partner_id: state.partnerId, key_id: id });
-          showToast("API key revoked immediately", "success");
-          await loadKeys();
-        } else if (action === "rotate-wh") {
-          if (!confirm("Rotate signing secret? Your previous secret remains valid for 24 hours so you can update without downtime.")) return;
-          const res = await apiCall({ action: "partner_rotate_webhook_secret", partner_id: state.partnerId, endpoint_id: id });
-          openSecretModal("Webhook Secret Rotated", "New Signing Secret (Previous valid 24h)", res.signing_secret_once);
-          await loadWebhooks();
-        } else if (action === "toggle-wh") {
-          const nextState = btn.dataset.next === "true";
-          await apiCall({ action: "partner_toggle_webhook", partner_id: state.partnerId, endpoint_id: id, is_active: nextState });
-          showToast(nextState ? "Endpoint enabled" : "Endpoint paused", "success");
-          await loadWebhooks();
-        } else if (action === "replay-wh") {
-          const res = await apiCall({ action: "partner_replay_delivery", partner_id: state.partnerId, delivery_id: id });
-          const st = res.results?.[0]?.status || "replayed";
-          showToast(`Replay status: ${st}`, st === "delivered" ? "success" : "error");
-          await loadWebhooks();
-        }
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("login-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("login-btn");
-      const errEl = document.getElementById("auth-error");
-      errEl.classList.add("hidden");
-      btn.disabled = true;
-      btn.textContent = "Verifying...";
-
-      try {
-        const { error } = await sb.auth.signInWithPassword({
-          email: document.getElementById("login-email").value.trim(),
-          password: document.getElementById("login-password").value
-        });
-        if (error) throw error;
-        document.getElementById("login-password").value = "";
-        await bootPortal();
-      } catch (err) {
-        errEl.textContent = err.message || "Invalid email or password.";
-        errEl.classList.remove("hidden");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Sign In Securely";
-      }
-    });
-
-    document.getElementById("logout-btn").addEventListener("click", () => handleLogout(false));
-    document.getElementById("empty-logout-btn").addEventListener("click", () => handleLogout(false));
-    document.getElementById("mobile-menu-btn").addEventListener("click", () => setMobileDrawer(true));
-    document.getElementById("drawer-backdrop").addEventListener("click", () => setMobileDrawer(false));
-
-    document.getElementById("toggle-balance-btn").addEventListener("click", () => {
-      state.hideBalances = !state.hideBalances;
-      renderBalances();
-    });
-
-    document.getElementById("workspace-select").addEventListener("change", (e) => {
-      state.partnerId = e.target.value;
-      state.paymentsPage = 1;
-      loadActiveTab();
-    });
-
-    document.getElementById("btn-env-test").addEventListener("click", () => {
-      state.environment = "test";
-      state.paymentsPage = 1;
-      loadActiveTab();
-    });
-
-    document.getElementById("btn-env-live").addEventListener("click", () => {
-      state.environment = "live";
-      state.paymentsPage = 1;
-      loadActiveTab();
-    });
-
-    document.getElementById("refresh-btn").addEventListener("click", () => loadActiveTab());
-
-    document.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    document.getElementById("pay-filter-btn").addEventListener("click", () => { state.paymentsPage = 1; loadPayments(); });
-    document.getElementById("pay-reset-btn").addEventListener("click", () => {
-      document.getElementById("pay-search").value = "";
-      document.getElementById("pay-status").value = "";
-      state.paymentsPage = 1;
-      loadPayments();
-    });
-    document.getElementById("pay-prev-btn").addEventListener("click", () => {
-      if (state.paymentsPage > 1) { state.paymentsPage--; loadPayments(); }
-    });
-    document.getElementById("pay-next-btn").addEventListener("click", () => {
-      if (state.paymentsPage < state.paymentsTotalPages) { state.paymentsPage++; loadPayments(); }
-    });
-
-    document.getElementById("create-key-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("create-key-btn");
-      const env = document.getElementById("key-env").value;
-      const scopes = Array.from(document.querySelectorAll('input[name="key-scope"]:checked')).map(c => c.value);
-      if (!scopes.length) return showToast("Select at least one scope", "error");
-      if (env === "live" && !confirm("Generate a LIVE production secret key? Treat it with the same care as a bank credential.")) return;
-
-      btn.disabled = true;
-      try {
-        const res = await apiCall({
-          action: "partner_create_key",
-          partner_id: state.partnerId,
-          environment: env,
-          name: document.getElementById("key-name").value.trim(),
-          require_hmac: document.getElementById("key-require-hmac").checked,
-          scopes
-        });
-        document.getElementById("key-name").value = "";
-        document.getElementById("key-require-hmac").checked = false;
-        openSecretModal(
-          `${env.toUpperCase()} API Key Created`,
-          "Secret API Key (Shown Once)",
-          res.secret_key_once,
-          res.signing_secret_once
-        );
-        await loadKeys();
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("create-webhook-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("create-wh-btn");
-      const events = Array.from(document.querySelectorAll('input[name="wh-event"]:checked')).map(c => c.value);
-      if (!events.length) return showToast("Select at least one webhook event", "error");
-
-      btn.disabled = true;
-      try {
-        const res = await apiCall({
-          action: "partner_create_webhook",
-          partner_id: state.partnerId,
-          environment: state.environment,
-          url: document.getElementById("wh-url").value.trim(),
-          description: document.getElementById("wh-desc").value.trim(),
-          subscribed_events: events
-        });
-        document.getElementById("wh-url").value = "";
-        document.getElementById("wh-desc").value = "";
-        openSecretModal("Webhook Endpoint Registered", "Webhook Signing Secret (whsec_)", res.signing_secret_once);
-        await loadWebhooks();
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("wd-amount").addEventListener("input", updateWithdrawalPreview);
-
-    document.getElementById("withdrawal-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("wd-submit-btn");
-      const amount = Number(document.getElementById("wd-amount").value);
-      const liveAvailable = Number(state.overviewData?.wallets?.live?.available_balance || 0);
-
-      if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_NGN) {
-        return showToast(`Minimum withdrawal amount is ${fmtNaira(MIN_WITHDRAWAL_NGN)}`, "error");
-      }
-      if (amount > liveAvailable) {
-        return showToast(`Insufficient Live balance. Available: ${fmtNaira(liveAvailable)}`, "error");
-      }
-
-      const elig = evaluateWithdrawalEligibility(state.overviewData?.withdrawals, state.overviewData?.partner);
-      if (!elig.canSubmit) {
-        return showToast(elig.reasons[0], "error");
-      }
-
-      const netReceive = Math.max(0, amount - WITHDRAWAL_FEE_NGN);
-      if (!confirm(
-        `Confirm Live Settlement Withdrawal:\n\n` +
-        `Requested: ${fmtNaira(amount)}\n` +
-        `Payout Fee: ${fmtNaira(WITHDRAWAL_FEE_NGN)}\n` +
-        `You Will Receive: ${fmtNaira(netReceive)}\n\n` +
-        `Processing time: 30 minutes – 3 hours.`
-      )) return;
-
-      btn.disabled = true;
-      try {
-        await apiCall({
-          action: "partner_request_withdrawal",
-          partner_id: state.partnerId,
-          amount
-        });
-        document.getElementById("wd-amount").value = "";
-        updateWithdrawalPreview();
-        showToast(`Withdrawal submitted! Net payout: ${fmtNaira(netReceive)} (ETA: 30 min – 3 hrs).`, "success");
-        await loadOverview();
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("set-fee-bearer").addEventListener("change", updateFeePreview);
-
-    document.getElementById("fee-settings-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("save-fee-btn");
-      btn.disabled = true;
-      try {
-        await apiCall({
-          action: "partner_update_settings",
-          partner_id: state.partnerId,
-          default_fee_bearer: document.getElementById("set-fee-bearer").value,
-          contact_phone: document.getElementById("set-contact-phone").value.trim()
-        });
-        showToast("Fee preferences saved", "success");
-        await loadOverview();
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("bank-settings-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("save-bank-btn");
-      const bankSel = document.getElementById("set-bank-select");
-      const bankCode = bankSel.value;
-      const bankName = bankSel.options[bankSel.selectedIndex]?.text || bankCode;
-      btn.disabled = true;
-      try {
-        await apiCall({
-          action: "partner_update_settings",
-          partner_id: state.partnerId,
-          settlement_bank_code: bankCode,
-          settlement_bank_name: bankName,
-          settlement_account_number: document.getElementById("set-acc-number").value.trim(),
-          settlement_account_name: document.getElementById("set-acc-name").value.trim()
-        });
-        showToast("Settlement bank account saved", "success");
-        await loadOverview();
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("copy-primary-secret-btn").addEventListener("click", () => {
-      copyText(document.getElementById("secret-primary-value").textContent);
-    });
-    document.getElementById("copy-secondary-secret-btn").addEventListener("click", () => {
-      copyText(document.getElementById("secret-secondary-value").textContent);
-    });
-    document.getElementById("secret-modal-close").addEventListener("click", closeAndScrubSecretModal);
-
-    bootPortal();
-  })();
-</script>
+    })();
+  </script>
 </body>
 </html>
