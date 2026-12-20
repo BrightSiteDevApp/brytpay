@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JAMB Staff Desk — BRYT Pay</title>
+
+    <script>
+        if (localStorage.getItem('bryt_theme') === 'dark') {
+            document.documentElement.classList.add('dark-theme');
+        }
+    </script>
+
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../../assets/css/main.css?v=2.0">
+
+    <style>
+        :root {
+            --bryt-primary: #1D5ED0;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-main: #0B1220;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --input-bg: #f8fafc;
+        }
+
+        html.dark-theme {
+            --bryt-primary: #3b82f6;
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-light: #334155;
+            --input-bg: #0f172a;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            display: none;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            padding-bottom: 32px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .app-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: var(--card-bg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .app-topbar-left { display: flex; align-items: center; gap: 10px; }
+        .brand-logo { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+        .page-title { font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin: 0; }
+        .staff-badge {
+            font-size: 0.58rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            background: rgba(29, 94, 208, 0.1);
+            color: var(--bryt-primary);
+            padding: 3px 7px;
+            border-radius: 6px;
+        }
+        .topbar-actions { display: flex; align-items: center; gap: 8px; }
+        .btn-topbar {
+            background: var(--input-bg);
+            border: 1px solid var(--border-light);
+            color: var(--text-main);
+            padding: 6px 10px;
+            border-radius: 7px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-topbar:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); }
+
+        .staff-container { max-width: 920px; margin: 0 auto; padding: 14px; }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .stat-label { font-size: 0.6rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
+        .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--text-main); }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .filter-pills { display: flex; gap: 6px; }
+        .filter-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            color: var(--text-muted);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .filter-btn.active {
+            background: var(--bryt-primary);
+            border-color: var(--bryt-primary);
+            color: #ffffff;
+        }
+        .search-input {
+            width: 100%;
+            max-width: 240px;
+            padding: 7px 10px;
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            font-size: 0.72rem;
+            outline: none;
+            background: var(--card-bg);
+            color: var(--text-main);
+        }
+        .search-input:focus { border-color: var(--bryt-primary); }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--border-light);
+            background: var(--card-bg);
+        }
+        .staff-table { width: 100%; border-collapse: collapse; }
+        .staff-table th {
+            background: var(--input-bg);
+            padding: 10px 12px;
+            text-align: left;
+            font-size: 0.6rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .staff-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 0.7rem;
+            color: var(--text-main);
+            vertical-align: middle;
+        }
+        .staff-table tr:hover { background: var(--input-bg); cursor: pointer; }
+        .staff-table tr:last-child td { border-bottom: none; }
+
+        .service-col { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+        .jamb-logo { width: 22px; height: 22px; border-radius: 5px; object-fit: contain; background: var(--input-bg); border: 1px solid var(--border-light); }
+        .sub-meta { font-size: 0.62rem; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+        .order-ref { font-family: monospace; font-weight: 800; color: var(--bryt-primary); background: rgba(29, 94, 208, 0.1); padding: 3px 6px; border-radius: 5px; font-size: 0.65rem; }
+
+        .status-badge { font-size: 0.58rem; font-weight: 800; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; white-space: nowrap; display: inline-block; }
+        .badge-paid { background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border: 1px solid rgba(29, 94, 208, 0.2); }
+        .badge-processing { background: rgba(234, 179, 8, 0.15); color: #a16207; border: 1px solid rgba(234, 179, 8, 0.3); }
+        .badge-completed { background: rgba(22, 163, 74, 0.15); color: #16a34a; border: 1px solid rgba(22, 163, 74, 0.3); }
+        .badge-failed { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 18, 32, 0.8);
+            backdrop-filter: blur(2px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 14px;
+        }
+        .modal-content {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 350px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--border-light);
+        }
+        .modal-title { margin: 0 0 4px 0; font-size: 0.95rem; font-weight: 800; color: var(--text-main); }
+        .modal-top-row { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+        .modal-desc { font-family: monospace; color: var(--bryt-primary); font-weight: 800; font-size: 0.7rem; margin: 0; background: rgba(29, 94, 208, 0.1); padding: 3px 7px; border-radius: 5px; }
+
+        .modal-breakdown { background: var(--input-bg); border: 1px solid var(--border-light); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
+        .modal-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; font-size: 0.72rem; border-bottom: 1px dashed var(--border-light); }
+        .modal-row:last-child { border-bottom: none; }
+        .modal-row span { color: var(--text-muted); font-weight: 700; font-size: 0.62rem; }
+        .detail-wrap { display: inline-flex; align-items: center; gap: 6px; text-align: right; }
+        .detail-wrap strong { color: var(--text-main); font-weight: 800; font-size: 0.72rem; word-break: break-word; }
+
+        .btn-copy { background: transparent; border: none; color: var(--text-muted); padding: 3px; cursor: pointer; display: inline-flex; align-items: center; border-radius: 4px; }
+        .btn-copy:hover { color: var(--bryt-primary); background: rgba(29, 94, 208, 0.1); }
+        .btn-copy svg { width: 13px; height: 13px; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-label { display: block; font-weight: 800; font-size: 0.6rem; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; }
+        .form-label-accent { color: var(--bryt-primary); }
+        .form-select, .form-input {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+            font-size: 0.74rem;
+            background: var(--input-bg);
+            color: var(--text-main);
+            outline: none;
+            font-family: inherit;
+        }
+        .form-select:focus, .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+        .field-hint { font-size: 0.6rem; color: var(--text-muted); margin-top: 4px; display: block; }
+
+        .upload-box {
+            display: none;
+            background: rgba(29, 94, 208, 0.05);
+            border: 1px dashed rgba(29, 94, 208, 0.35);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .upload-box small { color: var(--text-muted); font-size: 0.6rem; margin-top: 5px; display: block; font-weight: 600; }
+
+        .finalized-note {
+            display: none;
+            padding: 8px 10px;
+            border-radius: 8px;
+            background: rgba(22, 163, 74, 0.1);
+            color: #16a34a;
+            font-size: 0.68rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+        .btn-modal { padding: 10px; border-radius: 8px; font-weight: 800; font-size: 0.74rem; border: none; cursor: pointer; flex: 1; }
+        .btn-cancel { background: var(--input-bg); color: var(--text-muted); border: 1px solid var(--border-light); }
+        .btn-save { background: var(--bryt-primary); color: #ffffff; flex: 1.5; }
+        .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        @media (max-width: 540px) {
+            .search-input { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-topbar">
+        <div class="app-topbar-left">
+            <img src="../../assets/img/jamb-logo.png" alt="JAMB" class="brand-logo" onerror="this.style.display='none'">
+            <h1 class="page-title">JAMB Desk</h1>
+            <span class="staff-badge">Staff</span>
+        </div>
+        <div class="topbar-actions">
+            <button type="button" id="btn-refresh" class="btn-topbar">Refresh</button>
+            <button type="button" id="btn-logout" class="btn-topbar">Sign Out</button>
+        </div>
+    </header>
+
+    <main class="staff-container">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">Pending</div>
+                <div class="stat-val" id="stat-pending">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Completed</div>
+                <div class="stat-val" id="stat-completed">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total</div>
+                <div class="stat-val" id="stat-total">0</div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <div class="filter-pills">
+                <button type="button" class="filter-btn active" data-filter="PENDING">Pending</button>
+                <button type="button" class="filter-btn" data-filter="COMPLETED">Completed</button>
+                <button type="button" class="filter-btn" data-filter="ALL">All</button>
+            </div>
+            <input type="text" id="search-orders" class="search-input" placeholder="Search Ref, Name or Reg No...">
+        </div>
+
+        <div class="table-responsive">
+            <table class="staff-table">
+                <thead>
+                    <tr>
+                        <th>Service & Candidate</th>
+                        <th>Order Ref</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="staff-orders-body">
+                    <tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 24px; font-weight: 600;">Loading orders...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Privacy-Safe Process Order Modal -->
+    <div id="staff-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="modal-title">Process JAMB Order</h3>
+
+            <div class="modal-top-row">
+                <p class="modal-desc" id="modal-order-ref">---</p>
+                <button type="button" class="btn-copy" onclick="copyDetail('modal-order-ref', this)" title="Copy Ref">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+            </div>
+
+            <div class="modal-breakdown">
+                <div class="modal-row">
+                    <span>Service:</span>
+                    <div class="detail-wrap">
+                        <strong id="modal-service">---</strong>
+                    </div>
+                </div>
+                <div class="modal-row">
+                    <span>Candidate:</span>
+                    <div class="detail-wrap">
+                        <strong id="modal-name">---</strong>
+                        <button type="button" class="btn-copy" onclick="copyDetail('modal-name', this)" title="Copy Name">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-row">
+                    <span>JAMB Reg No:</span>
+                    <div class="detail-wrap">
+                        <strong id="modal-reg" style="font-family: monospace;">---</strong>
+                        <button type="button" class="btn-copy" onclick="copyDetail('modal-reg', this)" title="Copy Reg No">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-row" id="modal-year-row" style="display: none;">
+                    <span>Exam Year:</span>
+                    <div class="detail-wrap">
+                        <strong id="modal-year">---</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div id="finalized-note" class="finalized-note">
+                This order has been finalized and dispatched.
+            </div>
+
+            <div id="editable-controls">
+                <div class="form-group">
+                    <label class="form-label">Update Status</label>
+                    <select id="update-status" class="form-select">
+                        <option value="PROCESSING">PROCESSING</option>
+                        <option value="COMPLETED">COMPLETED (Upload & Email)</option>
+                    </select>
+                </div>
+
+                <div class="upload-box" id="upload-section">
+                    <label class="form-label form-label-accent">Upload JAMB Document (PDF / Image)</label>
+                    <input type="file" id="document-upload" class="form-input" style="background: var(--card-bg);" accept=".pdf, .jpg, .jpeg, .png">
+                    <small>Uploaded file is automatically emailed to the customer.</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label form-label-accent">Note to Customer (Optional)</label>
+                    <textarea id="update-customer-note" class="form-input" placeholder="Short message shown to the customer in their email and BRYT Pay order..." rows="2" maxlength="500" style="resize: vertical; min-height: 48px;"></textarea>
+                    <span class="field-hint">Visible to the customer when the order is completed.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Internal Note for Admin (Optional)</label>
+                    <textarea id="update-notes" class="form-input" placeholder="Private note (e.g. Wrong Reg No — admin please refund)..." rows="2" style="resize: vertical; min-height: 42px;"></textarea>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="modal-cancel" class="btn-modal btn-cancel">Close</button>
+                <button type="button" id="modal-save" class="btn-modal btn-save">Save & Dispatch</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../assets/js/supabase-client.js?v=2.0"></script>
+    <script src="../../assets/js/staff-jamb.js?v=1.1"></script>
+
+    <script>
+        function copyDetail(elementId, btnElement) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            const textToCopy = el.textContent.trim();
+            if (!textToCopy || textToCopy === '---') return;
+
+            const originalHTML = btnElement.innerHTML;
+            const showSuccess = () => {
+                btnElement.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+                setTimeout(() => { btnElement.innerHTML = originalHTML; }, 1500);
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(textToCopy).then(showSuccess);
+            } else {
+                const temp = document.createElement('textarea');
+                temp.value = textToCopy;
+                document.body.appendChild(temp);
+                temp.select();
+                document.execCommand('copy');
+                document.body.removeChild(temp);
+                showSuccess();
+            }
+        }
+    </script>
+</body>
+</html>
