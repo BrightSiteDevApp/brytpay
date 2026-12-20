@@ -94,6 +94,7 @@
       background: var(--surface-white); outline: none; transition: var(--transition);
     }
     .form-input[readonly] { background: var(--bg-light); color: var(--text-muted); cursor: not-allowed; }
+    .form-input.verified-input { background: #ECFDF5; border-color: #6EE7B7; color: var(--success-text); font-weight: 700; }
     .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(29, 94, 208, 0.12); }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
     .field-hint { font-size: 0.73rem; color: var(--text-muted); margin-top: 5px; }
@@ -295,6 +296,7 @@
     .alert-danger { background: var(--failed-bg); color: var(--failed-text); border: 1px solid #FECACA; }
     .alert-info { background: #F0F6FF; color: var(--bryt-navy); border: 1px solid #BFDBFE; }
     .alert-warning { background: var(--pending-bg); color: var(--pending-text); border: 1px solid #FDE68A; }
+    .alert-success { background: var(--success-bg); color: var(--success-text); border: 1px solid #A7F3D0; }
 
     .checkbox-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
     .check-pill {
@@ -407,7 +409,6 @@
 
     <p class="text-muted mt-12" id="empty-ws-email"></p>
 
-    <!-- PENDING STATUS PANEL -->
     <div id="request-pending-panel" class="hidden mt-16">
       <div class="alert alert-info">
         <strong>Application Under Review:</strong> Your BRYT Pay API access request has been received. Once approved, refresh this page to immediately access your Sandbox &amp; Live Developer Portal.
@@ -438,7 +439,6 @@
       </div>
     </div>
 
-    <!-- APPLICATION FORM PANEL -->
     <div id="request-form-panel" class="mt-16">
       <h1 style="font-size:1.3rem;font-weight:800;color:var(--bryt-navy);">Request BRYT Pay API Access</h1>
       <p class="text-muted mt-12">Complete the form below using your verified BRYT Pay account. Once approved, your Test &amp; Live partner workspace will be provisioned automatically.</p>
@@ -507,7 +507,6 @@
           <textarea id="req-description" class="form-textarea mt-12" style="margin-top:6px;" rows="4" required minlength="20" maxlength="1000" placeholder="Briefly explain what your business does, who pays you, and how you will integrate BRYT Pay bank transfer payments..."></textarea>
         </div>
 
-        <!-- IMPORTANT NOTICE - BRYT PAY API USAGE POLICY -->
         <div class="policy-box">
           <h4>IMPORTANT NOTICE &ndash; BRYT PAY API USAGE POLICY</h4>
           <p>By requesting and obtaining access to the BRYT Pay API, you agree to use the API strictly for legitimate, lawful and authorised purposes.</p>
@@ -938,7 +937,7 @@ Content-Type: application/json
       <!-- ==================== TAB: SETTLEMENTS ==================== -->
       <section id="tab-settlements" class="tab-panel hidden">
         <div class="alert alert-info">
-          <strong>Manual Payout Policy &amp; SLA:</strong> Withdrawals draw strictly from your <strong>Live Available Balance</strong> (minimum <strong>₦1,000.00</strong>; flat <strong>₦50.00 payout fee</strong> deducted per transfer). Requests are accepted daily from <strong>9:00 AM – 10:00 PM WAT</strong>, require a <strong>1-hour cooldown</strong> between requests, and are limited to <strong>2 pending withdrawals</strong> at a time. Payouts are processed within <strong>30 minutes – 3 hours</strong>.
+          <strong>Payout Policy &amp; SLA:</strong> Withdrawals draw strictly from your <strong>Live Available Balance</strong> (minimum <strong>₦1,000.00</strong>; flat <strong>₦50.00 payout fee</strong> deducted per transfer). Requests are accepted daily from <strong>9:00 AM – 10:00 PM WAT</strong>, require a <strong>1-hour cooldown</strong> between requests, and are limited to <strong>2 pending withdrawals</strong> at a time. Payouts are processed within <strong>30 minutes – 3 hours</strong>.
         </div>
 
         <div class="stats-grid">
@@ -1046,50 +1045,44 @@ Content-Type: application/json
         </div>
 
         <div class="card">
-          <div class="card-title">Settlement Bank Account</div>
-          <div class="text-muted">Verified Nigerian bank account for receiving manual settlement transfers.</div>
+          <div class="flex-between">
+            <div>
+              <div class="card-title">Settlement Bank Account (Live PayVessel Verification)</div>
+              <div class="text-muted">Select your bank from PayVessel's live payout list. Your account name is verified automatically before saving.</div>
+            </div>
+            <button id="reload-banks-btn" class="btn btn-outline btn-sm" type="button">Reload Banks</button>
+          </div>
+
+          <div id="bank-legacy-warning" class="alert alert-warning hidden mt-12"></div>
+          <div id="bank-verify-status" class="alert hidden mt-12" style="margin-bottom:0;"></div>
 
           <form id="bank-settings-form" class="mt-16">
             <div class="form-grid">
               <div>
-                <label class="form-label" for="set-bank-select">Bank Name</label>
+                <label class="form-label" for="set-bank-search">Search Bank</label>
+                <input id="set-bank-search" class="form-input" type="text" placeholder="Type e.g. Kuda, OPay, GTBank..." autocomplete="off" />
+                <div class="field-hint" id="bank-count-hint">Loading live Nigerian banks...</div>
+              </div>
+              <div>
+                <label class="form-label" for="set-bank-select">Bank Name (PayVessel Live List) *</label>
                 <select id="set-bank-select" class="form-select" required>
-                  <option value="">Select Bank...</option>
-                  <option value="044">Access Bank</option>
-                  <option value="050">Ecobank Nigeria</option>
-                  <option value="070">Fidelity Bank</option>
-                  <option value="011">First Bank of Nigeria</option>
-                  <option value="214">First City Monument Bank (FCMB)</option>
-                  <option value="058">Guaranty Trust Bank (GTBank)</option>
-                  <option value="030">Heritage Bank</option>
-                  <option value="301">Jaiz Bank</option>
-                  <option value="082">Keystone Bank</option>
-                  <option value="50211">Kuda Microfinance Bank</option>
-                  <option value="50515">Moniepoint MFB</option>
-                  <option value="999992">OPay (Paycom)</option>
-                  <option value="999991">PalmPay</option>
-                  <option value="076">Polaris Bank</option>
-                  <option value="101">Providus Bank</option>
-                  <option value="221">Stanbic IBTC Bank</option>
-                  <option value="232">Sterling Bank</option>
-                  <option value="033">United Bank for Africa (UBA)</option>
-                  <option value="032">Union Bank of Nigeria</option>
-                  <option value="215">Unity Bank</option>
-                  <option value="035">Wema Bank</option>
-                  <option value="057">Zenith Bank</option>
-                  <option value="120001">9Payment Service Bank (9PSB)</option>
+                  <option value="">Loading banks...</option>
                 </select>
               </div>
               <div>
-                <label class="form-label" for="set-acc-number">Account Number (10-digit NUBAN)</label>
-                <input id="set-acc-number" class="form-input" type="text" pattern="\d{10}" maxlength="10" required placeholder="0123456789" />
+                <label class="form-label" for="set-acc-number">Account Number (10-digit NUBAN) *</label>
+                <input id="set-acc-number" class="form-input mono" type="tel" inputmode="numeric" pattern="\d{10}" maxlength="10" required placeholder="0123456789" />
               </div>
               <div>
-                <label class="form-label" for="set-acc-name">Account Holder Name</label>
-                <input id="set-acc-name" class="form-input" type="text" required placeholder="CAMPUS PULSE TECHNOLOGIES" maxlength="100" />
+                <label class="form-label" for="set-acc-name">Verified Account Holder Name</label>
+                <input id="set-acc-name" class="form-input" type="text" readonly required placeholder="Auto-filled after verification" />
               </div>
             </div>
-            <button id="save-bank-btn" type="submit" class="btn btn-primary mt-16">Save Settlement Account</button>
+
+            <div class="flex flex-wrap mt-16">
+              <button id="verify-bank-btn" type="button" class="btn btn-outline">Verify Account Name</button>
+              <button id="save-bank-btn" type="submit" class="btn btn-primary" disabled>Save Verified Settlement Account</button>
+            </div>
           </form>
         </div>
       </section>
@@ -1154,7 +1147,11 @@ Content-Type: application/json
       overviewData: null,
       hideBalances: false,
       paymentsPage: 1,
-      paymentsTotalPages: 1
+      paymentsTotalPages: 1,
+      payvesselBanks: [],
+      banksLoaded: false,
+      verifiedBank: null,
+      verifySeq: 0
     };
 
     function esc(val) {
@@ -1196,6 +1193,7 @@ Content-Type: application/json
     function statusBadge(status) {
       const s = String(status || "").toLowerCase();
       if (["paid", "active", "delivered"].includes(s)) return `<span class="badge badge-success">${esc(s)}</span>`;
+      if (s === "processing") return `<span class="badge badge-primary">${esc(s)}</span>`;
       if (["pending", "retrying", "approved"].includes(s)) return `<span class="badge badge-pending">${esc(s)}</span>`;
       if (["failed", "underpaid", "suspended", "revoked", "rejected", "dead_letter"].includes(s)) return `<span class="badge badge-failed">${esc(s)}</span>`;
       return `<span class="badge badge-muted">${esc(s)}</span>`;
@@ -1275,11 +1273,204 @@ Content-Type: application/json
       return data;
     }
 
+    // ===================== LIVE PAYVESSEL BANK DIRECTORY & NUBAN VERIFY =====================
+    function setBankStatus(msg, type = "") {
+      const el = document.getElementById("bank-verify-status");
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
+        return;
+      }
+      el.textContent = msg;
+      el.className = "alert mt-12 " + (
+        type === "success" ? "alert-success"
+          : type === "error" ? "alert-danger"
+          : "alert-info"
+      );
+    }
+
+    function resetBankVerification(clearName = true) {
+      state.verifiedBank = null;
+      const nameEl = document.getElementById("set-acc-name");
+      nameEl.classList.remove("verified-input");
+      if (clearName) nameEl.value = "";
+      document.getElementById("save-bank-btn").disabled = true;
+    }
+
+    function renderBankDropdown(filterText = "", preferredCode = "") {
+      const selectEl = document.getElementById("set-bank-select");
+      const currentVal = preferredCode || selectEl.value;
+      const q = String(filterText || "").trim().toLowerCase();
+
+      const filtered = q
+        ? state.payvesselBanks.filter(b =>
+            b.bank_name.toLowerCase().includes(q) ||
+            (b.bank_short_name || "").toLowerCase().includes(q) ||
+            b.bank_code.toLowerCase().includes(q)
+          )
+        : state.payvesselBanks;
+
+      if (!state.banksLoaded) {
+        selectEl.innerHTML = `<option value="">Loading live PayVessel banks...</option>`;
+        return;
+      }
+
+      if (!filtered.length) {
+        selectEl.innerHTML = `<option value="">No banks match "${esc(filterText)}"</option>`;
+        return;
+      }
+
+      selectEl.innerHTML = `<option value="">Select Bank (${filtered.length} available)...</option>` +
+        filtered.map(b => `<option value="${esc(b.bank_code)}">${esc(b.bank_name)}</option>`).join("");
+
+      if (currentVal && filtered.some(b => b.bank_code === currentVal)) {
+        selectEl.value = currentVal;
+      }
+
+      const hint = document.getElementById("bank-count-hint");
+      hint.textContent = q
+        ? `Showing ${filtered.length} of ${state.payvesselBanks.length} PayVessel banks`
+        : `${state.payvesselBanks.length} live PayVessel banks loaded`;
+    }
+
+    function syncPartnerBankToForm(partner) {
+      if (!partner) return;
+      const savedCode = String(partner.settlement_bank_code || "").trim();
+      const savedName = String(partner.settlement_bank_name || "").trim();
+      const savedAcc = String(partner.settlement_account_number || "").trim();
+      const savedHolder = String(partner.settlement_account_name || "").trim();
+      const legacyEl = document.getElementById("bank-legacy-warning");
+
+      document.getElementById("set-acc-number").value = savedAcc;
+
+      if (!state.banksLoaded) {
+        document.getElementById("set-acc-name").value = savedHolder;
+        return;
+      }
+
+      const codeExists = savedCode && state.payvesselBanks.some(b => b.bank_code === savedCode);
+      renderBankDropdown(document.getElementById("set-bank-search").value, codeExists ? savedCode : "");
+
+      if (savedCode && !codeExists) {
+        legacyEl.textContent =
+          `Action needed: Your saved bank (${savedName || savedCode}, code ${savedCode}) is not on PayVessel's live payout list. Search and re-select your bank below, then verify and save.`;
+        legacyEl.classList.remove("hidden");
+        resetBankVerification(true);
+        setBankStatus("", "");
+      } else {
+        legacyEl.classList.add("hidden");
+        if (codeExists && savedAcc.length === 10 && savedHolder) {
+          document.getElementById("set-acc-name").value = savedHolder;
+          document.getElementById("set-acc-name").classList.add("verified-input");
+          state.verifiedBank = {
+            bank_code: savedCode,
+            bank_name: savedName,
+            account_number: savedAcc,
+            account_name: savedHolder
+          };
+          document.getElementById("save-bank-btn").disabled = false;
+        } else {
+          resetBankVerification(true);
+        }
+      }
+    }
+
+    async function loadPayvesselBanks(forceReload = false) {
+      if (!state.partnerId) return;
+      if (state.banksLoaded && !forceReload) {
+        syncPartnerBankToForm(state.overviewData?.partner);
+        return;
+      }
+
+      const reloadBtn = document.getElementById("reload-banks-btn");
+      reloadBtn.disabled = true;
+      reloadBtn.textContent = "Loading...";
+      document.getElementById("bank-count-hint").textContent = "Fetching live banks from PayVessel...";
+
+      try {
+        const res = await apiCall({
+          action: "partner_list_banks",
+          partner_id: state.partnerId
+        });
+        state.payvesselBanks = res.banks || [];
+        state.banksLoaded = true;
+        renderBankDropdown(document.getElementById("set-bank-search").value);
+        syncPartnerBankToForm(state.overviewData?.partner);
+      } catch (err) {
+        document.getElementById("bank-count-hint").textContent = "Failed to load PayVessel banks. Click Reload Banks.";
+        showToast(err.message || "Could not load PayVessel bank list.", "error");
+      } finally {
+        reloadBtn.disabled = false;
+        reloadBtn.textContent = "Reload Banks";
+      }
+    }
+
+    async function verifySettlementBankAccount(showErrors = true) {
+      const bankSelect = document.getElementById("set-bank-select");
+      const bankCode = bankSelect.value.trim();
+      const bankName = bankSelect.options[bankSelect.selectedIndex]?.text || bankCode;
+      const accNum = document.getElementById("set-acc-number").value.replace(/\D/g, "");
+
+      if (!bankCode) {
+        if (showErrors) showToast("Select a bank from the PayVessel list first.", "error");
+        return;
+      }
+      if (!/^\d{10}$/.test(accNum)) {
+        if (showErrors) showToast("Enter a valid 10-digit NUBAN account number.", "error");
+        return;
+      }
+
+      const seq = ++state.verifySeq;
+      const verifyBtn = document.getElementById("verify-bank-btn");
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = "Verifying...";
+      resetBankVerification(true);
+      setBankStatus("Checking account holder name with PayVessel...", "info");
+
+      try {
+        const res = await apiCall({
+          action: "partner_validate_bank",
+          partner_id: state.partnerId,
+          bank_code: bankCode,
+          account_number: accNum
+        });
+
+        if (seq !== state.verifySeq) return;
+
+        const resolvedName = res.account_name;
+        const nameEl = document.getElementById("set-acc-name");
+        nameEl.value = resolvedName;
+        nameEl.classList.add("verified-input");
+
+        state.verifiedBank = {
+          bank_code: bankCode,
+          bank_name: bankName,
+          account_number: accNum,
+          account_name: resolvedName
+        };
+
+        document.getElementById("save-bank-btn").disabled = false;
+        setBankStatus(`Verified Account: ${resolvedName} (${bankName})`, "success");
+      } catch (err) {
+        if (seq !== state.verifySeq) return;
+        resetBankVerification(true);
+        setBankStatus(err.message || "Could not verify account number for this bank.", "error");
+      } finally {
+        if (seq === state.verifySeq) {
+          verifyBtn.disabled = false;
+          verifyBtn.textContent = "Verify Account Name";
+        }
+      }
+    }
+
+    // ===================== WITHDRAWAL ELIGIBILITY =====================
     function evaluateWithdrawalEligibility(withdrawals, partner) {
       const lagosHour = (new Date().getUTCHours() + 1) % 24;
       const windowOpen = lagosHour >= 9 && lagosHour < 22;
 
-      const activePending = (withdrawals || []).filter(w => w.status === "pending" || w.status === "approved").length;
+      const activePending = (withdrawals || []).filter(w =>
+        w.status === "pending" || w.status === "approved" || w.status === "processing"
+      ).length;
       const latestValid = (withdrawals || []).find(w => w.status !== "rejected");
       let cooldownMinsLeft = 0;
       if (latestValid?.created_at) {
@@ -1291,7 +1482,7 @@ Content-Type: application/json
 
       const reasons = [];
       if (!partner?.settlement_account_number) {
-        reasons.push("Configure your settlement bank account in the Settings tab first.");
+        reasons.push("Configure your verified settlement bank account in the Settings tab first.");
       }
       if (!windowOpen) {
         reasons.push("Withdrawal window is currently closed (open daily 9:00 AM – 10:00 PM WAT).");
@@ -1324,6 +1515,9 @@ Content-Type: application/json
       state.user = null;
       state.overviewData = null;
       state.accessRequest = null;
+      state.banksLoaded = false;
+      state.payvesselBanks = [];
+      state.verifiedBank = null;
       document.getElementById("auth-view").classList.remove("hidden");
       document.getElementById("portal-view").classList.add("hidden");
       document.getElementById("empty-workspace-view").classList.add("hidden");
@@ -1462,6 +1656,7 @@ Content-Type: application/json
       updateEnvUI();
       try {
         if (["overview", "settlements", "settings"].includes(state.activeTab)) await loadOverview();
+        if (state.activeTab === "settings") await loadPayvesselBanks(false);
         if (state.activeTab === "payments") await loadPayments();
         if (state.activeTab === "keys") await loadKeys();
         if (state.activeTab === "webhooks") await loadWebhooks();
@@ -1567,7 +1762,7 @@ Content-Type: application/json
 
       const wdBody = document.getElementById("withdrawals-table-body");
       if (!data.withdrawals.length) {
-        wdBody.innerHTML = `<tr><td colspan="6" class="empty-state">No manual withdrawal requests yet.</td></tr>`;
+        wdBody.innerHTML = `<tr><td colspan="6" class="empty-state">No withdrawal requests yet.</td></tr>`;
       } else {
         wdBody.innerHTML = data.withdrawals.map(wd => {
           const feeAmt = wd.fee_amount != null ? Number(wd.fee_amount) : WITHDRAWAL_FEE_NGN;
@@ -1590,9 +1785,7 @@ Content-Type: application/json
 
       document.getElementById("set-fee-bearer").value = p.default_fee_bearer || "merchant";
       document.getElementById("set-contact-phone").value = p.contact_phone || "";
-      if (p.settlement_bank_code) document.getElementById("set-bank-select").value = p.settlement_bank_code;
-      document.getElementById("set-acc-number").value = p.settlement_account_number || "";
-      document.getElementById("set-acc-name").value = p.settlement_account_name || "";
+      syncPartnerBankToForm(p);
       updateFeePreview();
       updateWithdrawalPreview();
     }
@@ -1802,6 +1995,75 @@ Content-Type: application/json
       }
     });
 
+    // ===================== BANK SETTINGS LIVE EVENTS =====================
+    document.getElementById("reload-banks-btn").addEventListener("click", () => loadPayvesselBanks(true));
+
+    document.getElementById("set-bank-search").addEventListener("input", (e) => {
+      renderBankDropdown(e.target.value);
+    });
+
+    document.getElementById("set-bank-select").addEventListener("change", () => {
+      resetBankVerification(true);
+      setBankStatus("", "");
+      const accNum = document.getElementById("set-acc-number").value.replace(/\D/g, "");
+      if (document.getElementById("set-bank-select").value && accNum.length === 10) {
+        verifySettlementBankAccount(false);
+      }
+    });
+
+    let accDebounce;
+    document.getElementById("set-acc-number").addEventListener("input", (e) => {
+      const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+      e.target.value = digits;
+      resetBankVerification(true);
+      setBankStatus("", "");
+      clearTimeout(accDebounce);
+      if (digits.length === 10 && document.getElementById("set-bank-select").value) {
+        accDebounce = setTimeout(() => verifySettlementBankAccount(false), 300);
+      }
+    });
+
+    document.getElementById("verify-bank-btn").addEventListener("click", () => verifySettlementBankAccount(true));
+
+    document.getElementById("bank-settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const bankSel = document.getElementById("set-bank-select");
+      const bankCode = bankSel.value.trim();
+      const bankName = bankSel.options[bankSel.selectedIndex]?.text || bankCode;
+      const accNum = document.getElementById("set-acc-number").value.replace(/\D/g, "");
+
+      if (
+        !state.verifiedBank ||
+        state.verifiedBank.bank_code !== bankCode ||
+        state.verifiedBank.account_number !== accNum
+      ) {
+        await verifySettlementBankAccount(true);
+        if (!state.verifiedBank) return;
+      }
+
+      const btn = document.getElementById("save-bank-btn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      try {
+        const res = await apiCall({
+          action: "partner_update_settings",
+          partner_id: state.partnerId,
+          settlement_bank_code: bankCode,
+          settlement_bank_name: bankName,
+          settlement_account_number: accNum,
+          settlement_account_name: state.verifiedBank.account_name
+        });
+        document.getElementById("bank-legacy-warning").classList.add("hidden");
+        showToast(res.message || "Settlement bank account verified & saved", "success");
+        await loadOverview();
+      } catch (err) {
+        showToast(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Save Verified Settlement Account";
+      }
+    });
+
     // ===================== EXISTING PORTAL HANDLERS =====================
     document.addEventListener("click", async (e) => {
       const btn = e.target.closest("button");
@@ -1882,6 +2144,8 @@ Content-Type: application/json
     document.getElementById("workspace-select").addEventListener("change", (e) => {
       state.partnerId = e.target.value;
       state.paymentsPage = 1;
+      resetBankVerification(true);
+      setBankStatus("", "");
       loadActiveTab();
     });
 
@@ -2039,31 +2303,6 @@ Content-Type: application/json
           contact_phone: document.getElementById("set-contact-phone").value.trim()
         });
         showToast("Fee preferences saved", "success");
-        await loadOverview();
-      } catch (err) {
-        showToast(err.message, "error");
-      } finally {
-        btn.disabled = false;
-      }
-    });
-
-    document.getElementById("bank-settings-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("save-bank-btn");
-      const bankSel = document.getElementById("set-bank-select");
-      const bankCode = bankSel.value;
-      const bankName = bankSel.options[bankSel.selectedIndex]?.text || bankCode;
-      btn.disabled = true;
-      try {
-        await apiCall({
-          action: "partner_update_settings",
-          partner_id: state.partnerId,
-          settlement_bank_code: bankCode,
-          settlement_bank_name: bankName,
-          settlement_account_number: document.getElementById("set-acc-number").value.trim(),
-          settlement_account_name: document.getElementById("set-acc-name").value.trim()
-        });
-        showToast("Settlement bank account saved", "success");
         await loadOverview();
       } catch (err) {
         showToast(err.message, "error");
