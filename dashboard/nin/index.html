@@ -65,9 +65,12 @@
         html.dark-theme .global-notice-text { color: #a7f3d0; }
 
         /* Tabs */
-        .tab-container { display: flex; background: var(--bg-color); border-radius: 12px; padding: 6px; margin-bottom: 24px; border: 1px solid var(--border-light); }
-        .tab-btn { flex: 1; padding: 12px; border: none; background: transparent; font-weight: 800; color: #64748b; cursor: pointer; border-radius: 8px; transition: 0.3s; font-size: 0.8rem; }
+        .tab-container { display: flex; background: var(--bg-color); border-radius: 12px; padding: 6px; margin-bottom: 24px; border: 1px solid var(--border-light); gap: 6px; }
+        .tab-btn { flex: 1; padding: 12px 10px; border: none; background: transparent; font-weight: 800; color: #64748b; cursor: pointer; border-radius: 8px; transition: 0.3s; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; gap: 6px; }
         .tab-btn.active { background: var(--card-bg); color: var(--bryt-primary); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .tab-btn.unavailable { opacity: 0.6; cursor: not-allowed; }
+        .tab-badge { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; background: rgba(100, 116, 139, 0.16); color: #64748b; padding: 2px 6px; border-radius: 6px; letter-spacing: 0.3px; }
+        html.dark-theme .tab-badge { background: rgba(148, 163, 184, 0.18); color: #94a3b8; }
 
         /* 2-Grid Service Layout */
         .service-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
@@ -123,15 +126,22 @@
 
         /* Forms */
         .form-group label { font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; display: block; }
-        .form-input { width: 100%; padding: 14px; border: 1.5px solid var(--border-light); border-radius: 12px; font-size: 0.95rem; font-weight: 700; color: var(--text-main); outline: none; transition: 0.2s; background: var(--bg-color); box-sizing: border-box; }
+        .form-input { width: 100%; padding: 14px; border: 1.5px solid var(--border-light); border-radius: 12px; font-size: 0.95rem; font-weight: 700; color: var(--text-main); outline: none; transition: 0.2s; background: var(--bg-color); box-sizing: border-box; letter-spacing: 0.4px; }
         .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
         .field-hint { font-size: 0.7rem; color: #64748b; margin-top: 6px; line-height: 1.35; font-weight: 500; }
 
+        /* Soft Warning for Phone-Like Prefix */
+        .phone-warning { display: none; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); color: #b45309; font-size: 0.7rem; font-weight: 700; line-height: 1.35; }
+        html.dark-theme .phone-warning { color: #fcd34d; }
+
+        /* NIN Confirmation Pill on PIN Step */
+        .nin-confirm-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-color); border: 1px solid var(--border-light); padding: 6px 12px; border-radius: 10px; font-size: 0.78rem; font-weight: 800; color: var(--text-main); margin-top: 8px; letter-spacing: 0.5px; }
+
         /* Consent Box */
-        .consent-box { background: rgba(29, 94, 208, 0.05); border: 1px solid rgba(29, 94, 208, 0.15); border-radius: 12px; padding: 12px 14px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 10px; }
+        .consent-box { background: rgba(29, 94, 208, 0.05); border: 1px solid rgba(29, 94, 208, 0.15); border-radius: 12px; padding: 12px 14px; margin-bottom: 18px; display: flex; align-items: flex-start; gap: 10px; }
         html.dark-theme .consent-box { background: rgba(29, 94, 208, 0.1); border-color: rgba(29, 94, 208, 0.2); }
         .consent-box input[type="checkbox"] { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; cursor: pointer; accent-color: var(--bryt-primary); }
-        .consent-box label { font-size: 0.75rem; font-weight: 600; color: var(--text-main); line-height: 1.4; margin: 0; text-transform: none; display: inline; cursor: pointer; }
+        .consent-box label { font-size: 0.74rem; font-weight: 600; color: var(--text-main); line-height: 1.4; margin: 0; text-transform: none; display: inline; cursor: pointer; }
 
         /* PIN Keypad */
         .pin-display { display: flex; justify-content: center; gap: 12px; margin: 10px 0 16px; }
@@ -223,14 +233,16 @@
         <div class="global-notice">
             <svg class="global-notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
             <p class="global-notice-text">
-                Instant automated delivery — download your PDF slip immediately and receive a copy via email.
+                Instant automated delivery — enter your 11-digit NIN to download your PDF slip immediately and receive a copy via email. Dial *346# to confirm your NIN.
             </p>
         </div>
 
         <div id="service-selection-view">
             <div class="tab-container">
-                <button class="tab-btn active" id="tab-nin-num" data-type="NIN_NUMBER">Use NIN</button>
-                <button class="tab-btn" id="tab-phone-num" data-type="PHONE_NUMBER">Use Phone Number</button>
+                <button type="button" class="tab-btn active" id="tab-nin-num" data-type="NIN_NUMBER">Use NIN</button>
+                <button type="button" class="tab-btn unavailable" id="tab-phone-num" data-type="PHONE_NUMBER" aria-disabled="true">
+                    Use Phone <span class="tab-badge">Unavailable</span>
+                </button>
             </div>
 
             <div class="service-grid">
@@ -288,24 +300,32 @@
             </div>
 
             <form id="nin-form">
-                <!-- STEP 1: IDENTIFIER + OPTIONAL CUSTOMER EMAIL + CONSENT -->
+                <!-- STEP 1: NIN + CONFIRM NIN + OPTIONAL CUSTOMER EMAIL + CONSENT -->
                 <div id="step-1" class="modal-step active">
-                    <div class="form-group" style="margin-bottom: 16px;">
+                    <div class="form-group" style="margin-bottom: 14px;">
                         <label id="label-identifier" style="color: var(--bryt-primary);">National Identity Number (NIN)</label>
-                        <input type="tel" inputmode="numeric" id="nin-identifier" class="form-input" placeholder="Enter the 11-digit NIN" maxlength="11" required>
+                        <input type="tel" inputmode="numeric" id="nin-identifier" class="form-input" placeholder="Enter the 11-digit NIN" maxlength="11" autocomplete="off" required>
+                        <div class="phone-warning" id="phone-prefix-warning">
+                            Heads up: this starts like a phone number. Please make sure you entered your 11-digit NIN (dial *346# to check).
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 14px;">
+                        <label>Confirm 11-Digit NIN</label>
+                        <input type="tel" inputmode="numeric" id="nin-confirm" class="form-input" placeholder="Re-enter the 11-digit NIN" maxlength="11" autocomplete="off" required>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 16px;">
                         <label>Customer Email (Optional)</label>
                         <input type="email" id="customer-email" class="form-input" placeholder="customer@example.com (optional)">
                         <div class="field-hint" id="registered-email-hint">
-                            A copy is automatically sent to your registered email. Enter an email above to also send a copy to your customer.
+                            A copy is automatically sent to your registered email. Enter a customer email above to also send them a copy.
                         </div>
                     </div>
 
                     <div class="consent-box">
                         <input type="checkbox" id="consent-check" required>
-                        <label for="consent-check">I confirm that I have obtained consent from the NIN owner to verify their identity.</label>
+                        <label for="consent-check">I confirm the NIN entered is accurate and I have obtained consent from the NIN owner to verify their identity.</label>
                     </div>
 
                     <div style="display: flex; gap: 8px;">
@@ -319,6 +339,7 @@
                     <div style="text-align: center; margin-bottom: 12px;">
                         <h4 style="margin: 0 0 4px; font-size: 1.05rem; font-weight: 800;">Authorize Payment</h4>
                         <p style="margin: 0; font-size: 0.75rem; color: #64748b;">Enter 4-digit PIN to confirm <strong style="color: #10b981;" id="modal-pay-amt-pin">₦0</strong></p>
+                        <div class="nin-confirm-pill" id="pin-step-nin-preview">NIN: —</div>
                     </div>
 
                     <div class="pin-display">

@@ -8,6 +8,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentPinInput = '';
     let latestSlipData = null;
 
+    const BLOCKED_TEST_NINS = new Set([
+        '12345678901',
+        '01234567890',
+        '98765432109',
+        '10987654321',
+        '12345678910',
+        '12345678900'
+    ]);
+
+    const PRICING = {
+        'Information Slip': 300,
+        'Regular Slip': 400,
+        'Standard Slip': 400,
+        'Premium Slip': 500
+    };
+
+    let selectedService = '';
+    let selectedPrice = 0;
+
     // Smart back routing
     const backBtn = document.getElementById('smart-back-btn');
     if (backBtn) {
@@ -55,26 +74,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => toast.classList.remove('show'), 4500);
     }
 
-    const PRICING = {
-        NIN_NUMBER: { 'Information Slip': 300, 'Regular Slip': 400, 'Standard Slip': 400, 'Premium Slip': 500 },
-        PHONE_NUMBER: { 'Information Slip': 350, 'Regular Slip': 450, 'Standard Slip': 450, 'Premium Slip': 600 }
-    };
+    function validateNinInput(nin) {
+        if (!/^\d{11}$/.test(nin)) {
+            return 'Please enter a valid 11-digit NIN.';
+        }
+        if (/^(\d)\1{10}$/.test(nin) || new Set(nin.split('')).size < 3) {
+            return 'That does not look like a valid NIN. Please check the number and try again.';
+        }
+        if (BLOCKED_TEST_NINS.has(nin)) {
+            return 'Test or sequential numbers are not allowed. Enter a real 11-digit NIN.';
+        }
+        return null;
+    }
 
-    let activeType = 'NIN_NUMBER';
-    let selectedService = '';
-    let selectedPrice = 0;
+    function formatNinPreview(nin) {
+        return `${nin.slice(0, 4)} - ${nin.slice(4, 7)} - ${nin.slice(7)}`;
+    }
 
     const userBalanceEl = document.getElementById('user-balance');
     const serviceModal = document.getElementById('service-modal');
     const modalCloseTrigger = document.getElementById('modal-close-trigger');
     const modalCancelBtn = document.getElementById('modal-cancel-btn');
-    const labelIdentifier = document.getElementById('label-identifier');
     const inputIdentifier = document.getElementById('nin-identifier');
+    const inputConfirmNin = document.getElementById('nin-confirm');
+    const phonePrefixWarning = document.getElementById('phone-prefix-warning');
+    const pinStepNinPreview = document.getElementById('pin-step-nin-preview');
     const inputCustomerEmail = document.getElementById('customer-email');
     const consentCheck = document.getElementById('consent-check');
     const registeredEmailHint = document.getElementById('registered-email-hint');
     const successOverlay = document.getElementById('success-overlay');
 
+    const tabPhone = document.getElementById('tab-phone-num');
     const pinDots = document.querySelectorAll('.pin-dot');
     const keypadBtns = document.querySelectorAll('.keypad-btn');
     const btnProceedToPin = document.getElementById('btn-proceed-to-pin');
@@ -102,6 +132,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     await loadProfileAndBalance();
 
+    // Keep Phone tab unavailable
+    if (tabPhone) {
+        tabPhone.addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('Phone number lookup is currently unavailable. Please use your 11-digit NIN.', 'error');
+        });
+    }
+
     window.goToStep = function(stepNum) {
         document.querySelectorAll('.modal-step').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.dot-nav').forEach(el => el.classList.remove('active'));
@@ -114,37 +152,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    // Keep digits only in NIN / Phone input
+    // Keep digits only + soft warning if it looks like a Nigerian mobile number
     inputIdentifier.addEventListener('input', () => {
-        inputIdentifier.value = inputIdentifier.value.replace(/\D/g, '').slice(0, 11);
+        const clean = inputIdentifier.value.replace(/\D/g, '').slice(0, 11);
+        inputIdentifier.value = clean;
+        if (phonePrefixWarning) {
+            const looksLikePhone = /^(070|080|081|090|091)\d*$/.test(clean) && clean.length >= 3;
+            phonePrefixWarning.style.display = looksLikePhone ? 'block' : 'none';
+        }
     });
 
-    const tabNin = document.getElementById('tab-nin-num');
-    const tabPhone = document.getElementById('tab-phone-num');
-
-    function updateCardPrices() {
-        document.getElementById('price-info').textContent = `₦${PRICING[activeType]['Information Slip']}`;
-        document.getElementById('price-reg').textContent = `₦${PRICING[activeType]['Regular Slip']}`;
-        document.getElementById('price-stan').textContent = `₦${PRICING[activeType]['Standard Slip']}`;
-        document.getElementById('price-pre').textContent = `₦${PRICING[activeType]['Premium Slip']}`;
-    }
-
-    tabNin.addEventListener('click', () => {
-        tabNin.classList.add('active');
-        tabPhone.classList.remove('active');
-        activeType = 'NIN_NUMBER';
-        labelIdentifier.textContent = 'National Identity Number (NIN)';
-        inputIdentifier.placeholder = 'Enter the 11-digit NIN';
-        updateCardPrices();
+    inputConfirmNin.addEventListener('input', () => {
+        inputConfirmNin.value = inputConfirmNin.value.replace(/\D/g, '').slice(0, 11);
     });
 
-    tabPhone.addEventListener('click', () => {
-        tabPhone.classList.add('active');
-        tabNin.classList.remove('active');
-        activeType = 'PHONE_NUMBER';
-        labelIdentifier.textContent = 'Linked Phone Number';
-        inputIdentifier.placeholder = 'Enter the 11-digit phone number';
-        updateCardPrices();
+    inputConfirmNin.addEventListener('paste', (e) => {
+        e.preventDefault();
+        showToast('Please re-type the 11-digit NIN to prevent typos.', 'error');
     });
 
     function closeModal() {
@@ -181,7 +205,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.querySelectorAll('.service-card').forEach(card => {
         card.addEventListener('click', () => {
             selectedService = card.getAttribute('data-service');
-            selectedPrice = PRICING[activeType][selectedService];
+            selectedPrice = PRICING[selectedService];
 
             document.getElementById('modal-service-title').textContent = selectedService;
             document.getElementById('modal-service-desc').textContent = card.getAttribute('data-desc');
@@ -189,6 +213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('modal-pay-amt-pin').textContent = `₦${selectedPrice.toLocaleString()}`;
 
             document.getElementById('nin-form').reset();
+            if (phonePrefixWarning) phonePrefixWarning.style.display = 'none';
             goToStep(1);
 
             serviceModal.style.display = 'flex';
@@ -196,14 +221,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    // Step 1 -> Step 2 validation
+    // Step 1 -> Step 2 validation (blocks bad/dummy inputs before hitting API)
     btnProceedToPin.addEventListener('click', () => {
-        const cleanId = inputIdentifier.value.replace(/\D/g, '');
-        const label = activeType === 'PHONE_NUMBER' ? 'phone number' : 'NIN';
+        const cleanNin = inputIdentifier.value.replace(/\D/g, '');
+        const confirmNin = inputConfirmNin.value.replace(/\D/g, '');
 
-        if (cleanId.length !== 11) {
-            showToast(`Please enter a valid 11-digit ${label}.`, 'error');
+        const ninError = validateNinInput(cleanNin);
+        if (ninError) {
+            showToast(ninError, 'error');
             inputIdentifier.focus();
+            return;
+        }
+
+        if (cleanNin !== confirmNin) {
+            showToast('The two NIN entries do not match. Please double-check.', 'error');
+            inputConfirmNin.focus();
             return;
         }
 
@@ -215,7 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (!consentCheck.checked) {
-            showToast('Please confirm that you have obtained consent from the NIN owner.', 'error');
+            showToast('Please confirm the NIN is accurate and you have consent.', 'error');
             return;
         }
 
@@ -224,14 +256,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        if (pinStepNinPreview) {
+            pinStepNinPreview.textContent = `NIN: ${formatNinPreview(cleanNin)}`;
+        }
         goToStep(2);
     });
 
-    // Helper: download Base64 PDF (with Capacitor / mobile fallback)
     function triggerPdfDownload(slip) {
         if (!slip) return;
 
-        // On native Capacitor WebView, opening the HTTPS PDF URL lets Android save/view cleanly
         if (window.Capacitor?.isNativePlatform?.() && slip.public_url) {
             window.open(slip.public_url, '_blank');
             return;
@@ -269,7 +302,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnSubmitPin.addEventListener('click', async () => {
         if (currentPinInput.length !== 4) return;
 
-        const identifierValue = inputIdentifier.value.replace(/\D/g, '');
+        const cleanNin = inputIdentifier.value.replace(/\D/g, '');
         const customerEmail = inputCustomerEmail.value.trim();
 
         btnSubmitPin.disabled = true;
@@ -278,8 +311,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const { data, error } = await window.db.functions.invoke('process-nin-slip', {
                 body: {
-                    identifier_type: activeType,
-                    identifier_value: identifierValue,
+                    identifier_type: 'NIN_NUMBER',
+                    identifier_value: cleanNin,
                     service_type: selectedService,
                     customer_email: customerEmail || null,
                     pin: currentPinInput,
@@ -307,7 +340,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 updateBalanceUI(data.new_balance);
             }
 
-            // Populate instant success overlay
             document.getElementById('res-verified-name').textContent = data.customer_name || 'Verified';
             document.getElementById('res-slip-type').textContent = data.service_type || selectedService;
             document.getElementById('res-order-ref').textContent = `#${data.order_reference}`;
@@ -327,7 +359,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             closeModal();
             successOverlay.classList.add('active');
 
-            // Auto-start download on web browsers
             if (!window.Capacitor?.isNativePlatform?.()) {
                 triggerPdfDownload(data);
             }
