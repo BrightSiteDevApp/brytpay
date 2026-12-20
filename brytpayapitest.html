@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRYT Pay API v1 — Live Checkout Test Lab</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#071A3A" />
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bryt-primary: #1D5ED0;
+      --bryt-accent: #159FE3;
+      --bryt-navy: #071A3A;
+      --bg-light: #F5F8FC;
+      --surface: #FFFFFF;
+      --border: #E2E8F0;
+      --text-main: #0B1220;
+      --text-muted: #64748B;
+      --success-bg: #D1FAE5;
+      --success-text: #047857;
+      --warn-bg: #FEF3C7;
+      --warn-text: #B45309;
+      --danger-bg: #FEE2E2;
+      --danger-text: #B91C1C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Sora', system-ui, sans-serif; }
+    body { background: var(--bg-light); color: var(--text-main); min-height: 100vh; padding-bottom: 40px; }
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .topbar {
+      background: var(--bryt-navy); color: #fff; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .topbar-left img { height: 24px; filter: brightness(0) invert(1); }
+    .pill {
+      display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .pill-live { background: rgba(16, 185, 129, 0.2); color: #6EE7B7; }
+    .pill-test { background: rgba(245, 158, 11, 0.25); color: #FCD34D; }
+    .pill-pending { background: var(--warn-bg); color: var(--warn-text); }
+    .pill-paid { background: var(--success-bg); color: var(--success-text); }
+    .pill-failed { background: var(--danger-bg); color: var(--danger-text); }
+
+    .wrap { max-width: 560px; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; box-shadow: 0 6px 20px rgba(7, 26, 58, 0.05); margin-bottom: 16px;
+    }
+    h1 { font-size: 1.15rem; font-weight: 800; color: var(--bryt-navy); }
+    h2 { font-size: 0.98rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 6px; }
+    .muted { font-size: 0.8rem; color: var(--text-muted); }
+
+    .label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--bryt-navy); margin-bottom: 6px; }
+    .input, .select {
+      width: 100%; padding: 12px 13px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 0.9rem; font-weight: 600; color: var(--text-main); outline: none; background: #fff;
+    }
+    .input:focus, .select:focus { border-color: var(--bryt-primary); box-shadow: 0 0 0 3px rgba(29, 94, 208, 0.12); }
+    .form-row { margin-top: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .quick-amts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .chip {
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--bg-light); color: var(--bryt-navy); font-size: 0.75rem;
+      font-weight: 700; cursor: pointer;
+    }
+    .chip:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 16px; border-radius: 10px; border: 1.5px solid transparent;
+      font-size: 0.86rem; font-weight: 800; cursor: pointer; transition: 0.18s; width: 100%;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--bryt-primary), var(--bryt-accent)); color: #fff; }
+    .btn-navy { background: var(--bryt-navy); color: #fff; }
+    .btn-success { background: var(--success-text); color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--bryt-navy); }
+    .btn-sm { width: auto; padding: 7px 12px; font-size: 0.74rem; }
+
+    .alert { padding: 11px 13px; border-radius: 10px; font-size: 0.8rem; margin-top: 12px; font-weight: 600; }
+    .alert-err { background: var(--danger-bg); color: var(--danger-text); }
+    .alert-ok { background: var(--success-bg); color: var(--success-text); }
+    .alert-info { background: #EFF6FF; color: var(--bryt-navy); border: 1px solid #BFDBFE; }
+
+    .acct-box {
+      background: var(--bryt-navy); color: #fff; border-radius: 14px; padding: 20px;
+      margin-top: 14px; text-align: center;
+    }
+    .acct-num {
+      font-family: ui-monospace, monospace; font-size: 1.85rem; font-weight: 800;
+      letter-spacing: 2px; margin: 8px 0; color: #38BDF8;
+    }
+    .summary-list { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; padding: 4px 14px; background: var(--bg-light); }
+    .summary-item {
+      display: flex; justify-content: space-between; gap: 10px; padding: 9px 0;
+      border-bottom: 1px dashed var(--border); font-size: 0.8rem;
+    }
+    .summary-item:last-child { border-bottom: none; }
+    .summary-item span:first-child { color: var(--text-muted); font-weight: 600; }
+    .summary-item strong { color: var(--bryt-navy); text-align: right; word-break: break-word; }
+
+    .sandbox-bar {
+      margin-top: 14px; padding: 12px; border-radius: 10px; background: #FFFBEB;
+      border: 1px dashed #F59E0B;
+    }
+    .sandbox-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+    .balance-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 12px; padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    pre.raw-json {
+      background: #080D18; color: #E2E8F0; padding: 14px; border-radius: 10px;
+      font-size: 0.72rem; overflow-x: auto; margin-top: 10px; max-height: 260px;
+    }
+
+    @media (max-width: 500px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" />
+      <strong style="font-size:0.9rem;">API v1 Checkout Test Lab</strong>
+      <span id="env-pill" class="pill pill-test hidden">TEST</span>
+    </div>
+    <button id="btn-logout" class="btn btn-outline btn-sm hidden" type="button">Sign Out</button>
+  </header>
+
+  <main class="wrap">
+    <!-- ADMIN LOGIN CARD -->
+    <section id="login-card" class="card">
+      <h1>Admin Sign In Required</h1>
+      <p class="muted" style="margin-top:4px;">Sign in with your BRYT Pay Admin account to protect your Live API key during testing.</p>
+      <div id="login-err" class="alert alert-err hidden"></div>
+
+      <form id="login-form">
+        <div class="form-row">
+          <label class="label" for="login-email">BRYT Pay Admin Email</label>
+          <input id="login-email" class="input" type="email" required placeholder="bryttechnologies@gmail.com" />
+        </div>
+        <div class="form-row">
+          <label class="label" for="login-password">Password</label>
+          <input id="login-password" class="input" type="password" required placeholder="••••••••" />
+        </div>
+        <button id="login-btn" class="btn btn-navy form-row" type="submit">Sign In &amp; Open Test Lab</button>
+      </form>
+    </section>
+
+    <!-- MAIN TEST LAB -->
+    <section id="lab-view" class="hidden">
+      <div class="balance-strip">
+        <div>
+          <div class="muted" id="partner-label" style="font-weight:700;">Partner: Loading...</div>
+          <div style="font-size:1.15rem;font-weight:800;color:var(--bryt-navy);" id="partner-balance">₦0.00</div>
+          <div class="muted" id="partner-balance-sub" style="font-size:0.72rem;">Available settlement balance</div>
+        </div>
+        <button id="btn-refresh-status" class="btn btn-outline btn-sm" type="button">Refresh Balance</button>
+      </div>
+
+      <div id="global-err" class="alert alert-err hidden" style="margin-top:0;margin-bottom:14px;"></div>
+
+      <!-- STEP 1: CHECKOUT FORM -->
+      <div id="checkout-card" class="card">
+        <h2>Initialize Bank Transfer Payment</h2>
+        <p class="muted">Calls <span class="mono">POST /api/v1/payments/initialize</span> via your server-side secret key.</p>
+
+        <form id="pay-form">
+          <div class="form-row">
+            <label class="label" for="pay-amount">Amount (NGN)</label>
+            <input id="pay-amount" class="input" type="number" min="100" max="5000000" step="0.01" value="1200" required />
+            <div class="quick-amts">
+              <button type="button" class="chip" data-amt="100">₦100</button>
+              <button type="button" class="chip" data-amt="500">₦500</button>
+              <button type="button" class="chip" data-amt="1000">₦1,000</button>
+              <button type="button" class="chip" data-amt="1200">₦1,200</button>
+              <button type="button" class="chip" data-amt="2000">₦2,000</button>
+            </div>
+          </div>
+
+          <div class="grid-2 form-row">
+            <div>
+              <label class="label" for="pay-name">Customer Name</label>
+              <input id="pay-name" class="input" type="text" value="Joseph Test" required maxlength="100" />
+            </div>
+            <div>
+              <label class="label" for="pay-email">Customer Email</label>
+              <input id="pay-email" class="input" type="email" value="josephikhuoria1@gmail.com" required maxlength="120" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="label" for="pay-bearer">Fee Bearer</label>
+            <select id="pay-bearer" class="select">
+              <option value="">Use Partner Default</option>
+              <option value="merchant">Merchant bears 1.5% fee</option>
+              <option value="customer">Customer bears 1.5% fee (added on top)</option>
+            </select>
+          </div>
+
+          <button id="pay-btn" class="btn btn-primary form-row" type="submit">Pay &amp; Generate Virtual Account</button>
+        </form>
+      </div>
+
+      <!-- STEP 2: VIRTUAL ACCOUNT & LIVE VERIFICATION -->
+      <div id="instructions-card" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h2>Transfer Instructions</h2>
+          <span id="pay-status-pill" class="pill pill-pending">PENDING</span>
+        </div>
+        <p class="muted">Transfer the exact amount below from any Nigerian bank app before the countdown ends.</p>
+
+        <div class="acct-box">
+          <div style="font-size:0.74rem;color:#94A3B8;text-transform:uppercase;font-weight:700;" id="va-bank-name">BANK NAME</div>
+          <div class="acct-num" id="va-account-number">0000000000</div>
+          <div style="font-size:0.84rem;font-weight:700;color:#E2E8F0;" id="va-account-name">ACCOUNT NAME</div>
+          <div style="margin-top:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button id="btn-copy-acct" type="button" class="btn btn-primary btn-sm">Copy Account Number</button>
+            <button id="btn-copy-amt" type="button" class="btn btn-outline btn-sm">Copy Exact Amount</button>
+          </div>
+          <div id="va-countdown" style="margin-top:10px;font-size:0.74rem;color:#FCD34D;font-weight:700;">Expires in --:--</div>
+        </div>
+
+        <div class="summary-list">
+          <div class="summary-item"><span>Exact Amount to Pay</span><strong id="sum-pay-amt" style="color:var(--bryt-primary);font-size:0.95rem;">₦0.00</strong></div>
+          <div class="summary-item"><span>Amount Received</span><strong id="sum-rcvd-amt">₦0.00</strong></div>
+          <div class="summary-item"><span>BRYT Fee / Partner Net</span><strong id="sum-fee-net">—</strong></div>
+          <div class="summary-item"><span>BRYT Reference</span><strong id="sum-ref" class="mono">—</strong></div>
+          <div class="summary-item"><span>Partner Reference</span><strong id="sum-partner-ref" class="mono">—</strong></div>
+        </div>
+
+        <div id="paid-banner" class="alert alert-ok hidden">
+          Payment Confirmed! Your Partner Live balance has been credited and your signed webhook has been dispatched.
+        </div>
+
+        <!-- Sandbox Only Simulation Controls -->
+        <div id="sandbox-bar" class="sandbox-bar hidden">
+          <div style="font-size:0.74rem;font-weight:800;color:#92400E;">SANDBOX MODE — Simulate Transfer Outcome</div>
+          <div class="sandbox-btns">
+            <button type="button" class="btn btn-success btn-sm" data-sim="paid">Simulate Paid</button>
+            <button type="button" class="btn btn-outline btn-sm" data-sim="underpaid">Simulate Underpaid</button>
+            <button type="button" class="btn btn-outline btn-sm" data-sim="expired">Simulate Expired</button>
+          </div>
+        </div>
+
+        <div class="grid-2 form-row">
+          <button id="btn-verify-now" type="button" class="btn btn-primary">I Have Paid — Verify Now</button>
+          <button id="btn-new-payment" type="button" class="btn btn-outline">New Test Payment</button>
+        </div>
+      </div>
+
+      <!-- RAW API RESPONSE INSPECTOR -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="margin:0;">Last API Response (JSON)</h2>
+          <span class="muted" id="poll-note">Auto-poll idle</span>
+        </div>
+        <pre id="raw-json" class="raw-json">{ "ready": true }</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const SUPABASE_URL = "https://yivxlmjaiczsnxakumof.supabase.co";
+      const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpdnhsbWphaWN6c254YWt1bW9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMzIzNDMsImV4cCI6MjEwNDgwODM0M30.Niu_DNJKGCF1CClm3xl4hjYr2yGgvgOs37w85OuThGQ";
+      const PROXY_API = "/api/bryt-api-test";
+
+      const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { storageKey: "bryt-dev-portal-auth", autoRefreshToken: true, persistSession: true, detectSessionInUrl: false }
+      });
+
+      let activePayment = null;
+      let pollTimer = null;
+      let countdownTimer = null;
+
+      function fmtNaira(n) {
+        return "₦" + Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function showGlobalErr(msg) {
+        const el = document.getElementById("global-err");
+        if (!msg) { el.classList.add("hidden"); return; }
+        el.textContent = msg;
+        el.classList.remove("hidden");
+      }
+
+      function setRawJson(obj) {
+        document.getElementById("raw-json").textContent = JSON.stringify(obj, null, 2);
+      }
+
+      function stopTimers() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+        document.getElementById("poll-note").textContent = "Auto-poll idle";
+      }
+
+      async function callProxy(payload) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) throw new Error("Not signed in.");
+        const res = await fetch(PROXY_API, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + session.access_token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        setRawJson(data);
+        if (!res.ok || !data.success) {
+          throw new Error(data.message || `Request failed (HTTP ${res.status})`);
+        }
+        return data;
+      }
+
+      async function loadKeyStatus() {
+        showGlobalErr("");
+        try {
+          const res = await callProxy({ action: "status" });
+          const env = (res.environment || "test").toLowerCase();
+          const pill = document.getElementById("env-pill");
+          pill.textContent = env.toUpperCase() + " MODE";
+          pill.className = "pill " + (env === "live" ? "pill-live" : "pill-test");
+          pill.classList.remove("hidden");
+
+          const pName = res.partner?.name || "Partner";
+          document.getElementById("partner-label").textContent = `${pName} (${env.toUpperCase()})`;
+          document.getElementById("partner-balance").textContent = fmtNaira(res.balance?.available_balance || 0);
+          document.getElementById("partner-balance-sub").textContent =
+            `Pending WD: ${fmtNaira(res.balance?.pending_withdrawal_balance || 0)} • Total Collected: ${fmtNaira(res.balance?.total_collected || 0)}`;
+        } catch (err) {
+          showGlobalErr(err.message);
+        }
+      }
+
+      function renderPayment(p) {
+        activePayment = p;
+        const inst = p.payment_instructions || {};
+        const status = String(p.status || "pending").toLowerCase();
+
+        document.getElementById("instructions-card").classList.remove("hidden");
+        document.getElementById("va-bank-name").textContent = inst.bank_name || "Virtual Bank";
+        document.getElementById("va-account-number").textContent = inst.account_number || "---";
+        document.getElementById("va-account-name").textContent = inst.account_name || "---";
+
+        document.getElementById("sum-pay-amt").textContent = fmtNaira(inst.amount_to_pay ?? p.expected_amount);
+        document.getElementById("sum-rcvd-amt").textContent = fmtNaira(p.amount_received || 0);
+        document.getElementById("sum-fee-net").textContent = `${fmtNaira(p.fee_amount)} fee • ${fmtNaira(p.net_amount)} net`;
+        document.getElementById("sum-ref").textContent = p.reference || "—";
+        document.getElementById("sum-partner-ref").textContent = p.partner_reference || "—";
+
+        const pill = document.getElementById("pay-status-pill");
+        pill.textContent = status.toUpperCase();
+        pill.className = "pill " + (status === "paid" ? "pill-paid" : status === "pending" ? "pill-pending" : "pill-failed");
+
+        document.getElementById("paid-banner").classList.toggle("hidden", status !== "paid");
+        document.getElementById("sandbox-bar").classList.toggle("hidden", !(p.environment === "test" && status === "pending"));
+
+        if (status !== "pending") {
+          stopTimers();
+          document.getElementById("va-countdown").textContent = status === "paid" ? "Payment Settled" : `Status: ${status.toUpperCase()}`;
+          loadKeyStatus();
+        } else if (inst.expires_at) {
+          startCountdown(inst.expires_at);
+        }
+      }
+
+      function startCountdown(expiresAtIso) {
+        if (countdownTimer) clearInterval(countdownTimer);
+        const targetMs = new Date(expiresAtIso).getTime();
+        const tick = () => {
+          const diff = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+          const mins = String(Math.floor(diff / 60)).padStart(2, "0");
+          const secs = String(diff % 60).padStart(2, "0");
+          document.getElementById("va-countdown").textContent = diff > 0 ? `Expires in ${mins}:${secs}` : "Account expired";
+        };
+        tick();
+        countdownTimer = setInterval(tick, 1000);
+      }
+
+      async function verifyActivePayment(silent = false) {
+        if (!activePayment?.reference) return;
+        const btn = document.getElementById("btn-verify-now");
+        if (!silent) { btn.disabled = true; btn.textContent = "Checking..."; }
+        try {
+          const res = await callProxy({ action: "verify", reference: activePayment.reference });
+          if (res.data) renderPayment(res.data);
+        } catch (err) {
+          if (!silent) showGlobalErr(err.message);
+        } finally {
+          if (!silent) { btn.disabled = false; btn.textContent = "I Have Paid — Verify Now"; }
+        }
+      }
+
+      function startPolling() {
+        stopTimers();
+        document.getElementById("poll-note").textContent = "Auto-checking every 6s...";
+        pollTimer = setInterval(() => {
+          if (activePayment && activePayment.status === "pending") {
+            verifyActivePayment(true);
+          } else {
+            stopTimers();
+          }
+        }, 6000);
+      }
+
+      async function boot() {
+        const { data: { session } } = await sb.auth.getSession();
+        if (!session) {
+          document.getElementById("login-card").classList.remove("hidden");
+          document.getElementById("lab-view").classList.add("hidden");
+          document.getElementById("btn-logout").classList.add("hidden");
+          return;
+        }
+        document.getElementById("login-card").classList.add("hidden");
+        document.getElementById("lab-view").classList.remove("hidden");
+        document.getElementById("btn-logout").classList.remove("hidden");
+        await loadKeyStatus();
+      }
+
+      document.getElementById("login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("login-err");
+        const btn = document.getElementById("login-btn");
+        errEl.classList.add("hidden");
+        btn.disabled = true;
+        btn.textContent = "Signing in...";
+        try {
+          const { error } = await sb.auth.signInWithPassword({
+            email: document.getElementById("login-email").value.trim(),
+            password: document.getElementById("login-password").value
+          });
+          if (error) throw error;
+          document.getElementById("login-password").value = "";
+          await boot();
+        } catch (err) {
+          errEl.textContent = err.message || "Sign in failed.";
+          errEl.classList.remove("hidden");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Sign In & Open Test Lab";
+        }
+      });
+
+      document.getElementById("btn-logout").addEventListener("click", async () => {
+        stopTimers();
+        await sb.auth.signOut();
+        boot();
+      });
+
+      document.getElementById("btn-refresh-status").addEventListener("click", loadKeyStatus);
+
+      document.querySelectorAll(".chip[data-amt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("pay-amount").value = btn.dataset.amt;
+        });
+      });
+
+      document.getElementById("pay-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        showGlobalErr("");
+        const btn = document.getElementById("pay-btn");
+        btn.disabled = true;
+        btn.textContent = "Generating Account...";
+        try {
+          const res = await callProxy({
+            action: "initialize",
+            amount: Number(document.getElementById("pay-amount").value),
+            customer_name: document.getElementById("pay-name").value.trim(),
+            customer_email: document.getElementById("pay-email").value.trim(),
+            fee_bearer: document.getElementById("pay-bearer").value || null
+          });
+          renderPayment(res.data);
+          startPolling();
+        } catch (err) {
+          showGlobalErr(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Pay & Generate Virtual Account";
+        }
+      });
+
+      document.getElementById("btn-verify-now").addEventListener("click", () => verifyActivePayment(false));
+
+      document.getElementById("btn-new-payment").addEventListener("click", () => {
+        stopTimers();
+        activePayment = null;
+        document.getElementById("instructions-card").classList.add("hidden");
+        showGlobalErr("");
+      });
+
+      document.getElementById("btn-copy-acct").addEventListener("click", async (e) => {
+        const num = document.getElementById("va-account-number").textContent.trim();
+        await navigator.clipboard.writeText(num);
+        e.target.textContent = "Copied!";
+        setTimeout(() => { e.target.textContent = "Copy Account Number"; }, 1500);
+      });
+
+      document.getElementById("btn-copy-amt").addEventListener("click", async (e) => {
+        const amt = String(activePayment?.payment_instructions?.amount_to_pay ?? activePayment?.expected_amount ?? "");
+        await navigator.clipboard.writeText(amt);
+        e.target.textContent = "Copied!";
+        setTimeout(() => { e.target.textContent = "Copy Exact Amount"; }, 1500);
+      });
+
+      document.querySelectorAll("[data-sim]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!activePayment?.reference) return;
+          btn.disabled = true;
+          try {
+            const outcome = btn.dataset.sim;
+            const payload = { action: "simulate", reference: activePayment.reference, outcome };
+            if (outcome === "underpaid") {
+              payload.amount_received = Math.max(100, Number(activePayment.expected_amount) - 200);
+            }
+            await callProxy(payload);
+            await verifyActivePayment(false);
+          } catch (err) {
+            showGlobalErr(err.message);
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
