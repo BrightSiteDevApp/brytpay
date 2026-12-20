@@ -42,6 +42,17 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer.brytpay.name.ng"
+        }
+      ],
+      "destination": "/developers/",
+      "permanent": false
+    },
+    {
       "source": "/auth/:path*",
       "has": [
         {
@@ -76,16 +87,6 @@
     }
   ],
   "rewrites": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
-      "destination": "/developers/index.html"
-    },
     {
       "source": "/portal",
       "has": [
