@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BRYT Pay API v1 Documentation | Partner Integration Manual</title>
+  <meta name="description" content="Complete technical reference for BRYT Pay API v1: dynamic bank transfer collections, Bearer & HMAC authentication, signed webhooks, settlement payouts, and error codes." />
+  <meta name="theme-color" content="#071A3A" />
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  <link rel="apple-touch-icon" href="/assets/img/brytpay-logo1.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bryt-primary: #1D5ED0;
+      --bryt-accent: #159FE3;
+      --bryt-navy: #071A3A;
+      --bryt-white: #FFFFFF;
+      --bg-light: #F5F8FC;
+      --surface-white: #FFFFFF;
+      --border-color: #E2E8F0;
+      --text-main: #0B1220;
+      --text-muted: #64748B;
+      --success-text: #047857;
+      --success-bg: #D1FAE5;
+      --pending-text: #B45309;
+      --pending-bg: #FEF3C7;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 2px 10px rgba(7, 26, 58, 0.04);
+      --transition: 0.2s ease;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg-light); color: var(--text-main); line-height: 1.6; overflow-x: hidden; }
+    a { text-decoration: none; color: inherit; }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden { display: none !important; }
+
+    /* Buttons & Badges */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 18px; border-radius: var(--radius-sm); border: 1.5px solid transparent;
+      font-size: 0.84rem; font-weight: 700; cursor: pointer; transition: var(--transition);
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--bryt-primary), var(--bryt-accent));
+      color: #FFFFFF; box-shadow: 0 4px 14px rgba(29, 94, 208, 0.25);
+    }
+    .btn-primary:hover { transform: translateY(-1px); }
+    .btn-outline { background: var(--surface-white); border-color: var(--border-color); color: var(--bryt-navy); }
+    .btn-outline:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); background: #F0F6FF; }
+    .btn-ghost-dark { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.22); color: #FFFFFF; }
+    .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.18); }
+    .btn-sm { padding: 7px 13px; font-size: 0.76rem; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .pill-blue { background: #EBF3FF; color: var(--bryt-primary); }
+    .pill-dark { background: rgba(21, 159, 227, 0.2); color: #7DD3FC; border: 1px solid rgba(125, 211, 252, 0.25); }
+    .pill-green { background: var(--success-bg); color: var(--success-text); }
+    .pill-amber { background: var(--pending-bg); color: var(--pending-text); }
+
+    .method-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 3px 8px; border-radius: 6px; font-size: 0.7rem; font-weight: 800;
+      font-family: ui-monospace, monospace; letter-spacing: 0.4px;
+    }
+    .method-get { background: #DBEAFE; color: #1D4ED8; }
+    .method-post { background: #D1FAE5; color: #047857; }
+
+    /* Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
+    .brand-link { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .brand-link img { height: 28px; width: auto; object-fit: contain; }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
+    .nav-links a { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); transition: var(--transition); }
+    .nav-links a:hover, .nav-links a.active { color: var(--bryt-primary); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .nav-toggle {
+      display: none; background: var(--bg-light); border: 1px solid var(--border-color);
+      color: var(--bryt-navy); width: 38px; height: 38px; border-radius: 8px;
+      align-items: center; justify-content: center; cursor: pointer;
+    }
+    .mobile-drawer {
+      display: none; border-top: 1px solid var(--border-color); background: var(--surface-white);
+      padding: 16px 20px 20px; flex-direction: column; gap: 12px;
+    }
+    .mobile-drawer.open { display: flex; }
+    .mobile-drawer a.drawer-link {
+      font-size: 0.9rem; font-weight: 600; color: var(--bryt-navy); padding: 8px 0;
+      border-bottom: 1px solid #F1F5F9;
+    }
+
+    /* Docs Banner */
+    .docs-hero {
+      background:
+        radial-gradient(circle at 85% 15%, rgba(21, 159, 227, 0.22) 0%, transparent 45%),
+        var(--bryt-navy);
+      color: #FFFFFF; padding: 44px 0 40px;
+    }
+    .docs-hero-inner { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+    .docs-hero h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 800; margin-top: 12px; line-height: 1.2; }
+    .docs-hero p { color: #CBD5E1; font-size: 0.92rem; max-width: 650px; margin-top: 10px; }
+
+    /* Docs Shell */
+    .docs-main { padding: 28px 0 64px; }
+    .docs-subnav {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px;
+      position: sticky; top: 68px; z-index: 40; background: rgba(245, 248, 252, 0.96);
+      backdrop-filter: blur(8px); padding: 12px 0; border-bottom: 1px solid var(--border-color);
+    }
+    .docs-chip {
+      padding: 6px 12px; border-radius: 999px; background: var(--surface-white);
+      border: 1px solid var(--border-color); font-size: 0.76rem; font-weight: 700;
+      color: var(--bryt-navy); transition: var(--transition);
+    }
+    .docs-chip:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); background: #F0F6FF; }
+
+    .card {
+      background: var(--surface-white); border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg); padding: 26px; box-shadow: var(--shadow-sm);
+    }
+    .doc-block { margin-bottom: 24px; scroll-margin-top: 138px; }
+    .doc-block h2 { font-size: 1.2rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 8px; }
+    .doc-block h3 { font-size: 0.95rem; font-weight: 800; color: var(--bryt-navy); margin: 20px 0 8px; }
+    .doc-block p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 12px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--surface-white); margin: 12px 0 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th {
+      text-align: left; font-size: 0.69rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--text-muted); background: #F8FAFC; padding: 10px 13px; border-bottom: 1px solid var(--border-color); white-space: nowrap;
+    }
+    td { padding: 11px 13px; border-bottom: 1px solid #F1F5F9; vertical-align: top; color: var(--text-main); }
+    tr:last-child td { border-bottom: none; }
+
+    code.inline {
+      background: #EFF6FF; color: var(--bryt-primary); padding: 2px 6px; border-radius: 5px;
+      font-family: ui-monospace, monospace; font-size: 0.77rem; font-weight: 600; word-break: break-word;
+    }
+
+    .endpoint-item {
+      border: 1px solid var(--border-color); border-radius: var(--radius-md);
+      background: #FCFDFE; padding: 18px; margin-bottom: 14px;
+    }
+    .endpoint-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; margin-bottom: 8px;
+    }
+    .endpoint-path { font-family: ui-monospace, monospace; font-size: 0.86rem; font-weight: 700; color: var(--bryt-navy); word-break: break-all; }
+
+    .code-window {
+      background: #080D18; border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: var(--radius-md); overflow: hidden; margin-top: 10px;
+    }
+    .code-window-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 9px 14px; background: #0E1629; border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.73rem; color: #94A3B8;
+    }
+    .code-pre {
+      padding: 15px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem; line-height: 1.6; color: #E2E8F0; margin: 0;
+    }
+    .btn-copy-code {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #CBD5E1; padding: 4px 10px; border-radius: 6px; font-size: 0.7rem;
+      font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .btn-copy-code:hover { background: var(--bryt-primary); color: #FFFFFF; border-color: var(--bryt-primary); }
+
+    .lang-tabs { display: flex; gap: 6px; }
+    .lang-tab {
+      background: transparent; border: 1px solid rgba(148, 163, 184, 0.25); color: #94A3B8;
+      padding: 4px 10px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .lang-tab.active { background: var(--bryt-primary); border-color: var(--bryt-primary); color: #FFFFFF; }
+
+    .callout {
+      padding: 14px 16px; border-radius: var(--radius-sm); font-size: 0.83rem; margin: 14px 0;
+      border-left: 4px solid var(--bryt-primary); background: #F0F6FF; color: var(--bryt-navy);
+    }
+    .callout-warn { border-left-color: #D97706; background: #FFFBEB; color: #92400E; }
+
+    .flow-list { padding-left: 20px; font-size: 0.85rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 7px; }
+    .flow-list strong { color: var(--text-main); }
+
+    .checklist { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 14px; }
+    .checklist li {
+      background: var(--bg-light); border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+      padding: 12px 14px; font-size: 0.82rem; color: var(--text-main); display: flex; gap: 10px; align-items: flex-start;
+    }
+    .check-num {
+      width: 22px; height: 22px; border-radius: 50%; background: var(--bryt-primary); color: #FFFFFF;
+      font-size: 0.7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+
+    /* Replicated Main BRYT Pay Footer + Watermark Regulatory Section */
+    .bryt-footer { background: var(--bryt-navy); color: #FFFFFF; padding: 64px 0 0; }
+    .footer-grid {
+      max-width: 1140px; margin: 0 auto; display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 32px; padding: 0 24px 48px;
+    }
+    .footer-col h4 { font-size: 1rem; margin-bottom: 16px; color: #FFFFFF; font-weight: 700; }
+    .footer-col p { color: #CBD5E1; font-size: 0.88rem; line-height: 1.6; }
+    .footer-col a { display: block; color: #CBD5E1; font-size: 0.88rem; margin-bottom: 11px; transition: color 0.2s; }
+    .footer-col a:hover { color: var(--bryt-accent); }
+    .footer-brand-logo { height: 30px; filter: brightness(0) invert(1); margin-bottom: 16px; }
+
+    .footer-legal-wrap {
+      background-color: #080D18; position: relative; overflow: hidden;
+      padding: 40px 24px; border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .footer-regulatory-watermark {
+      position: absolute; bottom: -5%; right: 0%;
+      font-size: clamp(6rem, 18vw, 15rem); font-weight: 900;
+      color: rgba(255, 255, 255, 0.025); line-height: 1; z-index: 1;
+      user-select: none; pointer-events: none; letter-spacing: -2px;
+    }
+    .footer-legal-inner { max-width: 1140px; margin: 0 auto; position: relative; z-index: 2; display: flex; flex-direction: column; gap: 18px; }
+    .footer-legal-inner .footer-bottom { display: flex; flex-wrap: wrap; gap: 12px 32px; font-size: 0.82rem; color: #94A3B8; }
+    .regulatory-text { color: #64748B; font-size: 0.82rem; line-height: 1.6; max-width: 760px; margin: 0; }
+
+    @media (max-width: 900px) { .grid-2, .checklist { grid-template-columns: 1fr; } }
+    @media (max-width: 780px) {
+      .nav-links, .nav-actions { display: none; }
+      .nav-toggle { display: inline-flex; }
+      .card { padding: 18px; }
+    }
+    @media print {
+      .navbar, .docs-subnav, .btn-copy-code, .docs-hero-actions, .bryt-footer { display: none !important; }
+      body { background: #FFFFFF; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== NAVBAR ===================== -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand-link">
+        <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" />
+        <span class="pill pill-blue">API Docs</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="/">Overview</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/docs" class="active">API Docs</a>
+        <a href="#webhooks">Webhooks</a>
+        <a href="#errors">Error Codes</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/portal" class="btn btn-outline btn-sm">Sign In</a>
+        <a href="/portal" class="btn btn-primary btn-sm">Partner Portal</a>
+      </div>
+
+      <button type="button" id="nav-toggle" class="nav-toggle" aria-label="Toggle Menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="mobile-drawer" class="mobile-drawer">
+      <a href="/" class="drawer-link">Developer Home</a>
+      <a href="/#pricing" class="drawer-link">Pricing &amp; Calculator</a>
+      <a href="#endpoints" class="drawer-link">REST Endpoints</a>
+      <a href="#webhooks" class="drawer-link">Webhooks &amp; HMAC</a>
+      <a href="#errors" class="drawer-link">Error Codes</a>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <a href="/portal" class="btn btn-outline" style="flex:1;">Sign In</a>
+        <a href="/portal" class="btn btn-primary" style="flex:1;">Partner Portal</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== DOCS HERO BANNER ===================== -->
+  <section class="docs-hero">
+    <div class="container docs-hero-inner">
+      <div>
+        <span class="pill pill-dark">BRYT Technologies &bull; Technical Reference v1</span>
+        <h1>BRYT Pay API v1 &mdash; Partner Integration Manual</h1>
+        <p>Server-to-Server Dynamic Bank Transfer Collections, Signed HMAC-SHA256 Webhooks, Reconciliation &amp; Settlement Architecture.</p>
+      </div>
+      <div class="docs-hero-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="btn-print-docs" class="btn btn-ghost-dark btn-sm">Print / Save PDF</button>
+        <a href="/portal" class="btn btn-primary btn-sm">Open Partner Portal &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== MANUAL CONTENT ===================== -->
+  <main class="container docs-main">
+    <nav class="docs-subnav" aria-label="Manual Sections">
+      <a href="#overview" class="docs-chip">1. Overview</a>
+      <a href="#auth" class="docs-chip">2. Auth &amp; Security</a>
+      <a href="#fees" class="docs-chip">3. Fees</a>
+      <a href="#endpoints" class="docs-chip">4. REST Endpoints</a>
+      <a href="#webhooks" class="docs-chip">5. Webhooks</a>
+      <a href="#exceptions" class="docs-chip">6. Exceptions</a>
+      <a href="#settlements" class="docs-chip">7. Settlements</a>
+      <a href="#errors" class="docs-chip">8. Error Codes</a>
+      <a href="#checklist" class="docs-chip">9. Go-Live Checklist</a>
+    </nav>
+
+    <!-- CORE SPECS & SECTION 1 -->
+    <section id="overview" class="card doc-block">
+      <h2>1. Architecture Overview &amp; Payment Flow</h2>
+      <p>BRYT Pay API v1 provides a server-to-server bank transfer collection gateway (Flow B). Rather than redirecting customers away from your checkout experience, your backend initializes a payment with BRYT Pay, receives a dedicated single-use Nigerian virtual account number, and displays those transfer instructions directly inside your application.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Parameter</th><th>Specification</th></tr></thead>
+          <tbody>
+            <tr><td><strong>API Base URL</strong></td><td><code class="inline">https://brytpay.name.ng/api/v1</code></td></tr>
+            <tr><td><strong>Developer Portal</strong></td><td><code class="inline">https://developer.brytpay.name.ng/portal</code></td></tr>
+            <tr><td><strong>Protocol &amp; Format</strong></td><td>HTTPS (TLS) only; JSON request and response bodies (<code class="inline">application/json; charset=utf-8</code>)</td></tr>
+            <tr><td><strong>Supported Currency</strong></td><td>Nigerian Naira (<code class="inline">NGN</code>) &mdash; Min ₦100.00, Max ₦5,000,000.00 (up to 2 decimal places)</td></tr>
+            <tr><td><strong>Authentication</strong></td><td>Bearer Secret API Key (<code class="inline">bryt_test_sk_...</code> / <code class="inline">bryt_live_sk_...</code>) + Optional/Enforced Inbound HMAC</td></tr>
+            <tr><td><strong>Payload Limits</strong></td><td>Max request body: 64 KB (65,536 bytes) &bull; Max <code class="inline">metadata</code> object: 4 KB (4,096 bytes)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>6-Step Flow B Lifecycle</h3>
+      <ol class="flow-list">
+        <li><strong>Initialize Payment:</strong> Your backend sends <code class="inline">POST /payments/initialize</code> with an <code class="inline">Idempotency-Key</code> and your trusted order amount. Never accept prices directly from client browsers.</li>
+        <li><strong>Display Instructions:</strong> Present the returned <code class="inline">bank_name</code>, <code class="inline">account_number</code>, <code class="inline">account_name</code>, exact <code class="inline">amount_to_pay</code>, and <code class="inline">expires_at</code> countdown to the customer.</li>
+        <li><strong>Customer Transfers Funds:</strong> The customer transfers the exact NGN amount from any Nigerian bank app or USSD channel before the temporary account expires.</li>
+        <li><strong>Signed Webhook Delivery:</strong> Upon settlement, BRYT Pay credits your partner settlement wallet and pushes a cryptographically signed <code class="inline">payment.successful</code> webhook to your registered HTTPS endpoint.</li>
+        <li><strong>Verify &amp; Fulfill Once:</strong> Your webhook handler validates the HMAC-SHA256 signature and timestamp, records the <code class="inline">event_id</code> idempotently, and unlocks the customer's order strictly once.</li>
+        <li><strong>Fallback Verification:</strong> If a customer clicks "I have paid" before the webhook arrives, call <code class="inline">GET /payments/verify/{reference}</code> from your backend to query the authoritative payment status.</li>
+      </ol>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="auth" class="card doc-block">
+      <h2>2. Authentication, Scopes &amp; Security Controls</h2>
+      <p>Every endpoint except <code class="inline">GET /health</code> requires a Bearer secret API key issued from the Developer Portal. Secret keys are SHA-256 hashed at rest and shown only once upon creation. Keep keys exclusively in server-side environment variables; never expose them in browser JavaScript, mobile APKs, or public repositories.</p>
+
+      <div class="code-window" style="margin-bottom:16px;">
+        <div class="code-window-bar">
+          <span class="mono">Authorization Header</span>
+          <button type="button" class="btn-copy-code" data-copy-target="auth-header-code">Copy</button>
+        </div>
+        <pre id="auth-header-code" class="code-pre">Authorization: Bearer bryt_test_sk_YOUR_SECRET_KEY</pre>
+      </div>
+
+      <h3>Environment Isolation</h3>
+      <p>Test keys (<code class="inline">bryt_test_sk_...</code>) operate exclusively in Sandbox mode with simulated virtual accounts, sandbox wallets, and sandbox webhooks. Live keys (<code class="inline">bryt_live_sk_...</code>) process real NGN transfers and require your partner account to be in <code class="inline">active</code> status. Cross-environment payment lookups return <code class="inline">404 PAYMENT_NOT_FOUND</code>.</p>
+
+      <h3>Least-Privilege Scopes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Scope</th><th>Authorized Endpoints</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">payments:write</code></td><td><code class="inline">POST /payments/initialize</code>, <code class="inline">POST /sandbox/payments/{ref}/simulate</code></td><td>Create dynamic bank transfers and run sandbox simulations</td></tr>
+            <tr><td><code class="inline">payments:read</code></td><td><code class="inline">GET /payments/verify/{reference}</code></td><td>Verify authoritative payment state</td></tr>
+            <tr><td><code class="inline">transactions:read</code></td><td><code class="inline">GET /transactions</code>, <code class="inline">GET /transactions/{reference}</code></td><td>List and inspect historical collections</td></tr>
+            <tr><td><code class="inline">balance:read</code></td><td><code class="inline">GET /balance</code></td><td>Read available and pending settlement balances</td></tr>
+            <tr><td><code class="inline">webhooks:write</code></td><td><code class="inline">POST /webhooks/test</code></td><td>Trigger signed test webhook deliveries</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Rate Limits &amp; Brute-Force Lockout</h3>
+      <p>Every authenticated response includes <code class="inline">X-Request-Id</code>, <code class="inline">X-RateLimit-Limit</code>, <code class="inline">X-RateLimit-Remaining</code>, and <code class="inline">X-RateLimit-Reset</code> headers. HTTP 429 responses also include a <code class="inline">Retry-After</code> header indicating seconds to wait before retrying.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Control Bucket</th><th>Limit / Window</th><th>Error Code When Exceeded</th></tr></thead>
+          <tbody>
+            <tr><td>Pre-Auth IP Burst</td><td>120 req / 60s</td><td><code class="inline">429 IP_RATE_LIMIT_EXCEEDED</code></td></tr>
+            <tr><td>Partner / API Key Quota</td><td>60 req / 60s (default; configurable)</td><td><code class="inline">429 RATE_LIMIT_EXCEEDED</code></td></tr>
+            <tr><td>Payment Initialization</td><td>30 req / 60s per environment</td><td><code class="inline">429 PAYMENT_INIT_RATE_LIMIT</code></td></tr>
+            <tr><td>Test Webhook Dispatch</td><td>5 req / 60s per environment</td><td><code class="inline">429 WEBHOOK_TEST_RATE_LIMIT</code></td></tr>
+            <tr><td>Failed Auth Lockout</td><td>15 failures / 900s (15 min)</td><td><code class="inline">429 AUTH_LOCKED_OUT</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Inbound HMAC Request Signing (Optional or Key-Enforced)</h3>
+      <p>When generating an API key in the Developer Portal, you may enable <strong>Enforce Inbound HMAC Request Signing</strong> to receive a dedicated signing secret (<code class="inline">bryt_sig_...</code>). Signed requests protect against stolen bearer tokens and replay attacks by requiring three additional headers: <code class="inline">X-BRYT-Timestamp</code> (&plusmn;300 seconds), single-use <code class="inline">X-BRYT-Nonce</code> (16&ndash;128 chars, 600s TTL), and <code class="inline">X-BRYT-Signature: v1=&lt;hex&gt;</code> computed as <code class="inline">HMAC-SHA256(signing_secret, canonical_string)</code>.</p>
+      <div class="code-window">
+        <div class="code-window-bar">
+          <span class="mono">Inbound Canonical String</span>
+          <button type="button" class="btn-copy-code" data-copy-target="inbound-hmac-code">Copy</button>
+        </div>
+        <pre id="inbound-hmac-code" class="code-pre">canonical_string = "{timestamp}.{nonce}.{HTTP_METHOD}.{normalized_path}.{sha256_hex(raw_body)}"
+# Example for POST /api/v1/payments/initialize:
+# normalized_path is "/payments/initialize" (without "/api/v1" prefix)
+# For GET requests with an empty body, sha256_hex("") is used.</pre>
+      </div>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="fees" class="card doc-block">
+      <h2>3. Fee Calculation &amp; Fee Bearer Rules</h2>
+      <p>BRYT Pay applies your partner account's configured percentage fee (default <strong>1.5%</strong>, subject to any configured fee cap) to each settled collection. Your partner workspace defines a <code class="inline">default_fee_bearer</code> (<code class="inline">merchant</code> or <code class="inline">customer</code>) in <strong>Developer Portal &rarr; Settings</strong>. If per-payment override governance is enabled on your partner account, you may pass <code class="inline">fee_bearer</code> in <code class="inline">POST /payments/initialize</code>; otherwise passing a non-default value returns <code class="inline">403 FEE_BEARER_OVERRIDE_NOT_ALLOWED</code>.</p>
+
+      <div class="table-wrap" style="margin-bottom:0;">
+        <table>
+          <thead><tr><th>Fee Bearer</th><th>Formula (1.5% Rate)</th><th>Requested</th><th>Customer Pays</th><th>Partner Settles</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">merchant</code></td><td>Deducted from order amount</td><td>₦1,000.00</td><td>₦1,000.00</td><td><strong>₦985.00</strong></td></tr>
+            <tr><td><code class="inline">customer</code></td><td>Added on top of order amount</td><td>₦1,000.00</td><td>₦1,015.00</td><td><strong>₦1,000.00</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="endpoints" class="card doc-block">
+      <h2>4. REST API Endpoint Reference</h2>
+      <p>All endpoints return a consistent JSON envelope containing <code class="inline">success</code> (boolean), <code class="inline">message</code> (string), <code class="inline">data</code> (on success) or <code class="inline">error</code> (on failure), and <code class="inline">request_id</code> (string) for support traceability. All paths below are relative to <code class="inline">https://brytpay.name.ng/api/v1</code>.</p>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="endpoint-item" style="margin-bottom:0;">
+          <div class="endpoint-head">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/health</span></div>
+            <span class="pill pill-green">4.1 Public</span>
+          </div>
+          <p style="margin-bottom:0;">Operational probe requiring no authentication. Returns HTTP 200 with <code class="inline">service</code>, <code class="inline">version ("v1")</code>, <code class="inline">status ("operational")</code>, and current UTC timestamp.</p>
+        </div>
+
+        <div class="endpoint-item" style="margin-bottom:0;">
+          <div class="endpoint-head">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/auth/me</span></div>
+            <span class="pill pill-blue">4.2 Bearer Key</span>
+          </div>
+          <p style="margin-bottom:0;">Validates your API key and returns partner configuration (<code class="inline">id</code>, <code class="inline">name</code>, <code class="inline">slug</code>, <code class="inline">status</code>, <code class="inline">fee_percent</code>, <code class="inline">fee_cap</code>, <code class="inline">default_fee_bearer</code>, <code class="inline">allow_fee_bearer_override</code>), effective scopes, and <code class="inline">hmac_verified</code>.</p>
+        </div>
+      </div>
+
+      <!-- 4.3 Initialize -->
+      <div class="endpoint-item">
+        <div class="endpoint-head">
+          <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/payments/initialize</span></div>
+          <span class="pill pill-blue">4.3 Scope: payments:write</span>
+        </div>
+        <p>Provisions a dedicated temporary bank transfer account for a customer checkout. Requires the <code class="inline">Idempotency-Key</code> header (8&ndash;128 chars matching <code class="inline">[A-Za-z0-9._:-]</code>). Retrying an identical request with the same key returns the cached response with header <code class="inline">X-Idempotency-Replayed: true</code>; reusing a key with modified parameters returns <code class="inline">409 IDEMPOTENCY_CONFLICT</code>.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Validation &amp; Description</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">amount</code></td><td>number</td><td>Yes</td><td>Order amount in NGN (100 to 5,000,000; max 2 decimal places)</td></tr>
+              <tr><td><code class="inline">customer_email</code></td><td>string</td><td>Yes</td><td>Valid customer email address (max 120 characters)</td></tr>
+              <tr><td><code class="inline">customer_name</code></td><td>string</td><td>Yes</td><td>Customer full name (2&ndash;100 characters; angle brackets stripped)</td></tr>
+              <tr><td><code class="inline">currency</code></td><td>string</td><td>No</td><td>Defaults to <code class="inline">"NGN"</code>; only NGN is supported</td></tr>
+              <tr><td><code class="inline">customer_phone</code></td><td>string</td><td>No</td><td>Customer phone number (digits and +, max 20 characters)</td></tr>
+              <tr><td><code class="inline">partner_reference</code></td><td>string</td><td>No</td><td>Your unique order ID (3&ndash;80 chars: <code class="inline">A-Za-z0-9._-</code>). Duplicate returns 409.</td></tr>
+              <tr><td><code class="inline">fee_bearer</code></td><td>string</td><td>No</td><td><code class="inline">"merchant"</code> or <code class="inline">"customer"</code> (requires override permission if non-default)</td></tr>
+              <tr><td><code class="inline">metadata</code></td><td>object</td><td>No</td><td>Arbitrary JSON object echoed back on verify and webhooks (max 4 KB serialized)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-window">
+          <div class="code-window-bar">
+            <span class="mono">Sample Request &amp; Response (HTTP 201 Created)</span>
+            <button type="button" class="btn-copy-code" data-copy-target="init-sample-code">Copy</button>
+          </div>
+          <pre id="init-sample-code" class="code-pre">// Sample Request
+POST https://brytpay.name.ng/api/v1/payments/initialize
+Authorization: Bearer bryt_test_sk_YOUR_SECRET_KEY
+Idempotency-Key: order_1001_attempt_1
+Content-Type: application/json
+
+{
+  "amount": 1000,
+  "currency": "NGN",
+  "customer_email": "amina@campus.edu.ng",
+  "customer_name": "Amina Musa",
+  "partner_reference": "ORD_2026_1001",
+  "fee_bearer": "merchant",
+  "metadata": { "item_id": "ticket_basic" }
+}
+
+// Sample Response (HTTP 201 Created)
+{
+  "success": true,
+  "message": "Payment initialized successfully.",
+  "data": {
+    "reference": "BRYT_TEST_1795780624609_F03E2AB2",
+    "partner_reference": "ORD_2026_1001",
+    "environment": "test",
+    "status": "pending",
+    "currency": "NGN",
+    "requested_amount": 1000,
+    "fee_bearer": "merchant",
+    "fee_percent": 1.5,
+    "fee_amount": 15,
+    "expected_amount": 1000,
+    "net_amount": 985,
+    "amount_received": 0,
+    "is_overpaid": false,
+    "overpaid_amount": 0,
+    "payment_instructions": {
+      "method": "bank_transfer",
+      "bank_name": "BRYT Sandbox Bank",
+      "account_number": "9948102934",
+      "account_name": "BRYT TEST/AMINA MUSA",
+      "amount_to_pay": 1000,
+      "expires_at": "2026-11-27T13:28:00.000Z"
+    },
+    "customer": {
+      "email": "amina@campus.edu.ng",
+      "name": "Amina Musa",
+      "phone": null
+    },
+    "metadata": { "item_id": "ticket_basic" },
+    "paid_at": null,
+    "created_at": "2026-11-27T12:58:00.000Z"
+  },
+  "request_id": "req_7f53c5082bec4da785cc8bde05bf48ce"
+}</pre>
+        </div>
+      </div>
+
+      <!-- 4.4 - 4.6 -->
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="endpoint-item" style="margin-bottom:0;">
+          <div class="endpoint-head">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/payments/verify/{reference}</span></div>
+            <span class="pill pill-blue">4.4 payments:read</span>
+          </div>
+          <p style="margin-bottom:0;">Retrieves the authoritative payment object by either BRYT Pay's reference or your <code class="inline">partner_reference</code> within the active key's environment. Pending payments past <code class="inline">expires_at</code> automatically transition to <code class="inline">"expired"</code>.</p>
+        </div>
+
+        <div class="endpoint-item" style="margin-bottom:0;">
+          <div class="endpoint-head">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/balance</span></div>
+            <span class="pill pill-blue">4.6 balance:read</span>
+          </div>
+          <p style="margin-bottom:0;">Returns the partner wallet summary for the active environment: <code class="inline">environment</code>, <code class="inline">currency ("NGN")</code>, <code class="inline">available_balance</code>, <code class="inline">pending_withdrawal_balance</code>, <code class="inline">total_collected</code>, <code class="inline">total_fees</code>, and <code class="inline">updated_at</code>.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="endpoint-item" style="margin-bottom:0;">
+          <div class="endpoint-head">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/transactions</span></div>
+            <span class="pill pill-blue">4.5 transactions:read</span>
+          </div>
+          <p style="margin-bottom:0;">Paginated list sorted newest first. Query params: <code class="inline">page</code> (default 1), <code class="inline">limit</code> (1&ndash;100, default 20), optional <code class="inline">status</code> (<code class="inline">pending</code>, <code class="inline">paid</code>, <code class="inline">underpaid</code>, <code class="inline">failed</code>, <code class="inline">expired</code>). Single lookup: <code class="inline">GET /transactions/{reference}</code> (returns <code class="inline">404 TRANSACTION_NOT_FOUND</code> if out of workspace/environment).</p>
+        </div>
+
+        <div class="endpoint-item" style="margin-bottom:0;">
+          <div class="endpoint-head">
+            <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/webhooks/test</span></div>
+            <span class="pill pill-blue">4.8 webhooks:write</span>
+          </div>
+          <p style="margin-bottom:0;">Enqueues and immediately dispatches a signed <code class="inline">webhook.test</code> event to all active webhook endpoints configured in the key's environment. Returns <code class="inline">404 NO_ACTIVE_WEBHOOK_ENDPOINT</code> if none are registered.</p>
+        </div>
+      </div>
+
+      <!-- 4.7 Simulate -->
+      <div class="endpoint-item" style="margin-bottom:0;">
+        <div class="endpoint-head">
+          <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/sandbox/payments/{reference}/simulate</span></div>
+          <span class="pill pill-amber">4.7 Test Keys Only &bull; payments:write</span>
+        </div>
+        <p>Simulates bank transfer outcomes in Sandbox mode and dispatches signed webhooks to your Test endpoints. Calling with a Live key returns <code class="inline">403 SANDBOX_ONLY_ENDPOINT</code>; simulating an already finalized payment returns <code class="inline">409 PAYMENT_ALREADY_FINALIZED</code>.</p>
+        <div class="code-window">
+          <div class="code-window-bar">
+            <span class="mono">Request Body</span>
+            <button type="button" class="btn-copy-code" data-copy-target="sim-code">Copy</button>
+          </div>
+          <pre id="sim-code" class="code-pre">{
+  "outcome": "paid",          // "paid" | "underpaid" | "failed" | "expired"
+  "amount_received": 1250     // Optional: &gt;= expected_amount for paid/overpaid, or &lt; expected_amount for underpaid
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="webhooks" class="card doc-block">
+      <h2>5. Webhooks &amp; Cryptographic Verification</h2>
+      <p>Register separate webhook URLs for Test and Live modes in <strong>Developer Portal &rarr; Webhooks</strong>. Endpoints must use public HTTPS on standard port 443 without embedded credentials, raw IP addresses, private/localhost hostnames, or HTTP 3xx redirects (SSRF protection is enforced both at registration and before every delivery attempt).</p>
+      <p>Deliveries time out after 8 seconds and expect any <code class="inline">2xx</code> HTTP status. Failed deliveries retry automatically using exponential backoff (<code class="inline">1m &rarr; 5m &rarr; 15m &rarr; 1h &rarr; 6h</code>) before moving to <code class="inline">dead_letter</code>. You can inspect delivery history and trigger manual <strong>Replay</strong> at any time in the Developer Portal.</p>
+
+      <div class="callout">
+        <strong>Mandatory Webhook Security Contract:</strong> Every outbound BRYT Pay webhook is signed using HMAC-SHA256 over the exact canonical string <code class="inline">{X-BRYT-Timestamp}.{X-BRYT-Event-Id}.{raw_request_body}</code> with your endpoint's <code class="inline">whsec_...</code> signing secret. Always verify: (1) timestamp within &plusmn;300 seconds, (2) constant-time HMAC match against <code class="inline">v1=</code> or <code class="inline">v1_prev=</code>, (3) <code class="inline">payload.id === X-BRYT-Event-Id</code>, and (4) deduplication on <code class="inline">event_id</code> before fulfilling any order. Fulfill strictly on <code class="inline">payment.successful</code>.
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3>Webhook Request Headers</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Header</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code class="inline">X-BRYT-Event-Id</code></td><td>Unique immutable event ID (e.g. <code class="inline">evt_BRYT_LIVE_..._paid</code>). Use as idempotency key.</td></tr>
+                <tr><td><code class="inline">X-BRYT-Event-Type</code></td><td>Event type name from the Event Catalog.</td></tr>
+                <tr><td><code class="inline">X-BRYT-Timestamp</code></td><td>Unix epoch timestamp (seconds) when signed.</td></tr>
+                <tr><td><code class="inline">X-BRYT-Signature</code></td><td><code class="inline">v1=&lt;hex&gt;</code>; during 24-hour rotation includes <code class="inline">,v1_prev=&lt;hex&gt;</code>.</td></tr>
+                <tr><td><code class="inline">X-BRYT-Delivery-Id</code></td><td>UUID identifying this delivery record in BRYT Pay.</td></tr>
+                <tr><td><code class="inline">X-BRYT-Environment</code></td><td><code class="inline">test</code> or <code class="inline">live</code>.</td></tr>
+                <tr><td><code class="inline">User-Agent</code></td><td><code class="inline">BRYTPay-Webhooks/1.0</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h3>Subscribed Event Catalog</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Event Type</th><th>Trigger &amp; Partner Action</th></tr></thead>
+              <tbody>
+                <tr><td><code class="inline">payment.successful</code></td><td>Exact payment, overpayment, or BRYT Admin partial-credit reconciliation completed. <strong>Safe to fulfill order.</strong></td></tr>
+                <tr><td><code class="inline">payment.failed</code></td><td>Payment failed or received an underpayment (<code class="inline">failure_reason: "UNDERPAYMENT"</code>). Block customer access.</td></tr>
+                <tr><td><code class="inline">payment.expired</code></td><td>Temporary virtual account expired without payment. Keep order locked.</td></tr>
+                <tr><td><code class="inline">withdrawal.paid</code></td><td>Live settlement withdrawal paid to your verified bank account (includes <code class="inline">external_transfer_ref</code>).</td></tr>
+                <tr><td><code class="inline">webhook.test</code></td><td>Triggered manually via <code class="inline">POST /webhooks/test</code> to validate connectivity and HMAC verification.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h3>Reference Verification Implementation</h3>
+      <div class="code-window">
+        <div class="code-window-bar">
+          <div class="lang-tabs">
+            <button type="button" class="lang-tab active" data-lang="node">Node.js / TypeScript</button>
+            <button type="button" class="lang-tab" data-lang="python">Python</button>
+          </div>
+          <button type="button" id="copy-wh-code-btn" class="btn-copy-code">Copy Code</button>
+        </div>
+        <pre id="wh-code-node" class="code-pre">import crypto from "node:crypto";
+
+export function verifyBrytWebhook(
+  rawBody: string,
+  headers: Record&lt;string, string | undefined&gt;,
+  secret: string
+): boolean {
+  const ts = headers["x-bryt-timestamp"];
+  const eventId = headers["x-bryt-event-id"];
+  const sigHeader = headers["x-bryt-signature"];
+  if (!secret || !ts || !eventId || !sigHeader) return false;
+
+  // 1. Reject stale timestamps (&gt; 5 minutes) to prevent replay attacks
+  const tsNum = Number(ts);
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!Number.isInteger(tsNum) || Math.abs(nowSec - tsNum) &gt; 300) return false;
+
+  // 2. Compute expected HMAC-SHA256 over "{timestamp}.{event_id}.{raw_body}"
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(`${ts}.${eventId}.${rawBody}`, "utf8")
+    .digest("hex");
+
+  // 3. Support current (v1=) and 24-hour rotation grace window (v1_prev=)
+  const candidates = sigHeader
+    .split(",")
+    .map((p) =&gt; p.trim())
+    .filter((p) =&gt; p.startsWith("v1=") || p.startsWith("v1_prev="))
+    .map((p) =&gt; p.slice(p.indexOf("=") + 1).trim());
+
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const matched = candidates.some((sig) =&gt; {
+    const sigBuf = Buffer.from(sig, "utf8");
+    return sigBuf.length === expectedBuf.length &amp;&amp; crypto.timingSafeEqual(sigBuf, expectedBuf);
+  });
+  if (!matched) return false;
+
+  // 4. Confirm body event ID matches signed header
+  const parsed = JSON.parse(rawBody);
+  return String(parsed?.id || "") === eventId;
+}</pre>
+        <pre id="wh-code-python" class="code-pre hidden">import hashlib, hmac, json, time
+
+def verify_bryt_webhook(raw_body: str, headers: dict, secret: str) -&gt; bool:
+    ts = headers.get("x-bryt-timestamp")
+    event_id = headers.get("x-bryt-event-id")
+    sig_header = headers.get("x-bryt-signature")
+    if not (secret and ts and event_id and sig_header):
+        return False
+
+    try:
+        if abs(int(time.time()) - int(ts)) &gt; 300:
+            return False
+    except ValueError:
+        return False
+
+    canonical = f"{ts}.{event_id}.{raw_body}".encode("utf-8")
+    expected = hmac.new(secret.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
+
+    candidates = [
+        p.strip().split("=", 1)[1].strip()
+        for p in sig_header.split(",")
+        if p.strip().startswith(("v1=", "v1_prev="))
+    ]
+    if not any(hmac.compare_digest(sig, expected) for sig in candidates):
+        return False
+
+    return str(json.loads(raw_body).get("id", "")) == event_id</pre>
+      </div>
+
+      <h3>Zero-Downtime Secret Rotation</h3>
+      <p style="margin-bottom:0;">Clicking <strong>Rotate Secret</strong> in <strong>Developer Portal &rarr; Webhooks</strong> generates a new <code class="inline">whsec_...</code> secret while keeping your previous secret active for 24 hours. During that grace window, BRYT Pay sends both <code class="inline">v1=&lt;new_sig&gt;</code> and <code class="inline">v1_prev=&lt;old_sig&gt;</code> in <code class="inline">X-BRYT-Signature</code> so you can deploy your updated environment variable without dropping a single event.</p>
+    </section>
+
+    <!-- SECTION 6 & SECTION 7 -->
+    <div class="grid-2" style="margin-bottom:24px;">
+      <section id="exceptions" class="card doc-block" style="margin-bottom:0;">
+        <h2>6. Payment Exceptions &amp; Reconciliation</h2>
+        <p>Bank transfers are customer-initiated, so customers occasionally transfer less or more than <code class="inline">expected_amount</code>. BRYT Pay handles both cases deterministically:</p>
+        <div class="callout callout-warn">
+          <strong>Underpayment (<code class="inline">amount_received &lt; expected_amount</code>):</strong> Status becomes <code class="inline">underpaid</code>, your partner wallet is credited ₦0.00, and BRYT Pay dispatches <code class="inline">payment.failed</code> with <code class="inline">failure_reason: "UNDERPAYMENT"</code>. Keep customer access locked. BRYT Admin reviews the exception and either: (a) <strong>Credits Partial</strong> &mdash; settling the received amount minus fees and firing a fresh signed <code class="inline">payment.successful</code> event with <code class="inline">manually_reconciled: true</code>, or (b) <strong>Marks Refunded</strong> &mdash; closing the payment as failed once refunded to the sender.
+        </div>
+        <div class="callout" style="margin-bottom:0;">
+          <strong>Overpayment (<code class="inline">amount_received &gt; expected_amount</code>):</strong> Payment settles immediately as <code class="inline">paid</code> and fires <code class="inline">payment.successful</code> with <code class="inline">is_overpaid: true</code> and <code class="inline">overpaid_amount</code> set to the excess NGN value. Your order unlocks immediately while BRYT Admin tracks excess reconciliation separately.
+        </div>
+      </section>
+
+      <section id="settlements" class="card doc-block" style="margin-bottom:0;">
+        <h2>7. Settlement Withdrawals &amp; Payout Policy</h2>
+        <p>Partner settlement payouts are requested from <strong>Developer Portal &rarr; Settlements</strong> after selecting a supported Nigerian bank and completing real-time NUBAN account verification under <strong>Settings</strong>.</p>
+        <div class="table-wrap" style="margin-bottom:0;">
+          <table>
+            <thead><tr><th>Policy Rule</th><th>Specification</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Source Balance</strong></td><td>Live Available Balance only (Test balances cannot be withdrawn)</td></tr>
+              <tr><td><strong>Minimum &amp; Fee</strong></td><td>Minimum ₦1,000.00 &bull; Flat ₦50.00 bank transfer fee deducted per payout</td></tr>
+              <tr><td><strong>Operating Window</strong></td><td>Daily 9:00 AM &ndash; 10:00 PM WAT</td></tr>
+              <tr><td><strong>Rate &amp; Queue Guards</strong></td><td>1-hour cooldown between requests &bull; Max 2 active pending/processing withdrawals</td></tr>
+              <tr><td><strong>Processing SLA</strong></td><td>Reviewed and disbursed within 30 minutes &ndash; 3 hours; fires signed <code class="inline">withdrawal.paid</code> webhook and emails a branded BRYT Pay Settlement Receipt</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION 8 -->
+    <section id="errors" class="card doc-block">
+      <h2>8. HTTP Status &amp; Error Code Reference</h2>
+      <p>Every error response returns <code class="inline">{ "success": false, "message": "...", "error": { "code": "..." }, "request_id": "req_..." }</code>. Handle errors programmatically by inspecting <code class="inline">error.code</code> rather than matching human-readable messages.</p>
+      <div class="table-wrap" style="margin-bottom:0;">
+        <table>
+          <thead><tr><th>HTTP</th><th>Error Codes</th><th>Cause &amp; Recommended Partner Action</th></tr></thead>
+          <tbody>
+            <tr><td><strong>400</strong></td><td><code class="inline">INVALID_JSON</code>, <code class="inline">INVALID_AMOUNT</code>, <code class="inline">UNSUPPORTED_CURRENCY</code>, <code class="inline">INVALID_CUSTOMER_EMAIL</code>, <code class="inline">INVALID_CUSTOMER_NAME</code>, <code class="inline">INVALID_METADATA</code>, <code class="inline">METADATA_TOO_LARGE</code>, <code class="inline">INVALID_FEE_BEARER</code>, <code class="inline">INVALID_IDEMPOTENCY_KEY</code>, <code class="inline">INVALID_STATUS_FILTER</code>, <code class="inline">INVALID_PARTNER_REFERENCE</code></td><td>Request validation failed. Inspect <code class="inline">message</code> and fix payload or header constraints before retrying.</td></tr>
+            <tr><td><strong>401</strong></td><td><code class="inline">MISSING_API_KEY</code>, <code class="inline">INVALID_API_KEY</code>, <code class="inline">API_KEY_REVOKED</code>, <code class="inline">API_KEY_EXPIRED</code></td><td>Check Bearer token formatting and verify the key has not been revoked in the Developer Portal.</td></tr>
+            <tr><td><strong>401</strong></td><td><code class="inline">MISSING_SIGNATURE_HEADERS</code>, <code class="inline">EXPIRED_TIMESTAMP</code>, <code class="inline">INVALID_NONCE</code>, <code class="inline">SIGNING_NOT_CONFIGURED</code>, <code class="inline">INVALID_SIGNATURE</code>, <code class="inline">REPLAY_DETECTED</code></td><td>Inbound HMAC signing failed. Sync server clock (NTP), generate a fresh 16&ndash;128 char nonce, and verify canonical string formatting.</td></tr>
+            <tr><td><strong>403</strong></td><td><code class="inline">INSUFFICIENT_SCOPE</code>, <code class="inline">FEE_BEARER_OVERRIDE_NOT_ALLOWED</code>, <code class="inline">SANDBOX_ONLY_ENDPOINT</code>, <code class="inline">PARTNER_SUSPENDED</code>, <code class="inline">PARTNER_NOT_ACTIVE</code></td><td>Permission or environment restriction. Use a key with the required scope, match partner settings, or contact BRYT support if suspended.</td></tr>
+            <tr><td><strong>404</strong></td><td><code class="inline">ENDPOINT_NOT_FOUND</code>, <code class="inline">PAYMENT_NOT_FOUND</code>, <code class="inline">TRANSACTION_NOT_FOUND</code>, <code class="inline">NO_ACTIVE_WEBHOOK_ENDPOINT</code></td><td>Resource does not exist in the active key's workspace or environment (Test vs. Live).</td></tr>
+            <tr><td><strong>405</strong></td><td><code class="inline">METHOD_NOT_ALLOWED</code></td><td>HTTP verb is not supported on this route (only <code class="inline">GET</code> and <code class="inline">POST</code> are accepted).</td></tr>
+            <tr><td><strong>409</strong></td><td><code class="inline">IDEMPOTENCY_CONFLICT</code>, <code class="inline">IDEMPOTENCY_IN_PROGRESS</code>, <code class="inline">DUPLICATE_PARTNER_REFERENCE</code>, <code class="inline">PAYMENT_ALREADY_FINALIZED</code></td><td>Generate a new <code class="inline">Idempotency-Key</code> when changing parameters, or back off briefly if an identical call is still in flight.</td></tr>
+            <tr><td><strong>413 / 415</strong></td><td><code class="inline">PAYLOAD_TOO_LARGE</code>, <code class="inline">UNSUPPORTED_MEDIA_TYPE</code></td><td>Keep JSON bodies under 64 KB and always send <code class="inline">Content-Type: application/json</code>.</td></tr>
+            <tr><td><strong>429</strong></td><td><code class="inline">IP_RATE_LIMIT_EXCEEDED</code>, <code class="inline">AUTH_LOCKED_OUT</code>, <code class="inline">RATE_LIMIT_EXCEEDED</code>, <code class="inline">PAYMENT_INIT_RATE_LIMIT</code>, <code class="inline">WEBHOOK_TEST_RATE_LIMIT</code></td><td>Honor the <code class="inline">Retry-After</code> header and apply exponential backoff before retrying.</td></tr>
+            <tr><td><strong>500&ndash;503</strong></td><td><code class="inline">PAYMENT_PROVIDER_UNAVAILABLE</code>, <code class="inline">SERVICE_UNAVAILABLE</code>, <code class="inline">INTERNAL_SERVER_ERROR</code></td><td>Transient upstream or service error. Retry safely with the same <code class="inline">Idempotency-Key</code> and log <code class="inline">request_id</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 9 -->
+    <section id="checklist" class="card doc-block" style="margin-bottom:0;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h2>9. Production Go-Live Checklist</h2>
+          <p style="margin-bottom:0;">Verify all 8 items before routing live customer bank transfers through BRYT Pay API v1.</p>
+        </div>
+        <a href="/portal" class="btn btn-primary btn-sm">Open Partner Portal &rarr;</a>
+      </div>
+      <ol class="checklist">
+        <li><span class="check-num">1</span><span>Complete Sandbox integration testing for exact payments, underpayments, overpayments, expired accounts, and idempotency retries using <code class="inline">bryt_test_sk_...</code>.</span></li>
+        <li><span class="check-num">2</span><span>Verify and save your 10-digit Nigerian settlement bank account and preferred default fee bearer in <strong>Developer Portal &rarr; Settings</strong>.</span></li>
+        <li><span class="check-num">3</span><span>Toggle the Developer Portal to <strong>Live Mode</strong>, generate a least-privilege <code class="inline">bryt_live_sk_...</code> key, and store it strictly in your server's encrypted secret manager.</span></li>
+        <li><span class="check-num">4</span><span>Register your production HTTPS webhook URL in <strong>Live Mode &rarr; Webhooks</strong> and store the returned Live <code class="inline">whsec_...</code> signing secret on your server.</span></li>
+        <li><span class="check-num">5</span><span>Confirm your webhook handler verifies <code class="inline">"{timestamp}.{event_id}.{raw_body}"</code> using constant-time HMAC-SHA256 comparison, rejects timestamps older than 5 minutes, and supports both <code class="inline">v1=</code> and <code class="inline">v1_prev=</code>.</span></li>
+        <li><span class="check-num">6</span><span>Enforce a <code class="inline">UNIQUE</code> database constraint on processed <code class="inline">event_id</code> values and unlock orders strictly on <code class="inline">payment.successful</code> (never on <code class="inline">payment.failed</code> or <code class="inline">payment.expired</code>).</span></li>
+        <li><span class="check-num">7</span><span>Trigger <code class="inline">POST /api/v1/webhooks/test</code> in Live Mode and verify HTTP 200 delivery in the Developer Portal.</span></li>
+        <li><span class="check-num">8</span><span>Run one small live end-to-end bank transfer (e.g. ₦200.00), confirm automatic webhook settlement and balance credit, and inspect the audit record in <strong>Payments</strong>.</span></li>
+      </ol>
+    </section>
+  </main>
+
+  <!-- ===================== REPLICATED BRYT PAY FOOTER ===================== -->
+  <footer class="bryt-footer" id="contact">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay Logo" class="footer-brand-logo" width="120" height="30" />
+        <p>Server-to-server dynamic bank transfer payment infrastructure engineered by BRYT Technologies for Nigerian apps, schools, marketplaces, and digital platforms.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Developers</h4>
+        <a href="/">Developer Overview</a>
+        <a href="/portal">Partner Portal Sign In</a>
+        <a href="/portal">Request API Access</a>
+        <a href="/#pricing">Pricing &amp; Fee Calculator</a>
+        <a href="#checklist">Go-Live Checklist</a>
+      </div>
+      <div class="footer-col">
+        <h4>Platform &amp; Legal</h4>
+        <a href="https://brytpay.name.ng/" target="_blank" rel="noopener">BRYT Pay Main Platform</a>
+        <a href="https://brytpay.name.ng/auth/signup.html" target="_blank" rel="noopener">Create BRYT Pay Account</a>
+        <a href="https://brytpay.name.ng/doc/terms/" target="_blank" rel="noopener">Terms &amp; Conditions</a>
+        <a href="https://brytpay.name.ng/doc/privacy/" target="_blank" rel="noopener">Privacy Policy</a>
+        <a href="https://brytpay.name.ng/doc/refund/" target="_blank" rel="noopener">Refund Policy</a>
+      </div>
+      <div class="footer-col">
+        <h4>Developer Support</h4>
+        <a href="https://wa.me/2349153375488" target="_blank" rel="noopener">WhatsApp: 0915 337 5488</a>
+        <a href="mailto:bryttechnologies@gmail.com">bryttechnologies@gmail.com</a>
+        <p style="margin-top:4px;">Kaduna, Nigeria</p>
+        <p class="mono" style="font-size:0.74rem;color:#7DD3FC;margin-top:10px;">https://brytpay.name.ng/api/v1</p>
+      </div>
+    </div>
+
+    <div class="footer-legal-wrap">
+      <div class="footer-regulatory-watermark">BRYT</div>
+      <div class="footer-legal-inner">
+        <div class="footer-bottom">
+          <span>&copy; <span id="footer-year">2026</span> BRYT Technologies. All rights reserved.</span>
+          <span>A product of <a href="https://bryttechnologies.name.ng" target="_blank" rel="noopener" style="color:var(--bryt-accent);">BRYT Technologies</a></span>
+        </div>
+        <p class="regulatory-text">
+          BRYT Pay is powered by CBN-licensed Payment Service Providers and NDIC-insured Microfinance Banks. All settlement and wallet funds are securely processed and held by these regulated institutions.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      "use strict";
+
+      document.getElementById("footer-year").textContent = String(new Date().getFullYear());
+
+      const navToggle = document.getElementById("nav-toggle");
+      const mobileDrawer = document.getElementById("mobile-drawer");
+      navToggle.addEventListener("click", () => mobileDrawer.classList.toggle("open"));
+      mobileDrawer.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => mobileDrawer.classList.remove("open"));
+      });
+
+      document.getElementById("btn-print-docs").addEventListener("click", () => window.print());
+
+      let activeLang = "node";
+      const nodePre = document.getElementById("wh-code-node");
+      const pyPre = document.getElementById("wh-code-python");
+
+      document.querySelectorAll(".lang-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          activeLang = tab.dataset.lang;
+          document.querySelectorAll(".lang-tab").forEach((t) => {
+            t.classList.toggle("active", t.dataset.lang === activeLang);
+          });
+          nodePre.classList.toggle("hidden", activeLang !== "node");
+          pyPre.classList.toggle("hidden", activeLang !== "python");
+        });
+      });
+
+      async function copyWithFeedback(text, btn) {
+        const original = btn.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+        } catch {
+          btn.textContent = "Select & Copy";
+        }
+        setTimeout(() => { btn.textContent = original; }, 1600);
+      }
+
+      document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (target) copyWithFeedback(target.textContent, btn);
+        });
+      });
+
+      document.getElementById("copy-wh-code-btn").addEventListener("click", (e) => {
+        copyWithFeedback(activeLang === "python" ? pyPre.textContent : nodePre.textContent, e.currentTarget);
+      });
+    })();
+  </script>
+</body>
+</html>

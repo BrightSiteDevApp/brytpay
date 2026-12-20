@@ -115,7 +115,17 @@
           "value": "developer.brytpay.name.ng"
         }
       ],
-      "destination": "/developers/index.html"
+      "destination": "/developers/docs.html"
+    },
+    {
+      "source": "/docs/",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer.brytpay.name.ng"
+        }
+      ],
+      "destination": "/developers/docs.html"
     },
     {
       "source": "/api/v1/:path*",
