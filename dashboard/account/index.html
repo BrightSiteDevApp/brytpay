@@ -82,10 +82,12 @@
         .menu-sub { font-size: 0.65rem; font-weight: 600; color: #64748b; }
         .chevron { width: 18px; height: 18px; color: #94a3b8; flex-shrink: 0; }
 
-        /* Special Admin styling */
-        #admin-portal-wrap { display: none; }
+        /* Special Admin & Staff styling */
+        #admin-portal-wrap, #staff-portal-wrap { display: none; }
         #admin-portal-wrap .menu-icon { background: rgba(15, 23, 42, 0.1); color: #0f172a; }
         html.dark-theme #admin-portal-wrap .menu-icon { background: rgba(248, 250, 252, 0.1); color: #f8fafc; }
+        #staff-portal-wrap .menu-icon { background: rgba(22, 163, 74, 0.12); color: #16a34a; }
+        html.dark-theme #staff-portal-wrap .menu-icon { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
 
         /* Logout Modal */
         .logout-modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(4px); z-index: 9999; display: none; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; }
@@ -141,7 +143,7 @@
         <!-- Fintech Menu List -->
         <div class="menu-list">
             
-            <!-- Hidden Admin Portal Row -->
+            <!-- Hidden Admin Portal Row (Admins only) -->
             <a href="/admin/index.html" class="menu-item" id="admin-portal-wrap">
                 <div class="menu-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -149,6 +151,18 @@
                 <div class="menu-text">
                     <div class="menu-title">Admin Portal</div>
                     <div class="menu-sub">Manage BRYT Pay system</div>
+                </div>
+                <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </a>
+
+            <!-- Hidden Staff Portal Row (JAMB Staff or Admins only) -->
+            <a href="/staff/jamb/index.html" class="menu-item" id="staff-portal-wrap">
+                <div class="menu-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+                </div>
+                <div class="menu-text">
+                    <div class="menu-title">Staff Desk</div>
+                    <div class="menu-sub">Process JAMB orders & documents</div>
                 </div>
                 <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </a>
@@ -234,17 +248,27 @@
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { session } } = await window.db.auth.getSession();
             if (!session) { window.location.href = '/auth/login.html'; return; }
+            const userEmail = (session.user.email || '').toLowerCase();
             document.getElementById('acc-email').textContent = session.user.email;
             
-            const { data: profile } = await window.db.from('profiles').select('full_name, phone_number, account_id').eq('id', session.user.id).single();
+            const [{ data: profile }, { data: adminRecord }, { data: staffRecord }] = await Promise.all([
+                window.db.from('profiles').select('full_name, phone_number, account_id').eq('id', session.user.id).single(),
+                window.db.from('admins').select('email').ilike('email', userEmail).maybeSingle(),
+                window.db.from('jamb_staff').select('email').ilike('email', userEmail).eq('is_active', true).maybeSingle()
+            ]);
+
             if (profile) {
-                if(profile.full_name) document.getElementById('acc-name').textContent = profile.full_name;
-                if(profile.phone_number) document.getElementById('acc-phone').textContent = profile.phone_number;
-                if(profile.account_id) document.getElementById('acc-id').textContent = profile.account_id;
+                if (profile.full_name) document.getElementById('acc-name').textContent = profile.full_name;
+                if (profile.phone_number) document.getElementById('acc-phone').textContent = profile.phone_number;
+                if (profile.account_id) document.getElementById('acc-id').textContent = profile.account_id;
             }
 
-            const { data: adminRecord } = await window.db.from('admins').select('email').eq('email', session.user.email).maybeSingle();
-            if (adminRecord) document.getElementById('admin-portal-wrap').style.display = 'flex';
+            if (adminRecord) {
+                document.getElementById('admin-portal-wrap').style.display = 'flex';
+            }
+            if (adminRecord || staffRecord) {
+                document.getElementById('staff-portal-wrap').style.display = 'flex';
+            }
 
             const copyBtn = document.getElementById('copy-id-btn');
             copyBtn.addEventListener('click', async () => {

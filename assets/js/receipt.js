@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await window.db.auth.getSession();
-    if (!session) return window.location.href = '/auth/login.html'; 
+    if (!session) return window.location.href = '/auth/login.html';
 
     const user = session.user;
     const urlParams = new URLSearchParams(window.location.search);
@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const receiptDetailsList = document.getElementById('receipt-details-list');
     const recTimestamp = document.getElementById('rec-timestamp');
     const providerLogo = document.getElementById('receipt-provider-logo');
-    
+
     const actionContainer = document.getElementById('smart-action-container');
     const downloadPdfBtn = document.getElementById('download-pdf-btn');
     const downloadImgBtn = document.getElementById('download-img-btn');
@@ -38,12 +38,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const cleanStr = (str) => {
         if (!str) return '';
         return str.replace(/vtpass/gi, '')
-                  .replace(/cheapdatahub/gi, '')
-                  .replace(/external_checkout/gi, '')
-                  .replace(/[:\-_]/g, ' ')
-                  .replace(/\s+/g, ' ')
-                  .trim()
-                  .toUpperCase();
+            .replace(/cheapdatahub/gi, '')
+            .replace(/external_checkout/gi, '')
+            .replace(/[:\-_]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toUpperCase();
     };
 
     const formatRef = (ref) => {
@@ -56,15 +56,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || tx.recipient || '').toLowerCase();
         const t = (tx.type || '').toLowerCase();
-        
+
         const isMetadataCredit = tx.metadata && tx.metadata.transaction_type === 'credit';
-        
+
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('topup');
     };
 
     const getLogoPath = (tx) => {
         const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.reference || ''}`.toLowerCase();
-        
+
         if (raw.includes('cbt')) return 'brytcbtsim-logo.png';
         if (raw.includes('dgm')) return 'brytdgm-logo.png';
         if (isCreditTx(tx)) return 'brytpay-logo.png';
@@ -80,9 +80,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (raw.includes('nabteb')) return 'nabteb-logo.png';
         if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) return 'jamb-logo.png';
         if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) return 'nimc-logo.png';
-        
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return 'brytpay-logo.png';
-        
+
         return 'brytpay-logo.png';
     };
 
@@ -97,23 +96,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (error || !data) return window.location.href = '/dashboard/history/index.html';
 
         const txDate = new Date(data.created_at);
-        recDate.textContent = txDate.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute:'2-digit' });
+        recDate.textContent = txDate.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
         recAmount.textContent = `₦${parseFloat(data.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
         recTimestamp.textContent = `Downloaded: ${new Date().toLocaleString('en-NG')}`;
-        
+
         const st = (data.status || '').toLowerCase();
         if (['successful', 'completed', 'processed', 'refunded'].includes(st)) {
             recStatus.textContent = st === 'refunded' ? 'REFUNDED' : 'SUCCESSFUL';
-            recStatus.style.background = 'rgba(34, 197, 94, 0.1)'; 
-            recStatus.style.color = '#16a34a'; 
+            recStatus.style.background = 'rgba(34, 197, 94, 0.1)';
+            recStatus.style.color = '#16a34a';
         } else if (['pending', 'processing'].includes(st)) {
             recStatus.textContent = 'PROCESSING';
-            recStatus.style.background = 'rgba(234, 179, 8, 0.1)'; 
-            recStatus.style.color = '#ca8a04'; 
+            recStatus.style.background = 'rgba(234, 179, 8, 0.1)';
+            recStatus.style.color = '#ca8a04';
         } else {
             recStatus.textContent = 'FAILED';
-            recStatus.style.background = 'rgba(239, 68, 68, 0.1)'; 
-            recStatus.style.color = '#dc2626'; 
+            recStatus.style.background = 'rgba(239, 68, 68, 0.1)';
+            recStatus.style.color = '#dc2626';
         }
 
         providerLogo.src = `../../assets/img/${getLogoPath(data)}`;
@@ -121,7 +120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         let displayService = '';
         let displayProvider = '';
         let displayRecipient = '';
-        
+
         let trackUrl = null;
         let trackText = '';
 
@@ -160,19 +159,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if (rawService.includes('data')) {
             let net = rawService.replace(/data/gi, '').replace(/-/g, ' ').trim().toUpperCase();
             displayService = net ? `${net} DATA BUNDLE` : 'DATA BUNDLE';
-            displayProvider = net || 'BRYT PAY'; 
+            displayProvider = net || 'BRYT PAY';
             displayRecipient = data.recipient;
         } else if (rawService.includes('airtime')) {
             let net = rawService.replace(/airtime/gi, '').trim().toUpperCase();
             displayService = net ? `${net} AIRTIME TOP-UP` : 'AIRTIME TOP-UP';
-            displayProvider = net || 'BRYT PAY'; 
+            displayProvider = net || 'BRYT PAY';
             displayRecipient = data.recipient;
-        
         } else if (rawService === 'bank_transfer') {
             displayService = 'EXTERNAL BANK TRANSFER';
             displayProvider = data.provider || 'BANK NETWORK';
             displayRecipient = data.recipient;
-        
         } else {
             displayService = cleanStr(data.service_type);
             let prov = cleanStr(data.provider);
@@ -180,13 +177,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             displayRecipient = data.recipient || 'N/A';
         }
 
-        // Base Rows
         let rowsHtml = `<div class="receipt-row"><div class="receipt-key">Service Type</div><div class="receipt-value">${displayService}</div></div>`;
 
-        // BANK TRANSFER FEE BREAKDOWN LOGIC
         if (rawService === 'bank_transfer') {
             const totalAmount = parseFloat(data.amount);
-            // If total is 10049 or below, fee was 50. If 10050 or above, fee was 100.
             const feeAmount = totalAmount < 10050 ? 50 : 100;
             const sentAmount = totalAmount - feeAmount;
 
@@ -196,14 +190,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             `;
         }
 
-        // Continue generating rows
         rowsHtml += `
             <div class="receipt-row"><div class="receipt-key">Provider</div><div class="receipt-value">${displayProvider}</div></div>
             <div class="receipt-row"><div class="receipt-key">Recipient</div><div class="receipt-value">${displayRecipient}</div></div>
         `;
 
         const actualRef = data.reference || data.external_reference || 'N/A';
-        
+
         rowsHtml += `
             <div class="receipt-row" style="align-items: center;">
                 <div class="receipt-key" style="margin-top: 2px;">Ref. Number</div>
@@ -261,111 +254,158 @@ document.addEventListener('DOMContentLoaded', async () => {
     await fetchTransaction();
 
     function prepForRender(element) {
+        element.style.setProperty('--card-bg', '#ffffff');
+        element.style.setProperty('--bg-color', '#f8fafc');
+        element.style.setProperty('--text-main', '#0B1220');
+        element.style.setProperty('--border-light', '#e2e8f0');
         element.style.background = '#ffffff';
-        element.style.color = '#0f172a';
-        const texts = element.querySelectorAll('.receipt-title, .receipt-value, .receipt-amount, .pin-data');
-        texts.forEach(el => el.style.color = '#0B1220');
+        element.style.color = '#0B1220';
+        const texts = element.querySelectorAll('.receipt-title, .receipt-value, .pin-data');
+        texts.forEach(el => { el.style.color = '#0B1220'; });
     }
 
     function restoreFromRender(element) {
+        element.style.removeProperty('--card-bg');
+        element.style.removeProperty('--bg-color');
+        element.style.removeProperty('--text-main');
+        element.style.removeProperty('--border-light');
         element.style.background = '';
         element.style.color = '';
-        const texts = element.querySelectorAll('.receipt-title, .receipt-value, .receipt-amount, .pin-data');
-        texts.forEach(el => el.style.color = '');
+        const texts = element.querySelectorAll('.receipt-title, .receipt-value, .pin-data');
+        texts.forEach(el => { el.style.color = ''; });
     }
 
-    // PDF Download
-    downloadPdfBtn.addEventListener('click', () => {
+    function isNativeCapacitor() {
+        return Boolean(
+            window.Capacitor &&
+            typeof window.Capacitor.isNativePlatform === 'function' &&
+            window.Capacitor.isNativePlatform()
+        );
+    }
+
+    async function saveAndShareNative(fileName, base64Data) {
+        const Filesystem = window.Capacitor?.Plugins?.Filesystem;
+        const Share = window.Capacitor?.Plugins?.Share;
+
+        if (!Filesystem || !Share) {
+            throw new Error('Native file sharing plugins are unavailable.');
+        }
+
+        const cleanBase64 = base64Data.replace(/\s+/g, '');
+        const savedFile = await Filesystem.writeFile({
+            path: fileName,
+            data: cleanBase64,
+            directory: 'CACHE'
+        });
+
+        await Share.share({
+            title: 'BRYT Pay Receipt',
+            files: [savedFile.uri],
+            dialogTitle: 'Save or Share Receipt'
+        });
+    }
+
+    function triggerBlobDownload(blob, fileName) {
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = blobUrl;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    }
+
+    // PDF Download (Web + Capacitor Android)
+    downloadPdfBtn.addEventListener('click', async () => {
+        if (typeof window.html2pdf !== 'function') {
+            alert('PDF library did not finish loading. Please refresh the page and try again.');
+            return;
+        }
+
         downloadPdfBtn.disabled = true;
         const originalText = downloadPdfBtn.innerHTML;
         downloadPdfBtn.textContent = 'Preparing...';
-        
+
         const copyBtn = document.getElementById('copy-ref-btn');
         if (copyBtn) copyBtn.style.display = 'none';
 
         const element = document.getElementById('receipt-content');
+        const fileName = `BRYT_Receipt_${txId.substring(0, 8)}.pdf`;
         prepForRender(element);
 
         const opt = {
-            margin:       0.5,
-            filename:     `BRYT_Receipt_${txId.substring(0,8)}.pdf`,
-            image:        { type: 'jpeg', quality: 1 },
-            html2canvas:  { scale: 2, useCORS: true },
-            jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            margin: 0.4,
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 },
+            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
         };
 
-        // Check if running inside Capacitor natively
-        if (window.Capacitor && window.Capacitor.isNativePlatform()) {
-            html2pdf().set(opt).from(element).toPdf().output('datauristring').then(async (pdfBase64) => {
-                try {
-                    const base64Data = pdfBase64.split(',')[1];
-                    const savedFile = await window.Capacitor.Plugins.Filesystem.writeFile({
-                        path: `BRYT_Receipt_${txId.substring(0,8)}.pdf`,
-                        data: base64Data,
-                        directory: window.Capacitor.Plugins.Filesystem.Directory.Cache || 'CACHE'
-                    });
-                    await window.Capacitor.Plugins.Share.share({
-                        title: 'BRYT Pay Receipt',
-                        url: savedFile.uri
-                    });
-                } catch (err) {
-                    console.error("Native PDF Error:", err);
-                    alert('Failed to save or share PDF natively.');
-                } finally {
-                    restoreFromRender(element);
-                    if (copyBtn) copyBtn.style.display = 'flex';
-                    downloadPdfBtn.disabled = false;
-                    downloadPdfBtn.innerHTML = originalText;
-                }
-            });
-        } else {
-            // Web fallback
-            html2pdf().set(opt).from(element).save().then(() => {
-                restoreFromRender(element);
-                if (copyBtn) copyBtn.style.display = 'flex';
-                downloadPdfBtn.disabled = false;
-                downloadPdfBtn.innerHTML = originalText;
-            });
+        try {
+            if (isNativeCapacitor()) {
+                const pdfDataUri = await window.html2pdf().set(opt).from(element).outputPdf('datauristring');
+                const base64Data = pdfDataUri.split(',')[1];
+                if (!base64Data) throw new Error('Could not encode PDF.');
+                await saveAndShareNative(fileName, base64Data);
+            } else {
+                const pdfBlob = await window.html2pdf().set(opt).from(element).outputPdf('blob');
+                triggerBlobDownload(pdfBlob, fileName);
+            }
+        } catch (err) {
+            console.error('PDF Export Error:', err);
+            alert('Failed to generate PDF receipt. Please try again.');
+        } finally {
+            restoreFromRender(element);
+            if (copyBtn) copyBtn.style.display = 'flex';
+            downloadPdfBtn.disabled = false;
+            downloadPdfBtn.innerHTML = originalText;
         }
     });
 
-    // Image Download
+    // Image Download (Web + Capacitor Android)
     downloadImgBtn.addEventListener('click', async () => {
+        if (typeof window.html2canvas !== 'function') {
+            alert('Image library did not finish loading. Please refresh the page and try again.');
+            return;
+        }
+
         downloadImgBtn.disabled = true;
         const originalText = downloadImgBtn.innerHTML;
         downloadImgBtn.textContent = 'Preparing...';
-        
+
         const copyBtn = document.getElementById('copy-ref-btn');
         if (copyBtn) copyBtn.style.display = 'none';
 
         const element = document.getElementById('receipt-content');
+        const fileName = `BRYT_Receipt_${txId.substring(0, 8)}.png`;
         prepForRender(element);
-        
+
         try {
-            const canvas = await html2canvas(element, { scale: 3, useCORS: true });
-            
-            // Check if running inside Capacitor natively
-            if (window.Capacitor && window.Capacitor.isNativePlatform()) {
+            const canvas = await window.html2canvas(element, {
+                scale: 3,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                scrollX: 0,
+                scrollY: 0
+            });
+
+            if (isNativeCapacitor()) {
                 const base64Data = canvas.toDataURL('image/png').split(',')[1];
-                const savedFile = await window.Capacitor.Plugins.Filesystem.writeFile({
-                    path: `BRYT_Receipt_${txId.substring(0,8)}.png`,
-                    data: base64Data,
-                    directory: window.Capacitor.Plugins.Filesystem.Directory.Cache || 'CACHE'
-                });
-                await window.Capacitor.Plugins.Share.share({
-                    title: 'BRYT Pay Receipt',
-                    url: savedFile.uri
-                });
+                if (!base64Data) throw new Error('Could not encode image.');
+                await saveAndShareNative(fileName, base64Data);
             } else {
-                // Web fallback
-                const link = document.createElement('a');
-                link.download = `BRYT_Receipt_${txId.substring(0,8)}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
+                await new Promise((resolve, reject) => {
+                    canvas.toBlob((blob) => {
+                        if (!blob) return reject(new Error('Could not build image blob.'));
+                        triggerBlobDownload(blob, fileName);
+                        resolve();
+                    }, 'image/png');
+                });
             }
         } catch (err) {
-            console.error("Image Error:", err);
-            alert('Failed to generate image. Please try PDF.');
+            console.error('Image Export Error:', err);
+            alert('Failed to generate receipt image. Please try again.');
         } finally {
             restoreFromRender(element);
             if (copyBtn) copyBtn.style.display = 'flex';
