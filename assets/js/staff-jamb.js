@@ -21,6 +21,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const isMainAdmin = Boolean(adminRecord);
     document.body.style.display = 'block';
 
+    const MAX_RECENT_ORDERS = 50;
+
     const tbody = document.getElementById('staff-orders-body');
     const modal = document.getElementById('staff-modal');
     const statusSelect = document.getElementById('update-status');
@@ -32,17 +34,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     const searchInput = document.getElementById('search-orders');
     const editableControls = document.getElementById('editable-controls');
     const finalizedNote = document.getElementById('finalized-note');
+    const refreshBtn = document.getElementById('btn-refresh');
 
     let allOrders = [];
     let currentOrder = null;
     let activeFilter = 'PENDING';
 
-    document.getElementById('btn-logout').addEventListener('click', async () => {
-        await window.db.auth.signOut();
-        window.location.href = '/auth/login.html';
-    });
-
-    document.getElementById('btn-refresh').addEventListener('click', () => loadOrders());
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', async () => {
+            refreshBtn.classList.add('spinning');
+            refreshBtn.disabled = true;
+            await loadOrders();
+            refreshBtn.classList.remove('spinning');
+            refreshBtn.disabled = false;
+        });
+    }
 
     document.getElementById('modal-cancel').addEventListener('click', () => {
         modal.style.display = 'none';
@@ -223,7 +229,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        allOrders = data || [];
+        allOrders = (data || []).slice(0, MAX_RECENT_ORDERS);
         updateStats();
         applyFiltersAndRender();
     }
