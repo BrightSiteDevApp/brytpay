@@ -384,7 +384,7 @@
     </form>
 
     <div class="flex-between mt-20" style="font-size:0.78rem;">
-      <a href="/" style="color:var(--bryt-primary);font-weight:700;text-decoration:none;">&larr; API Overview &amp; Docs</a>
+      <a href="/docs" style="color:var(--bryt-primary);font-weight:700;text-decoration:none;">&larr; API Overview &amp; Docs</a>
       <span class="text-muted" style="font-size:0.74rem;">30-min idle auto-lock</span>
     </div>
   </div>
@@ -401,7 +401,7 @@
         <span class="dev-pill">API Access</span>
       </div>
       <div class="flex flex-wrap">
-        <a href="/" class="btn btn-outline btn-sm">API Docs</a>
+        <a href="/docs" class="btn btn-outline btn-sm">API Docs</a>
         <a id="empty-admin-link" href="/admin" class="btn btn-navy btn-sm hidden">Admin Console</a>
         <button id="empty-logout-btn" class="btn btn-outline btn-sm" type="button">Sign Out</button>
       </div>
@@ -435,7 +435,7 @@
 
       <div class="flex flex-wrap mt-20">
         <button id="refresh-status-btn" class="btn btn-primary" type="button">Check Approval Status</button>
-        <a href="/" class="btn btn-outline">Read API Documentation</a>
+        <a href="/docs" class="btn btn-outline">Read API Documentation</a>
       </div>
     </div>
 
@@ -588,7 +588,7 @@
     </nav>
 
     <div class="sidebar-footer">
-      <a href="/" class="btn btn-outline btn-sm">API Documentation</a>
+      <a href="/docs" class="btn btn-outline btn-sm">API Documentation</a>
       <a id="admin-console-link" href="/admin" class="btn btn-navy btn-sm hidden">BRYT Admin Console</a>
       <div id="user-email-badge" class="text-muted" style="font-size:0.75rem;word-break:break-all;"></div>
       <button id="logout-btn" class="btn btn-outline btn-sm" type="button">Sign Out</button>
@@ -1047,8 +1047,8 @@ Content-Type: application/json
         <div class="card">
           <div class="flex-between">
             <div>
-              <div class="card-title">Settlement Bank Account (Live PayVessel Verification)</div>
-              <div class="text-muted">Select your bank from PayVessel's live payout list. Your account name is verified automatically before saving.</div>
+              <div class="card-title">Settlement Bank Account (Live Bank Verification)</div>
+              <div class="text-muted">Select your Nigerian bank from the supported payout directory. Your account name is verified automatically before saving.</div>
             </div>
             <button id="reload-banks-btn" class="btn btn-outline btn-sm" type="button">Reload Banks</button>
           </div>
@@ -1061,10 +1061,10 @@ Content-Type: application/json
               <div>
                 <label class="form-label" for="set-bank-search">Search Bank</label>
                 <input id="set-bank-search" class="form-input" type="text" placeholder="Type e.g. Kuda, OPay, GTBank..." autocomplete="off" />
-                <div class="field-hint" id="bank-count-hint">Loading live Nigerian banks...</div>
+                <div class="field-hint" id="bank-count-hint">Loading supported Nigerian banks...</div>
               </div>
               <div>
-                <label class="form-label" for="set-bank-select">Bank Name (PayVessel Live List) *</label>
+                <label class="form-label" for="set-bank-select">Bank Name *</label>
                 <select id="set-bank-select" class="form-select" required>
                   <option value="">Loading banks...</option>
                 </select>
@@ -1148,7 +1148,7 @@ Content-Type: application/json
       hideBalances: false,
       paymentsPage: 1,
       paymentsTotalPages: 1,
-      payvesselBanks: [],
+      supportedBanks: [],
       banksLoaded: false,
       verifiedBank: null,
       verifySeq: 0
@@ -1273,7 +1273,7 @@ Content-Type: application/json
       return data;
     }
 
-    // ===================== LIVE PAYVESSEL BANK DIRECTORY & NUBAN VERIFY =====================
+    // ===================== LIVE BANK DIRECTORY & NUBAN VERIFY =====================
     function setBankStatus(msg, type = "") {
       const el = document.getElementById("bank-verify-status");
       if (!msg) {
@@ -1303,15 +1303,15 @@ Content-Type: application/json
       const q = String(filterText || "").trim().toLowerCase();
 
       const filtered = q
-        ? state.payvesselBanks.filter(b =>
+        ? state.supportedBanks.filter(b =>
             b.bank_name.toLowerCase().includes(q) ||
             (b.bank_short_name || "").toLowerCase().includes(q) ||
             b.bank_code.toLowerCase().includes(q)
           )
-        : state.payvesselBanks;
+        : state.supportedBanks;
 
       if (!state.banksLoaded) {
-        selectEl.innerHTML = `<option value="">Loading live PayVessel banks...</option>`;
+        selectEl.innerHTML = `<option value="">Loading supported Nigerian banks...</option>`;
         return;
       }
 
@@ -1329,8 +1329,8 @@ Content-Type: application/json
 
       const hint = document.getElementById("bank-count-hint");
       hint.textContent = q
-        ? `Showing ${filtered.length} of ${state.payvesselBanks.length} PayVessel banks`
-        : `${state.payvesselBanks.length} live PayVessel banks loaded`;
+        ? `Showing ${filtered.length} of ${state.supportedBanks.length} supported banks`
+        : `${state.supportedBanks.length} Nigerian banks loaded`;
     }
 
     function syncPartnerBankToForm(partner) {
@@ -1348,12 +1348,12 @@ Content-Type: application/json
         return;
       }
 
-      const codeExists = savedCode && state.payvesselBanks.some(b => b.bank_code === savedCode);
+      const codeExists = savedCode && state.supportedBanks.some(b => b.bank_code === savedCode);
       renderBankDropdown(document.getElementById("set-bank-search").value, codeExists ? savedCode : "");
 
       if (savedCode && !codeExists) {
         legacyEl.textContent =
-          `Action needed: Your saved bank (${savedName || savedCode}, code ${savedCode}) is not on PayVessel's live payout list. Search and re-select your bank below, then verify and save.`;
+          `Action needed: Your saved bank (${savedName || savedCode}, code ${savedCode}) is not on our active payout bank list. Search and re-select your bank below, then verify and save.`;
         legacyEl.classList.remove("hidden");
         resetBankVerification(true);
         setBankStatus("", "");
@@ -1375,7 +1375,7 @@ Content-Type: application/json
       }
     }
 
-    async function loadPayvesselBanks(forceReload = false) {
+    async function loadSupportedBanks(forceReload = false) {
       if (!state.partnerId) return;
       if (state.banksLoaded && !forceReload) {
         syncPartnerBankToForm(state.overviewData?.partner);
@@ -1385,20 +1385,20 @@ Content-Type: application/json
       const reloadBtn = document.getElementById("reload-banks-btn");
       reloadBtn.disabled = true;
       reloadBtn.textContent = "Loading...";
-      document.getElementById("bank-count-hint").textContent = "Fetching live banks from PayVessel...";
+      document.getElementById("bank-count-hint").textContent = "Fetching supported Nigerian banks...";
 
       try {
         const res = await apiCall({
           action: "partner_list_banks",
           partner_id: state.partnerId
         });
-        state.payvesselBanks = res.banks || [];
+        state.supportedBanks = res.banks || [];
         state.banksLoaded = true;
         renderBankDropdown(document.getElementById("set-bank-search").value);
         syncPartnerBankToForm(state.overviewData?.partner);
       } catch (err) {
-        document.getElementById("bank-count-hint").textContent = "Failed to load PayVessel banks. Click Reload Banks.";
-        showToast(err.message || "Could not load PayVessel bank list.", "error");
+        document.getElementById("bank-count-hint").textContent = "Failed to load bank list. Click Reload Banks.";
+        showToast(err.message || "Could not load supported bank list.", "error");
       } finally {
         reloadBtn.disabled = false;
         reloadBtn.textContent = "Reload Banks";
@@ -1412,7 +1412,7 @@ Content-Type: application/json
       const accNum = document.getElementById("set-acc-number").value.replace(/\D/g, "");
 
       if (!bankCode) {
-        if (showErrors) showToast("Select a bank from the PayVessel list first.", "error");
+        if (showErrors) showToast("Select a bank from the list first.", "error");
         return;
       }
       if (!/^\d{10}$/.test(accNum)) {
@@ -1425,7 +1425,7 @@ Content-Type: application/json
       verifyBtn.disabled = true;
       verifyBtn.textContent = "Verifying...";
       resetBankVerification(true);
-      setBankStatus("Checking account holder name with PayVessel...", "info");
+      setBankStatus("Verifying account holder name...", "info");
 
       try {
         const res = await apiCall({
@@ -1516,7 +1516,7 @@ Content-Type: application/json
       state.overviewData = null;
       state.accessRequest = null;
       state.banksLoaded = false;
-      state.payvesselBanks = [];
+      state.supportedBanks = [];
       state.verifiedBank = null;
       document.getElementById("auth-view").classList.remove("hidden");
       document.getElementById("portal-view").classList.add("hidden");
@@ -1656,7 +1656,7 @@ Content-Type: application/json
       updateEnvUI();
       try {
         if (["overview", "settlements", "settings"].includes(state.activeTab)) await loadOverview();
-        if (state.activeTab === "settings") await loadPayvesselBanks(false);
+        if (state.activeTab === "settings") await loadSupportedBanks(false);
         if (state.activeTab === "payments") await loadPayments();
         if (state.activeTab === "keys") await loadKeys();
         if (state.activeTab === "webhooks") await loadWebhooks();
@@ -1996,7 +1996,7 @@ Content-Type: application/json
     });
 
     // ===================== BANK SETTINGS LIVE EVENTS =====================
-    document.getElementById("reload-banks-btn").addEventListener("click", () => loadPayvesselBanks(true));
+    document.getElementById("reload-banks-btn").addEventListener("click", () => loadSupportedBanks(true));
 
     document.getElementById("set-bank-search").addEventListener("input", (e) => {
       renderBankDropdown(e.target.value);
