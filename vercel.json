@@ -88,6 +88,16 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "has": [
+        {
+          "type": "host",
+          "value": "developer.brytpay.name.ng"
+        }
+      ],
+      "destination": "/developers/sitemap.xml"
+    },
+    {
       "source": "/portal",
       "has": [
         {
