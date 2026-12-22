@@ -3,14 +3,132 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Primary Search Engine Optimization (SEO) -->
   <title>BRYT Pay API v1 Documentation | Partner Integration Manual</title>
-  <meta name="description" content="Complete technical reference for BRYT Pay API v1: dynamic bank transfer collections, Bearer & HMAC authentication, signed webhooks, settlement payouts, and error codes." />
+  <meta name="title" content="BRYT Pay API v1 Documentation | Partner Integration Manual" />
+  <meta name="description" content="Complete technical reference for BRYT Pay API v1: server-to-server Nigerian bank transfer collections, Bearer &amp; inbound HMAC authentication, signed HMAC-SHA256 webhooks, sandbox testing, settlements, and error codes." />
+  <meta name="keywords" content="BRYT Pay API documentation, BRYT Pay API v1 docs, Nigeria payment API reference, dynamic virtual account REST API, HMAC-SHA256 webhook verification Node.js Python, NGN bank transfer API guide, BRYT Technologies API manual" />
+  <meta name="author" content="BRYT Technologies" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://developer.brytpay.name.ng/docs" />
+
+  <!-- Branding & Mobile Chrome -->
   <meta name="theme-color" content="#071A3A" />
+  <meta name="apple-mobile-web-app-title" content="BRYT Pay API Docs" />
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
   <link rel="apple-touch-icon" href="/assets/img/brytpay-logo1.png" />
+
+  <!-- Open Graph (WhatsApp, Facebook, LinkedIn, Slack) -->
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://developer.brytpay.name.ng/docs" />
+  <meta property="og:title" content="BRYT Pay API v1 Documentation | Partner Integration Manual" />
+  <meta property="og:description" content="REST endpoints, scopes, rate limits, Node.js &amp; Python HMAC-SHA256 webhook verification, settlement payout rules, and HTTP error codes for BRYT Pay API v1." />
+  <meta property="og:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
+  <meta property="og:image:alt" content="BRYT Pay API v1 Documentation" />
+  <meta property="og:site_name" content="BRYT Pay Developers" />
+  <meta property="og:locale" content="en_NG" />
+
+  <!-- Twitter / X Cards -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://developer.brytpay.name.ng/docs" />
+  <meta name="twitter:title" content="BRYT Pay API v1 Documentation | Partner Integration Manual" />
+  <meta name="twitter:description" content="Complete technical reference for integrating BRYT Pay API v1 dynamic bank transfers, signed webhooks, and verified NUBAN settlements." />
+  <meta name="twitter:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
+  <meta name="twitter:image:alt" content="BRYT Pay API v1 Technical Reference" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TechArticle",
+        "@id": "https://developer.brytpay.name.ng/docs#article",
+        "headline": "BRYT Pay API v1 — Partner Integration Manual",
+        "alternativeHeadline": "Server-to-Server Dynamic Bank Transfer Collections, Signed Webhooks & Settlement Architecture",
+        "description": "Complete REST API documentation for BRYT Pay API v1 covering dynamic Nigerian virtual accounts, Bearer and inbound HMAC request signing, outbound HMAC-SHA256 webhook verification, reconciliation, settlement withdrawals, and error codes.",
+        "url": "https://developer.brytpay.name.ng/docs",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://developer.brytpay.name.ng/docs"
+        },
+        "image": "https://brytpay.name.ng/assets/img/brytpay-logo.png",
+        "proficiencyLevel": "Expert",
+        "dependencies": "HTTPS, JSON, REST API, HMAC-SHA256",
+        "inLanguage": "en-NG",
+        "datePublished": "2026-11-30",
+        "dateModified": "2026-12-22",
+        "author": {
+          "@id": "https://brytpay.name.ng/#organization"
+        },
+        "publisher": {
+          "@id": "https://brytpay.name.ng/#organization"
+        },
+        "about": {
+          "@type": "WebAPI",
+          "@id": "https://developer.brytpay.name.ng/#api",
+          "name": "BRYT Pay Payment API v1",
+          "url": "https://developer.brytpay.name.ng/developers/",
+          "documentation": "https://developer.brytpay.name.ng/docs"
+        }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://brytpay.name.ng/#organization",
+        "name": "BRYT Pay",
+        "legalName": "BRYT Technologies",
+        "url": "https://brytpay.name.ng/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://brytpay.name.ng/assets/img/brytpay-logo.png",
+          "caption": "BRYT Pay Official Logo"
+        },
+        "sameAs": [
+          "https://bryttechnologies.name.ng",
+          "https://developer.brytpay.name.ng/developers/"
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+2349153375488",
+          "email": "bryttechnologies@gmail.com",
+          "contactType": "technical support",
+          "areaServed": "NG",
+          "availableLanguage": ["English"]
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "BRYT Pay",
+            "item": "https://brytpay.name.ng/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Developers",
+            "item": "https://developer.brytpay.name.ng/developers/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "API v1 Documentation",
+            "item": "https://developer.brytpay.name.ng/docs"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <style>
     :root {
       --bryt-primary: #1D5ED0;

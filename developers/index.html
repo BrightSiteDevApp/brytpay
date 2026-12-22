@@ -3,14 +3,130 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BRYT Pay Developers | Dynamic Bank Transfer Payment API for Nigeria</title>
-  <meta name="description" content="Accept instant Nigerian bank transfer payments inside your app with dynamic virtual accounts, HMAC-SHA256 webhooks, and transparent pay-as-you-go pricing." />
+
+  <!-- Primary Search Engine Optimization (SEO) -->
+  <title>BRYT Pay Developers | Nigerian Bank Transfer Payment API v1</title>
+  <meta name="title" content="BRYT Pay Developers | Nigerian Bank Transfer Payment API v1" />
+  <meta name="description" content="Accept instant Nigerian bank transfer payments inside your app with BRYT Pay API v1. Dedicated dynamic virtual accounts, HMAC-SHA256 webhooks, 1.5% pay-as-you-go fee, and fast NUBAN settlements." />
+  <meta name="keywords" content="BRYT Pay API, BRYT Pay Developers, Nigeria payment API, Nigerian bank transfer API, dynamic virtual account API Nigeria, NGN payment gateway API, HMAC webhook payment gateway, server to server payment API Nigeria, virtual account checkout Nigeria, BRYT Technologies" />
+  <meta name="author" content="BRYT Technologies" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <link rel="canonical" href="https://developer.brytpay.name.ng/developers/" />
+
+  <!-- Branding & Mobile Chrome -->
   <meta name="theme-color" content="#071A3A" />
+  <meta name="apple-mobile-web-app-title" content="BRYT Pay Developers" />
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
   <link rel="apple-touch-icon" href="/assets/img/brytpay-logo1.png" />
+
+  <!-- Open Graph (WhatsApp, Facebook, LinkedIn, Slack) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://developer.brytpay.name.ng/developers/" />
+  <meta property="og:title" content="BRYT Pay Developers | Nigerian Bank Transfer Payment API v1" />
+  <meta property="og:description" content="Generate single-use Nigerian virtual accounts via REST API, verify settlements with HMAC-SHA256 webhooks, and collect NGN transfers at 1.5% pay-as-you-go with zero setup fees." />
+  <meta property="og:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
+  <meta property="og:image:alt" content="BRYT Pay Developers Official Logo" />
+  <meta property="og:site_name" content="BRYT Pay Developers" />
+  <meta property="og:locale" content="en_NG" />
+
+  <!-- Twitter / X Cards -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://developer.brytpay.name.ng/developers/" />
+  <meta name="twitter:title" content="BRYT Pay Developers | Nigerian Bank Transfer Payment API v1" />
+  <meta name="twitter:description" content="Accept instant Nigerian bank transfers inside your own checkout with dynamic virtual accounts, signed HMAC-SHA256 webhooks, and transparent 1.5% pay-as-you-go pricing." />
+  <meta name="twitter:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
+  <meta name="twitter:image:alt" content="BRYT Pay API v1 Platform" />
+
+  <!-- Structured Data (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://developer.brytpay.name.ng/#website",
+        "url": "https://developer.brytpay.name.ng/developers/",
+        "name": "BRYT Pay Developers",
+        "alternateName": ["BRYT Pay API", "BRYT Pay API v1", "BRYT Pay Payment Gateway"],
+        "description": "Developer platform and REST API documentation for integrating dynamic Nigerian bank transfer collections with BRYT Pay.",
+        "inLanguage": "en-NG",
+        "publisher": {
+          "@id": "https://brytpay.name.ng/#organization"
+        }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://brytpay.name.ng/#organization",
+        "name": "BRYT Pay",
+        "legalName": "BRYT Technologies",
+        "url": "https://brytpay.name.ng/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://brytpay.name.ng/assets/img/brytpay-logo.png",
+          "caption": "BRYT Pay Official Logo"
+        },
+        "sameAs": [
+          "https://bryttechnologies.name.ng",
+          "https://developer.brytpay.name.ng/developers/"
+        ],
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+2349153375488",
+          "email": "bryttechnologies@gmail.com",
+          "contactType": "technical support",
+          "areaServed": "NG",
+          "availableLanguage": ["English"]
+        },
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Kaduna",
+          "addressRegion": "Kaduna State",
+          "addressCountry": "NG"
+        }
+      },
+      {
+        "@type": "WebAPI",
+        "@id": "https://developer.brytpay.name.ng/#api",
+        "name": "BRYT Pay Payment API v1",
+        "description": "Server-to-server Nigerian bank transfer collection API featuring single-use dynamic virtual accounts (NGN 100 to NGN 5,000,000), HMAC-SHA256 signed webhooks with 24-hour key rotation, sandbox simulation, and verified NUBAN settlement payouts.",
+        "url": "https://developer.brytpay.name.ng/developers/",
+        "documentation": "https://developer.brytpay.name.ng/docs",
+        "termsOfService": "https://brytpay.name.ng/doc/terms/",
+        "provider": {
+          "@id": "https://brytpay.name.ng/#organization"
+        },
+        "areaServed": {
+          "@type": "Country",
+          "name": "Nigeria"
+        },
+        "category": "Payment Gateway API"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "BRYT Pay",
+            "item": "https://brytpay.name.ng/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Developers",
+            "item": "https://developer.brytpay.name.ng/developers/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
   <style>
     :root {
       --bryt-primary: #1D5ED0;

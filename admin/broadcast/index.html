@@ -37,20 +37,20 @@
             --input-bg: #0f172a;
         }
 
-        body { 
-            display: none; 
-            background-color: var(--bg-color); 
-            color: var(--text-main); 
-            margin: 0; 
-            font-family: system-ui, -apple-system, sans-serif; 
+        body {
+            display: none;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
             padding-bottom: 80px !important;
             transition: background-color 0.3s, color 0.3s;
         }
-        
-        .app-topbar { 
-            display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; 
-            background: var(--card-bg); position: sticky; top: 0; z-index: 100; 
-            border-bottom: 1px solid var(--border-light); 
+
+        .app-topbar {
+            display: flex; align-items: center; justify-content: space-between; padding: 12px 16px;
+            background: var(--card-bg); position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-light);
         }
         .app-topbar-left { display: flex; align-items: center; gap: 12px; }
         .smart-back { color: var(--text-main); display: flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
@@ -58,7 +58,27 @@
         .integration-badge { background: rgba(22, 163, 74, 0.1); color: #16a34a; font-weight: 800; font-size: 0.6rem; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(22, 163, 74, 0.2); }
 
         .admin-container { max-width: 900px; margin: 0 auto; padding: 16px; }
-        
+
+        /* Daily Auto-Mailer Control Bar */
+        .auto-card {
+            background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px;
+            padding: 14px 16px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+        }
+        .auto-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .auto-title { font-size: 0.85rem; font-weight: 800; color: var(--text-main); margin: 0; }
+        .auto-sub { font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+        .auto-status-pill { font-size: 0.62rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; text-transform: uppercase; }
+        .auto-status-pill.on { background: rgba(22, 163, 74, 0.14); color: #16a34a; }
+        .auto-status-pill.off { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
+        .auto-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; align-items: end; }
+        @media (max-width: 680px) { .auto-grid { grid-template-columns: 1fr 1fr; } }
+        .btn-save-auto {
+            background: var(--bryt-primary); color: #ffffff; width: 100%; padding: 10px 12px;
+            border-radius: 8px; font-weight: 800; font-size: 0.75rem; border: none; cursor: pointer;
+        }
+        .btn-save-auto:hover { background: #174ea6; }
+        .btn-save-auto:disabled { opacity: 0.6; cursor: not-allowed; }
+
         .studio-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 16px; align-items: start; }
         @media (max-width: 860px) { .studio-grid { grid-template-columns: 1fr; } }
 
@@ -67,7 +87,7 @@
         .form-label { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.6rem; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
         .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border-light); border-radius: 8px; font-size: 0.75rem; outline: none; background: var(--input-bg); color: var(--text-main); font-family: inherit; transition: 0.2s; box-sizing: border-box; }
         .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
-        
+
         .mode-tabs { display: flex; background: var(--input-bg); padding: 4px; border-radius: 8px; border: 1px solid var(--border-light); margin-bottom: 20px; gap: 4px; }
         .mode-btn { flex: 1; padding: 8px; border: none; border-radius: 6px; font-weight: 700; font-size: 0.7rem; cursor: pointer; color: var(--text-muted); background: transparent; transition: 0.2s; }
         .mode-btn.active { background: var(--card-bg); color: var(--bryt-primary); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
@@ -82,8 +102,67 @@
 
         .btn-dispatch { background: var(--bryt-primary); color: #ffffff; width: 100%; padding: 12px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
         .btn-dispatch:hover { background: #174ea6; }
+        .btn-dispatch:disabled { opacity: 0.6; cursor: not-allowed; }
         .counter-badge { background: var(--border-light); color: var(--text-main); padding: 2px 6px; border-radius: 8px; font-size: 0.6rem; font-weight: 800; }
         .counter-badge.valid { background: rgba(22, 163, 74, 0.15); color: #16a34a; }
+
+        /* Recent Auto-Mailer Logs Card */
+        .logs-card {
+            background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px;
+            padding: 16px; margin-top: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+        }
+        .logs-stats-row {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px;
+        }
+        @media (max-width: 560px) { .logs-stats-row { grid-template-columns: 1fr; } }
+        .log-stat-box {
+            background: var(--input-bg); border: 1px solid var(--border-light); border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .log-stat-label { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); }
+        .log-stat-val { font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-top: 4px; }
+        .log-stat-val.sent { color: #16a34a; }
+        .log-stat-val.failed { color: #dc2626; }
+
+        .logs-toolbar {
+            display: grid; grid-template-columns: 1fr 140px auto; gap: 8px; margin-bottom: 12px;
+        }
+        @media (max-width: 600px) { .logs-toolbar { grid-template-columns: 1fr 1fr; } }
+        .btn-outline-sm {
+            background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border-light);
+            border-radius: 8px; padding: 8px 12px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-outline-sm:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); }
+        .btn-outline-sm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .logs-table-wrap {
+            overflow-x: auto; max-height: 420px; overflow-y: auto;
+            border: 1px solid var(--border-light); border-radius: 8px;
+        }
+        .logs-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+        .logs-table th {
+            text-align: left; font-size: 0.6rem; font-weight: 800; text-transform: uppercase;
+            color: var(--text-muted); background: var(--input-bg); padding: 9px 10px;
+            border-bottom: 1px solid var(--border-light); position: sticky; top: 0; z-index: 2; white-space: nowrap;
+        }
+        .logs-table td {
+            padding: 9px 10px; border-bottom: 1px solid var(--border-light); vertical-align: top; color: var(--text-main);
+        }
+        .logs-table tr:last-child td { border-bottom: none; }
+        .log-badge {
+            display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.6rem;
+            font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px;
+        }
+        .log-badge.sent { background: rgba(22, 163, 74, 0.14); color: #16a34a; }
+        .log-badge.failed { background: rgba(220, 38, 38, 0.12); color: #dc2626; }
+        .log-seg-pill {
+            display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.6rem; font-weight: 700;
+            background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary);
+        }
+        .log-sub { font-size: 0.65rem; color: var(--text-muted); margin-top: 2px; word-break: break-word; }
+        .log-err { font-size: 0.65rem; color: #dc2626; margin-top: 2px; word-break: break-word; max-width: 220px; }
+        .logs-empty { text-align: center; padding: 26px 12px; color: var(--text-muted); font-size: 0.75rem; }
 
         .mobile-nav { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: var(--card-bg) !important; z-index: 9999 !important; border-top: 1px solid var(--border-light) !important; display: flex !important; justify-content: space-around !important; padding: 10px 0 8px 0 !important; }
         .mobile-nav .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #94a3b8; text-decoration: none; }
@@ -102,10 +181,42 @@
             </a>
             <h1 class="page-title">Broadcast Studio</h1>
         </div>
-        <span class="integration-badge">Brevo + Cloudinary</span>
+        <span class="integration-badge">Brevo + Auto-Mailer</span>
     </header>
 
     <main class="admin-container">
+
+        <!-- DAILY AUTO-MAILER CONTROL PANEL -->
+        <section class="auto-card">
+            <div class="auto-header">
+                <div>
+                    <h2 class="auto-title">Daily Auto-Mailer (9:00 AM WAT)</h2>
+                    <div class="auto-sub">Sender: Joseph at BRYT Pay (joseph@updates.brytpay.name.ng) &bull; Replies: brytpay@gmail.com</div>
+                </div>
+                <span id="auto-status-pill" class="auto-status-pill off">Loading...</span>
+            </div>
+            <div class="auto-grid">
+                <div>
+                    <div class="form-label">Status</div>
+                    <select id="auto-enabled" class="form-input">
+                        <option value="true">Active (ON)</option>
+                        <option value="false">Paused (OFF)</option>
+                    </select>
+                </div>
+                <div>
+                    <div class="form-label">Emails / Day</div>
+                    <input type="number" id="auto-daily-limit" class="form-input" min="1" max="250" value="50">
+                </div>
+                <div>
+                    <div class="form-label">Cooldown (Days)</div>
+                    <input type="number" id="auto-cooldown" class="form-input" min="7" max="90" value="21">
+                </div>
+                <div>
+                    <button type="button" id="btn-save-auto" class="btn-save-auto">Save Settings</button>
+                </div>
+            </div>
+        </section>
+
         <div class="studio-grid">
             <div class="composer-card">
                 <div class="mode-tabs">
@@ -115,7 +226,7 @@
 
                 <div class="form-group">
                     <div class="form-label">
-                        <span>Recipients</span>
+                        <span>Recipients (Unsubscribed users auto-skipped)</span>
                         <span id="email-counter" class="counter-badge">0 / 300</span>
                     </div>
                     <textarea id="recipient-list" class="form-input" style="min-height: 60px;" placeholder="user1@gmail.com, user2@yahoo.com..."></textarea>
@@ -123,7 +234,7 @@
 
                 <div class="form-group">
                     <div class="form-label">Subject Line</div>
-                    <input type="text" id="email-subject" class="form-input" placeholder="e.g. Update from BRYT Pay">
+                    <input type="text" id="email-subject" class="form-input" placeholder="e.g. Quick update from BRYT Pay">
                 </div>
 
                 <div id="newsletter-fields">
@@ -132,7 +243,7 @@
                         <div class="upload-dropzone">
                             <span id="upload-status-logo">Click to upload logo (Defaults to BRYT Pay)</span>
                             <input type="file" id="logo-file-picker" accept="image/*" onchange="handleCloudinaryUpload(event, 'logo')">
-                            <img id="logo-preview-img" class="upload-preview" alt="Logo Preview" style="max-height: 30px;">
+                            <img id="logo-preview-img" class="upload-preview" alt="Logo Preview" style="max-height: 36px;">
                         </div>
                     </div>
 
@@ -158,11 +269,11 @@
                     <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                         <div>
                             <div class="form-label">Button Label</div>
-                            <input type="text" id="cta-label" class="form-input" placeholder="e.g. Claim Discount">
+                            <input type="text" id="cta-label" class="form-input" placeholder="e.g. Open BRYT Pay">
                         </div>
                         <div>
                             <div class="form-label">Button URL</div>
-                            <input type="text" id="cta-url" class="form-input" placeholder="https://...">
+                            <input type="text" id="cta-url" class="form-input" placeholder="https://brytpay.name.ng/dashboard/">
                         </div>
                     </div>
                 </div>
@@ -193,6 +304,62 @@
                 <div class="preview-screen" id="live-preview-box"></div>
             </div>
         </div>
+
+        <!-- RECENT AUTO-MAILER SEND LOGS -->
+        <section class="logs-card">
+            <div class="auto-header">
+                <div>
+                    <h2 class="auto-title">Recent Auto-Mailer Send Logs</h2>
+                    <div class="auto-sub">Live audit trail of automated daily emails (latest 100 entries)</div>
+                </div>
+                <button type="button" id="btn-refresh-logs" class="btn-outline-sm">Refresh Logs</button>
+            </div>
+
+            <div class="logs-stats-row">
+                <div class="log-stat-box">
+                    <div class="log-stat-label">Sent Today (WAT)</div>
+                    <div id="stat-sent-today" class="log-stat-val sent">—</div>
+                </div>
+                <div class="log-stat-box">
+                    <div class="log-stat-label">Failed Today (WAT)</div>
+                    <div id="stat-failed-today" class="log-stat-val failed">—</div>
+                </div>
+                <div class="log-stat-box">
+                    <div class="log-stat-label">Last Delivery</div>
+                    <div id="stat-last-run" class="log-stat-val" style="font-size: 0.85rem;">—</div>
+                </div>
+            </div>
+
+            <div class="logs-toolbar">
+                <input type="text" id="logs-search" class="form-input" placeholder="Filter by email, segment, or template...">
+                <select id="logs-status-filter" class="form-input">
+                    <option value="">All Statuses</option>
+                    <option value="sent">Sent Only</option>
+                    <option value="failed">Failed Only</option>
+                </select>
+                <select id="logs-range-filter" class="form-input">
+                    <option value="today">Today (WAT)</option>
+                    <option value="all" selected>Latest 100</option>
+                </select>
+            </div>
+
+            <div class="logs-table-wrap">
+                <table class="logs-table">
+                    <thead>
+                        <tr>
+                            <th>Recipient</th>
+                            <th>Segment / Template</th>
+                            <th>Status</th>
+                            <th>Subject / Error</th>
+                            <th>Time (WAT)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auto-logs-body">
+                        <tr><td colspan="5" class="logs-empty">Loading logs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     </main>
 
     <nav class="mobile-nav no-print">
@@ -206,14 +373,52 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
     <script>
-        const CLOUDINARY_CLOUD_NAME = "y2tsggmu"; 
-        const CLOUDINARY_UPLOAD_PRESET = "email-img"; 
-        
+        const CLOUDINARY_CLOUD_NAME = "y2tsggmu";
+        const CLOUDINARY_UPLOAD_PRESET = "email-img";
+
         let currentMode = 'newsletter';
         let headerLogoUrl = "https://brytpay.name.ng/assets/img/brytpay-logo.png";
         let middleImageUrl = '';
         let flyerImageUrl = '';
         let validRecipients = [];
+        let cachedAutoLogs = [];
+
+        function esc(val) {
+            return String(val ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getStartOfTodayWatIso() {
+            const now = new Date();
+            const watDate = new Date(now.getTime() + 60 * 60 * 1000);
+            const startWatUtcMs = Date.UTC(
+                watDate.getUTCFullYear(),
+                watDate.getUTCMonth(),
+                watDate.getUTCDate(),
+                0, 0, 0, 0
+            ) - 60 * 60 * 1000;
+            return new Date(startWatUtcMs).toISOString();
+        }
+
+        function fmtWatTime(iso) {
+            if (!iso) return '—';
+            try {
+                return new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Africa/Lagos',
+                    day: '2-digit',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                }).format(new Date(iso));
+            } catch {
+                return '—';
+            }
+        }
 
         document.addEventListener('DOMContentLoaded', async () => {
             try {
@@ -222,8 +427,159 @@
                 const { data: adminRecord } = await window.db.from('admins').select('email').eq('email', session.user.email).maybeSingle();
                 if (!adminRecord) { window.location.href = '/dashboard/'; return; }
                 document.body.style.display = 'block';
+                await Promise.all([loadAutoMailerSettings(), loadAutoMailerLogs()]);
                 updateLivePreview();
             } catch (err) { window.location.href = '/dashboard/'; }
+        });
+
+        async function loadAutoMailerSettings() {
+            const pill = document.getElementById('auto-status-pill');
+            try {
+                const { data, error } = await window.db
+                    .from('email_automation_settings')
+                    .select('enabled, daily_limit, cooldown_days')
+                    .eq('id', 1)
+                    .single();
+                if (error || !data) throw error || new Error("Settings missing");
+
+                document.getElementById('auto-enabled').value = String(Boolean(data.enabled));
+                document.getElementById('auto-daily-limit').value = data.daily_limit;
+                document.getElementById('auto-cooldown').value = data.cooldown_days;
+                pill.textContent = data.enabled ? `Running (${data.daily_limit}/day)` : 'Paused';
+                pill.className = data.enabled ? 'auto-status-pill on' : 'auto-status-pill off';
+            } catch (err) {
+                pill.textContent = 'Unavailable';
+                pill.className = 'auto-status-pill off';
+            }
+        }
+
+        async function loadAutoMailerLogs() {
+            const btn = document.getElementById('btn-refresh-logs');
+            const tbody = document.getElementById('auto-logs-body');
+            btn.disabled = true;
+            btn.textContent = 'Loading...';
+
+            const todayStartIso = getStartOfTodayWatIso();
+
+            try {
+                const [logsRes, sentTodayRes, failedTodayRes] = await Promise.all([
+                    window.db
+                        .from('email_automation_logs')
+                        .select('id, email, segment, template_key, subject, status, error_message, created_at')
+                        .order('created_at', { ascending: false })
+                        .limit(100),
+                    window.db
+                        .from('email_automation_logs')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('status', 'sent')
+                        .gte('created_at', todayStartIso),
+                    window.db
+                        .from('email_automation_logs')
+                        .select('id', { count: 'exact', head: true })
+                        .eq('status', 'failed')
+                        .gte('created_at', todayStartIso)
+                ]);
+
+                if (logsRes.error) throw logsRes.error;
+
+                cachedAutoLogs = logsRes.data || [];
+                document.getElementById('stat-sent-today').textContent = String(sentTodayRes.count ?? 0);
+                document.getElementById('stat-failed-today').textContent = String(failedTodayRes.count ?? 0);
+                document.getElementById('stat-last-run').textContent = cachedAutoLogs.length > 0
+                    ? fmtWatTime(cachedAutoLogs[0].created_at)
+                    : 'No sends yet';
+
+                renderAutoMailerLogs();
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="5" class="logs-empty">Could not load logs: ${esc(err.message)}</td></tr>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Refresh Logs';
+            }
+        }
+
+        function renderAutoMailerLogs() {
+            const tbody = document.getElementById('auto-logs-body');
+            const query = (document.getElementById('logs-search').value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('logs-status-filter').value;
+            const rangeFilter = document.getElementById('logs-range-filter').value;
+            const todayStartMs = new Date(getStartOfTodayWatIso()).getTime();
+
+            const filtered = cachedAutoLogs.filter((row) => {
+                if (statusFilter && row.status !== statusFilter) return false;
+                if (rangeFilter === 'today' && new Date(row.created_at).getTime() < todayStartMs) return false;
+                if (query) {
+                    const haystack = `${row.email || ''} ${row.segment || ''} ${row.template_key || ''} ${row.subject || ''}`.toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="logs-empty">No matching auto-mailer logs found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((row) => {
+                const isSent = row.status === 'sent';
+                const segLabel = String(row.segment || '').replace(/_/g, ' ');
+                return `
+                    <tr>
+                        <td style="font-weight:700;word-break:break-all;">${esc(row.email)}</td>
+                        <td>
+                            <span class="log-seg-pill">${esc(segLabel)}</span>
+                            <div class="log-sub">${esc(row.template_key)}</div>
+                        </td>
+                        <td><span class="log-badge ${isSent ? 'sent' : 'failed'}">${esc(row.status)}</span></td>
+                        <td>
+                            <div>${esc(row.subject)}</div>
+                            ${row.error_message ? `<div class="log-err">${esc(row.error_message)}</div>` : ''}
+                        </td>
+                        <td style="white-space:nowrap;color:var(--text-muted);">${esc(fmtWatTime(row.created_at))}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        document.getElementById('btn-refresh-logs').addEventListener('click', loadAutoMailerLogs);
+        document.getElementById('logs-search').addEventListener('input', renderAutoMailerLogs);
+        document.getElementById('logs-status-filter').addEventListener('change', renderAutoMailerLogs);
+        document.getElementById('logs-range-filter').addEventListener('change', renderAutoMailerLogs);
+
+        document.getElementById('btn-save-auto').addEventListener('click', async () => {
+            const btn = document.getElementById('btn-save-auto');
+            const enabled = document.getElementById('auto-enabled').value === 'true';
+            const dailyLimit = parseInt(document.getElementById('auto-daily-limit').value, 10);
+            const cooldownDays = parseInt(document.getElementById('auto-cooldown').value, 10);
+
+            if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 250) {
+                return alert("Daily limit must be between 1 and 250.");
+            }
+            if (!Number.isInteger(cooldownDays) || cooldownDays < 7 || cooldownDays > 90) {
+                return alert("Cooldown must be between 7 and 90 days.");
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Saving...";
+            try {
+                const { error } = await window.db
+                    .from('email_automation_settings')
+                    .update({
+                        enabled,
+                        daily_limit: dailyLimit,
+                        cooldown_days: cooldownDays,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq('id', 1);
+                if (error) throw error;
+                await loadAutoMailerSettings();
+                alert(`Saved! Daily auto-mailer is now ${enabled ? `ON at ${dailyLimit} emails/day` : 'PAUSED'}.`);
+            } catch (err) {
+                alert(`Failed to save settings: ${err.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "Save Settings";
+            }
         });
 
         const recipientInput = document.getElementById('recipient-list');
@@ -232,7 +588,7 @@
         recipientInput.addEventListener('input', () => {
             const raw = recipientInput.value;
             const matches = raw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g) || [];
-            validRecipients = [...new Set(matches)];
+            validRecipients = [...new Set(matches.map(e => e.toLowerCase()))];
             counterBadge.textContent = `${validRecipients.length} / 300`;
             counterBadge.className = validRecipients.length > 0 && validRecipients.length <= 300 ? 'counter-badge valid' : 'counter-badge';
         });
@@ -277,19 +633,20 @@
             updateLivePreview();
         }
 
-        function generateEmailHtml() {
+        function generateEmailHtml(forPreview = false) {
+            const unsubHref = forPreview ? 'https://brytpay.name.ng/unsubscribe/' : '{{UNSUBSCRIBE_URL}}';
             const emailFooter = `
                 <tr>
                     <td align="center" style="padding-top: 16px; border-top: 1px dashed #e2e8f0; font-family: sans-serif; font-size: 12px;">
                         <a href="https://brytpay.name.ng" style="color: #1D5ED0; text-decoration: none; margin: 0 8px; font-weight: 600;">Website</a> &bull;
-                        <a href="https://www.instagram.com/bryttechnologies" style="color: #1D5ED0; text-decoration: none; margin: 0 8px; font-weight: 600;">Instagram</a> &bull;
+                        <a href="https://play.google.com/store/apps/details?id=com.brytdigitalservices.brytpay" style="color: #1D5ED0; text-decoration: none; margin: 0 8px; font-weight: 600;">Play Store</a> &bull;
                         <a href="https://wa.me/2349153375488" style="color: #1D5ED0; text-decoration: none; margin: 0 8px; font-weight: 600;">WhatsApp</a>
                     </td>
                 </tr>
                 <tr>
-                    <td align="center" style="padding-top: 16px; font-family: sans-serif; font-size: 11px; color: #94a3b8; line-height: 1.4;">
-                        BRYT Technologies | Kaduna, Nigeria<br>
-                        <a href="#" style="color: #94a3b8; text-decoration: underline;">Unsubscribe</a>
+                    <td align="center" style="padding-top: 14px; font-family: sans-serif; font-size: 11px; color: #94a3b8; line-height: 1.5;">
+                        BRYT Pay &bull; BRYT Technologies | Kaduna, Nigeria<br>
+                        <a href="${unsubHref}" style="color: #64748b; text-decoration: underline;">Unsubscribe</a>
                     </td>
                 </tr>
             `;
@@ -301,7 +658,7 @@
                 return `
                 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8fafc; padding: 10px 0;">
                     <tr><td align="center">
-                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;">
+                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; padding-bottom: 16px;">
                             <tr><td align="center" style="padding: 0;">
                                 <a href="${clickUrl}" target="_blank" style="display: block; text-decoration: none;">
                                     <img src="${flyerSrc}" alt="Announcement" style="display: block; width: 100%; max-width: 600px; height: auto; border: none;">
@@ -325,17 +682,17 @@
 
             let ctaBlock = '';
             if (ctaLabel && ctaUrl) {
-                ctaBlock = `<tr><td align="center" style="padding: 8px 0 16px 0;"><a href="${ctaUrl}" target="_blank" style="background: linear-gradient(135deg, #1D5ED0, #159FE3); color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; font-family: sans-serif; font-size: 13px; display: inline-block;">${ctaLabel}</a></td></tr>`;
+                ctaBlock = `<tr><td align="center" style="padding: 8px 0 18px 0;"><a href="${ctaUrl}" target="_blank" style="background-color: #1D5ED0; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-family: sans-serif; font-size: 14px; display: inline-block;">${ctaLabel}</a></td></tr>`;
             }
 
             return `
             <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8fafc; padding: 10px 0;">
                 <tr><td align="center">
-                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; padding: 20px 16px;">
-                        <tr><td align="center" style="padding-bottom: 16px;"><img src="${headerLogoUrl}" style="height: 24px; object-fit: contain;"></td></tr>
-                        <tr><td style="font-family: sans-serif; font-size: 13px; color: #1e293b; line-height: 1.5; padding-bottom: 16px;">${intro}</td></tr>
+                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; padding: 22px 18px;">
+                        <tr><td align="center" style="padding-bottom: 18px;"><img src="${headerLogoUrl}" alt="BRYT Pay" height="36" style="height: 36px; width: auto; object-fit: contain; display: block;"></td></tr>
+                        <tr><td style="font-family: sans-serif; font-size: 14px; color: #1e293b; line-height: 1.6; padding-bottom: 14px;">${intro}</td></tr>
                         ${imageBlock}
-                        <tr><td style="font-family: sans-serif; font-size: 12px; color: #475569; line-height: 1.5; padding-bottom: 16px;">${body}</td></tr>
+                        <tr><td style="font-family: sans-serif; font-size: 13.5px; color: #475569; line-height: 1.6; padding-bottom: 16px;">${body}</td></tr>
                         ${ctaBlock}
                         ${emailFooter}
                     </table>
@@ -343,7 +700,7 @@
             </table>`;
         }
 
-        function updateLivePreview() { document.getElementById('live-preview-box').innerHTML = generateEmailHtml(); }
+        function updateLivePreview() { document.getElementById('live-preview-box').innerHTML = generateEmailHtml(true); }
 
         ['nl-intro', 'nl-body', 'cta-label', 'cta-url', 'flyer-click-url'].forEach(id => {
             const el = document.getElementById(id);
@@ -353,14 +710,14 @@
         document.getElementById('btn-dispatch').addEventListener('click', async () => {
             if (validRecipients.length === 0) return alert("Please enter at least one recipient.");
             if (validRecipients.length > 300) return alert("Limit is 300 recipients.");
-            
-            const subject = document.getElementById('email-subject').value;
+
+            const subject = document.getElementById('email-subject').value.trim();
             if (!subject) return alert("Subject line required.");
 
-            const fullHtml = generateEmailHtml();
+            const fullHtml = generateEmailHtml(false);
             const btn = document.getElementById('btn-dispatch');
             const originalText = btn.innerHTML;
-            
+
             btn.innerHTML = "Sending...";
             btn.disabled = true;
 
