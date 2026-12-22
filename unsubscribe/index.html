@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Unsubscribe | BRYT Pay</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#1D5ED0" />
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background:
+        radial-gradient(circle at 85% 10%, rgba(21, 159, 227, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 15% 90%, rgba(29, 94, 208, 0.09) 0%, transparent 45%),
+        #F5F8FC;
+      color: #0B1220;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      max-width: 460px;
+      width: 100%;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(7, 26, 58, 0.06);
+    }
+    .logo { height: 42px; width: auto; object-fit: contain; margin-bottom: 20px; }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #EBF3FF;
+      color: #1D5ED0;
+      margin-bottom: 14px;
+    }
+    .badge.ok { background: #D1FAE5; color: #047857; }
+    .badge.err { background: #FEE2E2; color: #B91C1C; }
+    h1 { font-size: 1.3rem; font-weight: 800; color: #071A3A; margin-bottom: 10px; }
+    p { font-size: 0.9rem; color: #475569; line-height: 1.6; margin-bottom: 24px; }
+    .btn {
+      display: inline-block;
+      padding: 12px 24px;
+      border-radius: 8px;
+      background: #1D5ED0;
+      color: #FFFFFF;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+    .btn:hover { background: #164BA8; }
+    .foot { margin-top: 22px; font-size: 0.76rem; color: #94A3B8; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay" class="logo" />
+    <div><span id="status-badge" class="badge">Updating Preferences...</span></div>
+    <h1 id="status-title">One moment please</h1>
+    <p id="status-msg">We are updating your email preferences for BRYT Pay.</p>
+    <a href="https://brytpay.name.ng/" class="btn">Back to BRYT Pay</a>
+    <div class="foot">BRYT Technologies &bull; Kaduna, Nigeria</div>
+  </main>
+
+  <script>
+    (async () => {
+      const badge = document.getElementById("status-badge");
+      const title = document.getElementById("status-title");
+      const msg = document.getElementById("status-msg");
+
+      const params = new URLSearchParams(window.location.search);
+      const uid = (params.get("uid") || "").trim();
+      const sig = (params.get("sig") || "").trim();
+
+      function showState(ok, badgeText, titleText, bodyText) {
+        badge.textContent = badgeText;
+        badge.className = "badge " + (ok ? "ok" : "err");
+        title.textContent = titleText;
+        msg.textContent = bodyText;
+      }
+
+      if (!uid || !sig) {
+        showState(
+          false,
+          "Invalid Link",
+          "Invalid Unsubscribe Link",
+          "This unsubscribe link is incomplete. Please reply to the email and we will remove your address right away."
+        );
+        return;
+      }
+
+      try {
+        const res = await fetch(
+          "/api/email-unsubscribe?uid=" + encodeURIComponent(uid) + "&sig=" + encodeURIComponent(sig),
+          { method: "POST" }
+        );
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || !data.success) {
+          showState(
+            false,
+            "Verification Failed",
+            "Could Not Unsubscribe",
+            data.error || "We could not verify this unsubscribe link. Reply to the email and we will remove you manually."
+          );
+          return;
+        }
+
+        showState(
+          true,
+          "Preferences Updated",
+          "You Have Been Unsubscribed",
+          "You will no longer receive check-in or promotional emails from BRYT Pay. Important wallet funding and transaction receipts will still be delivered when you use your account."
+        );
+      } catch {
+        showState(
+          false,
+          "Connection Error",
+          "Something Went Wrong",
+          "Please refresh this page in a moment, or reply to the email and we will remove your address right away."
+        );
+      }
+    })();
+  </script>
+</body>
+</html>
