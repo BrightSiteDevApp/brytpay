@@ -98,6 +98,10 @@
       "destination": "/developers/sitemap.xml"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap-main.xml"
+    },
+    {
       "source": "/portal",
       "has": [
         {
