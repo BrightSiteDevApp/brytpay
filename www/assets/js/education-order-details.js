@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await window.db.auth.getSession();
     if (!session) { window.location.href = '/auth/login.html'; return; }
-    
+
     // 🚀 SMART BACK BUTTON ROUTING
     const backBtn = document.getElementById('smart-back-btn');
     if (backBtn) {
@@ -17,59 +17,90 @@ document.addEventListener('DOMContentLoaded', async () => {
     const orderId = urlParams.get('id');
     if (!orderId) { window.location.href = 'orders.html'; return; }
 
-    const { data: tx, error } = await window.db.from('transactions').select('*').eq('id', orderId).single();
-    if (error || !tx) { 
-        alert('PIN order not found.'); 
-        window.location.href = 'orders.html'; 
-        return; 
+    const { data: tx, error } = await window.db
+        .from('transactions')
+        .select('*')
+        .eq('id', orderId)
+        .eq('user_id', session.user.id)
+        .single();
+
+    if (error || !tx) {
+        alert('PIN order not found.');
+        window.location.href = 'orders.html';
+        return;
     }
 
-    const notes = tx.admin_notes || "";
-    const parts = notes.split('PIN Details:');
-    const pinsText = parts.length > 1 ? parts[1].trim() : "PIN generation pending...";
+    const EXAM_META = {
+        waec: { title: 'WAEC Scratch Card', receiptTitle: 'WAEC RESULT CHECKER' },
+        neco: { title: 'NECO Result Token', receiptTitle: 'NECO RESULT TOKEN' },
+        nabteb: { title: 'NABTEB Scratch Card', receiptTitle: 'NABTEB RESULT CHECKER' },
+        nbais: { title: 'NBAIS Scratch Card', receiptTitle: 'NBAIS RESULT CHECKER' },
+        examinify: { title: 'EXAMINIFY Biometric Token', receiptTitle: 'EXAMINIFY BIOMETRIC TOKEN' }
+    };
 
-    const txStr = JSON.stringify(tx).toLowerCase();
+    const txStr = `${tx.provider || ''} ${tx.service_type || ''} ${tx.admin_notes || ''}`.toLowerCase();
     let examType = 'waec';
-    if (txStr.includes('neco')) examType = 'neco';
-    if (txStr.includes('nabteb')) examType = 'nabteb';
+    if (txStr.includes('examinify')) examType = 'examinify';
+    else if (txStr.includes('nbais')) examType = 'nbais';
+    else if (txStr.includes('nabteb')) examType = 'nabteb';
+    else if (txStr.includes('neco')) examType = 'neco';
+    else if (txStr.includes('waec')) examType = 'waec';
 
-    document.getElementById('sum-title').textContent = `${examType.toUpperCase()} Result Checker`;
+    const meta = EXAM_META[examType];
+    const st = (tx.status || '').toLowerCase();
+    const isFailedOrRefunded = ['failed', 'reversed', 'cancelled', 'refunded'].includes(st);
+
+    const notes = tx.admin_notes || '';
+    const parts = notes.split('PIN Details:');
+    const hasPins = parts.length > 1 && parts[1].trim() !== '';
+    const pinsText = hasPins
+        ? parts[1].trim()
+        : isFailedOrRefunded
+            ? 'This order was not completed. Your wallet has been refunded.'
+            : 'PIN generation pending...';
+
+    document.getElementById('sum-title').textContent = meta.title;
     document.getElementById('sum-price').textContent = `₦${parseFloat(tx.amount).toLocaleString('en-NG')}`;
-    
+
     const dateObj = new Date(tx.created_at);
     document.getElementById('sum-date').textContent = `${dateObj.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' })} - ${dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }).toLowerCase()}`;
-    
-    document.getElementById('sum-ref').textContent = tx.reference || tx.id.slice(0,8).toUpperCase();
+
+    document.getElementById('sum-ref').textContent = tx.reference || tx.id.slice(0, 8).toUpperCase();
     document.getElementById('sum-pins').textContent = pinsText;
     document.getElementById('exam-logo').src = `../../assets/img/${examType}-logo.png`;
 
-    document.getElementById('btn-download-doc').addEventListener('click', () => {
-        downloadReceipt(examType, pinsText);
-    });
+    const downloadBtn = document.getElementById('btn-download-doc');
+    if (!hasPins) {
+        downloadBtn.style.display = 'none';
+    } else {
+        downloadBtn.addEventListener('click', () => {
+            downloadReceipt(examType, meta.receiptTitle, pinsText);
+        });
+    }
 
     // 🚀 ULTRA-HD IMAGE GENERATOR & SMART DOWNLOADER
-    async function downloadReceipt(examType, pinsText) {
+    async function downloadReceipt(examKey, receiptTitle, pinsContent) {
         const btn = document.getElementById('btn-download-doc');
         btn.innerHTML = 'Generating...';
         btn.disabled = true;
 
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        const pinLines = pinsText.split('\n').filter(l => l.trim() !== '');
+        const pinLines = pinsContent.split('\n').filter(l => l.trim() !== '');
 
-        const scale = 3; 
+        const scale = 3;
         const baseWidth = 640;
         const baseHeight = 290 + (pinLines.length * 90);
 
         canvas.width = baseWidth * scale;
         canvas.height = baseHeight * scale;
-        
+
         ctx.scale(scale, scale);
-        ctx.textBaseline = 'middle'; 
+        ctx.textBaseline = 'middle';
 
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(0, 0, baseWidth, baseHeight);
-        
+
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(20, 20, baseWidth - 40, baseHeight - 40);
 
@@ -85,19 +116,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         const brytLogo = await loadImg('../../assets/img/brytpay-logo.png');
-        const examLogo = await loadImg(`../../assets/img/${examType.toLowerCase()}-logo.png`);
+        const examLogo = await loadImg(`../../assets/img/${examKey.toLowerCase()}-logo.png`);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 30px sans-serif';
+        ctx.font = receiptTitle.length > 20 ? 'bold 23px sans-serif' : 'bold 28px sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`${examType.toUpperCase()} RESULT CHECKER`, 45, 70);
+        ctx.fillText(receiptTitle, 45, 70);
 
         if (examLogo) {
             ctx.beginPath();
             ctx.arc(baseWidth - 80, 70, 45, 0, Math.PI * 2);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
-            ctx.drawImage(examLogo, baseWidth - 115, 35, 70, 70); 
+            ctx.drawImage(examLogo, baseWidth - 115, 35, 70, 70);
         }
 
         let y = 180;
@@ -106,7 +137,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ctx.fillRect(45, y - 35, baseWidth - 90, 75);
             ctx.fillStyle = '#f1f5f9';
             ctx.fillRect(45, y - 38, baseWidth - 90, 75);
-            
+
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 18px monospace';
             ctx.textAlign = 'center';
@@ -134,7 +165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // 🚀 SMART CAPACITOR DOWNLOAD
         if (window.Capacitor !== undefined) {
             const base64data = canvas.toDataURL('image/png', 1.0).split(',')[1];
-            const fileName = `BRYT_${examType.toUpperCase()}_PIN.png`;
+            const fileName = `BRYT_${examKey.toUpperCase()}_PIN.png`;
             try {
                 const savedFile = await window.Capacitor.Plugins.Filesystem.writeFile({
                     path: fileName, data: base64data, directory: 'CACHE'
@@ -145,12 +176,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         } else {
             const link = document.createElement('a');
-            link.download = `BRYT_${examType.toUpperCase()}_PIN.png`;
+            link.download = `BRYT_${examKey.toUpperCase()}_PIN.png`;
             link.href = canvas.toDataURL('image/png', 1.0);
             link.click();
         }
 
-        // 🚀 THE FIX: Adding strict width and height to the SVG!
         btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg> Download PIN Card`;
         btn.disabled = false;
     }

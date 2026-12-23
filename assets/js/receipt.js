@@ -63,7 +63,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const getLogoPath = (tx) => {
-        const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.reference || ''}`.toLowerCase();
+        const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.admin_notes || ''} ${tx.reference || ''}`.toLowerCase();
 
         if (raw.includes('cbt')) return 'brytcbtsim-logo.png';
         if (raw.includes('dgm')) return 'brytdgm-logo.png';
@@ -78,6 +78,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (raw.includes('waec')) return 'waec-logo.png';
         if (raw.includes('neco')) return 'neco-logo.png';
         if (raw.includes('nabteb')) return 'nabteb-logo.png';
+        if (raw.includes('nbais')) return 'nbais-logo.png';
+        if (raw.includes('examinify')) return 'examinify-logo.png';
         if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) return 'jamb-logo.png';
         if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) return 'nimc-logo.png';
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return 'brytpay-logo.png';
@@ -101,6 +103,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         recTimestamp.textContent = `Downloaded: ${new Date().toLocaleString('en-NG')}`;
 
         const st = (data.status || '').toLowerCase();
+        const isSuccessful = ['successful', 'completed', 'processed'].includes(st);
+
         if (['successful', 'completed', 'processed', 'refunded'].includes(st)) {
             recStatus.textContent = st === 'refunded' ? 'REFUNDED' : 'SUCCESSFUL';
             recStatus.style.background = 'rgba(34, 197, 94, 0.1)';
@@ -126,6 +130,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const txType = (data.type || '').toLowerCase();
         const rawService = (data.service_type || '').toLowerCase();
+        const rawProvider = (data.provider || '').toLowerCase();
         const ref = (data.reference || data.external_reference || '').toUpperCase();
         const sharedRef = data.reference || data.external_reference || '';
 
@@ -145,16 +150,31 @@ document.addEventListener('DOMContentLoaded', async () => {
             displayRecipient = 'NIN Holder';
             trackUrl = `/dashboard/nin/order-details.html?ref=${sharedRef}`;
             trackText = 'View NIN Details →';
-        } else if (rawService.includes('education') || rawService.includes('waec') || rawService.includes('neco') || rawService.includes('nabteb') || txType.includes('education') || rawService.includes('certificate')) {
-            displayService = cleanStr(data.service_type) || 'EXAM SERVICE';
+        } else if (
+            rawService.includes('education') ||
+            rawService.includes('waec') ||
+            rawService.includes('neco') ||
+            rawService.includes('nabteb') ||
+            rawService.includes('nbais') ||
+            rawService.includes('examinify') ||
+            rawProvider.includes('nbais') ||
+            rawProvider.includes('examinify') ||
+            txType.includes('education') ||
+            rawService.includes('certificate')
+        ) {
+            const cleanProv = cleanStr(data.provider);
+            displayService = rawService.includes('certificate')
+                ? (cleanStr(data.service_type) || 'EXAM CERTIFICATE')
+                : (cleanProv && cleanProv !== 'SELF' ? cleanProv : (cleanStr(data.service_type) || 'EXAM SERVICE'));
             displayProvider = 'BRYT PAY EXAMS';
             displayRecipient = data.recipient || 'N/A';
+
             if (rawService.includes('certificate')) {
                 trackUrl = `/dashboard/exam-certs/order-details.html?ref=${sharedRef}`;
                 trackText = 'View Certificate →';
-            } else {
+            } else if (isSuccessful) {
                 trackUrl = `/dashboard/education/order-details.html?id=${data.id}`;
-                trackText = 'View Full PIN →';
+                trackText = rawProvider.includes('examinify') ? 'View Full Token →' : 'View Full PIN →';
             }
         } else if (rawService.includes('data')) {
             let net = rawService.replace(/data/gi, '').replace(/-/g, ' ').trim().toUpperCase();

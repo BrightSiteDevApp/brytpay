@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    
+
     const supportTrigger = document.getElementById('support-trigger');
     const supportMenu = document.getElementById('support-menu');
     if (supportTrigger && supportMenu) {
@@ -17,12 +17,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const { data: { session }, error: sessionError } = await window.db.auth.getSession();
-    
+
     if (!session) {
-        window.location.href = '/auth/login.html'; 
+        window.location.href = '/auth/login.html';
         return;
     }
-    
+
     const user = session.user;
     let currentBalance = 0;
     let isBalanceHidden = localStorage.getItem('brytpay_balance_hidden') === 'true';
@@ -31,12 +31,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const toast = document.getElementById('bryt-toast');
         const toastText = document.getElementById('toast-text');
         const iconWrap = document.getElementById('toast-icon-wrap');
-        
+
         if (!toast || !toastText || !iconWrap) return;
 
         toast.className = `bryt-toast toast-${type}`;
         iconWrap.textContent = '';
-        
+
         const svgNS = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(svgNS, "svg");
         svg.setAttribute("width", "14"); svg.setAttribute("height", "14");
@@ -52,9 +52,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             svg.appendChild(l1); svg.appendChild(l2);
         }
         iconWrap.appendChild(svg);
-        toastText.textContent = message; 
+        toastText.textContent = message;
         toast.classList.add('show');
-        
+
         setTimeout(() => toast.classList.remove('show'), 4000);
     };
 
@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (navigator.clipboard && window.isSecureContext) {
             navigator.clipboard.writeText(accNo).then(() => { window.showToast(`Copied ${accNo} to clipboard!`, 'success'); });
         } else {
-            const temp = document.createElement('textarea'); temp.value = accNo; document.body.appendChild(temp); 
+            const temp = document.createElement('textarea'); temp.value = accNo; document.body.appendChild(temp);
             temp.select(); document.execCommand('copy'); document.body.removeChild(temp);
             window.showToast(`Copied ${accNo} to clipboard!`, 'success');
         }
@@ -124,12 +124,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (currentPin.length !== 4) return;
             saveBtn.disabled = true;
             saveBtn.innerHTML = 'Saving...';
-            
+
             const { error } = await window.db
                 .from('profiles')
                 .update({ transaction_pin: currentPin })
                 .eq('id', user.id);
-            
+
             if (error) {
                 window.showToast('Connection error. Please try again.', 'error');
                 saveBtn.disabled = false;
@@ -154,7 +154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const localRead = JSON.parse(localStorage.getItem('bryt_read_notifs') || '[]');
             const hasUnread = data.some(notif => {
                 if (notif.user_id === null) return !localRead.includes(notif.id);
-                return true; 
+                return true;
             });
             if (hasUnread) notifDot.classList.add('active');
             else notifDot.classList.remove('active');
@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const greetingEl = document.getElementById('user-greeting');
         const displayIdEl = document.getElementById('display-account-id');
-        
+
         if (data) {
             if (greetingEl) {
                 greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : "User";
@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (vaContainer) {
                 let cardsHtml = '';
                 const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
-                
+
                 const buildCard = (bankName, accNo, displayAccName, feeText) => {
                     return `
                     <div class="va-card">
@@ -219,17 +219,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (data.psb9_account_number) {
                     cardsHtml += buildCard('9Payment Service Bank (9PSB)', data.psb9_account_number, 'PAYVESSEL/BRYT Pay', 'Fixed fee: ₦50');
                 }
-                
+
                 // Legacy Topify PalmPay
                 if (data.palmpay_account_number) {
                     cardsHtml += buildCard('PalmPay', data.palmpay_account_number, legacyTopifyName, 'Fixed fee: 1.5%');
                 }
-                
+
                 // New Payvessel PalmPay
                 if (data.payvessel_palmpay_account_number) {
                     cardsHtml += buildCard('PalmPay', data.payvessel_palmpay_account_number, 'BRYT Pay (Nexpay)', 'Fixed fee: 1.5%');
                 }
-                
+
                 // Legacy Topify Moniepoint
                 if (data.moniepoint_account_number) {
                     cardsHtml += buildCard('Moniepoint', data.moniepoint_account_number, legacyTopifyName, 'Fixed fee: 1.5%');
@@ -312,18 +312,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         const txType = (tx.type || '').toLowerCase();
         const srvType = (tx.service_type || '').toLowerCase();
         const provider = (tx.provider || tx.network_or_operator || '').toUpperCase();
+        const provLower = provider.toLowerCase();
         const notes = (tx.admin_notes || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
 
         if (srvType.includes('certificate')) return srvType.toUpperCase();
-        if (srvType.includes('education') || srvType.includes('waec') || srvType.includes('neco') || srvType.includes('nabteb') || txType.includes('education')) {
+        if (
+            srvType.includes('education') ||
+            srvType.includes('waec') ||
+            srvType.includes('neco') ||
+            srvType.includes('nabteb') ||
+            srvType.includes('nbais') ||
+            srvType.includes('examinify') ||
+            provLower.includes('nbais') ||
+            provLower.includes('examinify') ||
+            txType.includes('education')
+        ) {
             let examName = provider;
             if (!examName || examName === 'SELF' || examName.includes('VTPASS') || examName.includes('CHEAPDATAHUB')) {
-                if (notes.includes('waec')) examName = 'WAEC';
-                else if (notes.includes('neco')) examName = 'NECO';
+                if (notes.includes('examinify')) examName = 'EXAMINIFY TOKEN';
+                else if (notes.includes('nbais')) examName = 'NBAIS';
                 else if (notes.includes('nabteb')) examName = 'NABTEB';
+                else if (notes.includes('neco')) examName = 'NECO';
+                else if (notes.includes('waec')) examName = 'WAEC';
                 else examName = 'EXAM';
             }
+            if (examName.includes('PIN') || examName.includes('TOKEN')) return examName;
             return `${examName} PIN PURCHASE`;
         }
 
@@ -362,13 +376,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (raw.includes('dstv')) logoFile = 'dstv-logo.png';
         else if (raw.includes('gotv')) logoFile = 'gotv-logo.png';
         else if (raw.includes('startimes')) logoFile = 'startimes-logo.png';
-        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
-        else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
         else if (raw.includes('waec')) logoFile = 'waec-logo.png';
         else if (raw.includes('neco')) logoFile = 'neco-logo.png';
         else if (raw.includes('nabteb')) logoFile = 'nabteb-logo.png';
+        else if (raw.includes('nbais')) logoFile = 'nbais-logo.png';
+        else if (raw.includes('examinify')) logoFile = 'examinify-logo.png';
+        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
+        else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
 
-        if (logoFile) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.parentElement.innerHTML='💼'"></div>`;
+        if (logoFile) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='../assets/img/brytpay-logo.png'"></div>`;
         if (isCreditTx(tx)) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>`;
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border: 1px solid rgba(29, 94, 208, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></div>`;
 
@@ -377,19 +393,19 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function loadTransactions() {
         const container = document.getElementById('transactions-container');
-        if (!container) return; 
+        if (!container) return;
 
-        const { data, error } = await window.db.from('transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5); 
+        const { data, error } = await window.db.from('transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5);
 
         if (error || !data || data.length === 0) {
             container.innerHTML = '<div class="empty-state" style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No recent activity found.</div>';
             return;
         }
 
-        container.innerHTML = ''; 
-        
+        container.innerHTML = '';
+
         data.forEach(tx => {
-            const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+            const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const brandLogo = getTransactionIcon(tx);
             const serviceName = getCleanTitle(tx);
             const isCredit = isCreditTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
@@ -405,8 +421,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 displayStatus = 'Failed';
                 statusStyle = 'background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.2);';
             } else if (st === 'refunded') {
-                displayStatus = 'Refunded'; 
-                statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);'; 
+                displayStatus = 'Refunded';
+                statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);';
             }
 
             const sign = isCredit ? '+' : '-';
@@ -435,7 +451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         logoutBtn.addEventListener('click', async () => {
             logoutBtn.textContent = 'Logging out...';
             await window.db.auth.signOut();
-            window.location.href = '/auth/login.html'; 
+            window.location.href = '/auth/login.html';
         });
     }
 

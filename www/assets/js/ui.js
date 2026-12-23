@@ -1,55 +1,5 @@
-// ==========================================
-// 🛑 1. THE INSTANT GUARD (Runs before page loads)
-// ==========================================
-(function globalSecurityGuard() {
-    const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
-    const currentPath = window.location.pathname.toLowerCase();
-    const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
-    
-    // If locked and trying to access any page other than the index, bounce instantly.
-    if (!isUnlocked && !isIndexPage) {
-        window.location.replace('/dashboard/index.html');
-    }
-})();
-
-// ==========================================
-// 🛑 2. THE CACHE & BACKGROUND BUSTERS
-// ==========================================
-// Catches BFCache (Back-Forward Cache) loading
-window.addEventListener('pageshow', (event) => {
-    if (event.persisted) {
-        const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
-        const currentPath = window.location.pathname.toLowerCase();
-        const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
-        
-        if (!isUnlocked && !isIndexPage) {
-            window.location.replace('/dashboard/index.html');
-        }
-    }
-});
-
-// Catches users minimizing the app and opening it again
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-        const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
-        const currentPath = window.location.pathname.toLowerCase();
-        const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
-        
-        if (!isUnlocked && !isIndexPage) {
-            window.location.replace('/dashboard/index.html');
-        }
-    }
-});
-
-// ==========================================
-// MAIN DOM LOGIC
-// ==========================================
 document.addEventListener('DOMContentLoaded', async () => {
-    
-    const unlockScreen = document.getElementById('app-unlock-screen');
-    const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
 
-    // Support Dropdown Logic
     const supportTrigger = document.getElementById('support-trigger');
     const supportMenu = document.getElementById('support-menu');
     if (supportTrigger && supportMenu) {
@@ -58,6 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const isMenuOpen = supportMenu.style.display === 'block';
             supportMenu.style.display = isMenuOpen ? 'none' : 'block';
         });
+
         document.addEventListener('click', (e) => {
             if (!supportTrigger.contains(e.target) && !supportMenu.contains(e.target)) {
                 supportMenu.style.display = 'none';
@@ -66,51 +17,187 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const { data: { session }, error: sessionError } = await window.db.auth.getSession();
-    
+
     if (!session) {
-        window.location.replace('/auth/login.html'); 
+        window.location.href = '/auth/login.html';
         return;
     }
-    
+
     const user = session.user;
     let currentBalance = 0;
-    let userAccountId = '';
     let isBalanceHidden = localStorage.getItem('brytpay_balance_hidden') === 'true';
-    let userPin = null;
+
+    window.showToast = function(message, type = 'success') {
+        const toast = document.getElementById('bryt-toast');
+        const toastText = document.getElementById('toast-text');
+        const iconWrap = document.getElementById('toast-icon-wrap');
+
+        if (!toast || !toastText || !iconWrap) return;
+
+        toast.className = `bryt-toast toast-${type}`;
+        iconWrap.textContent = '';
+
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.setAttribute("width", "14"); svg.setAttribute("height", "14");
+        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "3");
+
+        if (type === 'success') {
+            const poly = document.createElementNS(svgNS, "polyline");
+            poly.setAttribute("points", "20 6 9 17 4 12"); svg.appendChild(poly);
+        } else {
+            const l1 = document.createElementNS(svgNS, "line"); l1.setAttribute("x1", "18"); l1.setAttribute("y1", "6"); l1.setAttribute("x2", "6"); l1.setAttribute("y2", "18");
+            const l2 = document.createElementNS(svgNS, "line"); l2.setAttribute("x1", "6"); l2.setAttribute("y1", "6"); l2.setAttribute("x2", "18"); l2.setAttribute("y2", "18");
+            svg.appendChild(l1); svg.appendChild(l2);
+        }
+        iconWrap.appendChild(svg);
+        toastText.textContent = message;
+        toast.classList.add('show');
+
+        setTimeout(() => toast.classList.remove('show'), 4000);
+    };
+
+    window.copyVirtualAccount = function(accNo) {
+        if (!accNo || accNo === '0000000000') return;
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(accNo).then(() => { window.showToast(`Copied ${accNo} to clipboard!`, 'success'); });
+        } else {
+            const temp = document.createElement('textarea'); temp.value = accNo; document.body.appendChild(temp);
+            temp.select(); document.execCommand('copy'); document.body.removeChild(temp);
+            window.showToast(`Copied ${accNo} to clipboard!`, 'success');
+        }
+    };
 
     // ==========================================
-    // ⏱️ STRICT DASHBOARD UNLOCK ROUTING
+    // ⚙️ FIRST-TIME CREATE PIN SETUP (NEW USERS)
     // ==========================================
-    async function handleAppLaunch() {
-        const { data } = await window.db.from('profiles').select('full_name, account_id, transaction_pin, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name').eq('id', user.id).single();
+    function initPinSetup() {
+        const overlay = document.getElementById('pin-setup-overlay');
+        if (!overlay) return;
+
+        const dots = overlay.querySelectorAll('.pin-dot');
+        const keypadBtns = overlay.querySelectorAll('.keypad-btn');
+        const saveBtn = document.getElementById('btn-save-pin');
+        let currentPin = '';
+
+        overlay.classList.add('active');
+
+        function updateDots() {
+            dots.forEach((dot, idx) => {
+                if (idx < currentPin.length) dot.classList.add('filled');
+                else dot.classList.remove('filled');
+            });
+            saveBtn.disabled = currentPin.length !== 4;
+        }
+
+        function handleInput(val) {
+            if (val === 'back') {
+                currentPin = currentPin.slice(0, -1);
+            } else if (/^\d$/.test(val) && currentPin.length < 4) {
+                currentPin += val;
+            }
+            updateDots();
+        }
+
+        keypadBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                handleInput(btn.getAttribute('data-val'));
+            });
+        });
+
+        // Allow desktop keyboard entry while the Create PIN sheet is open
+        const onKeyDown = (e) => {
+            if (!overlay.classList.contains('active')) return;
+            if (/^\d$/.test(e.key)) {
+                handleInput(e.key);
+            } else if (e.key === 'Backspace') {
+                handleInput('back');
+            } else if (e.key === 'Enter' && currentPin.length === 4 && !saveBtn.disabled) {
+                saveBtn.click();
+            }
+        };
+        document.addEventListener('keydown', onKeyDown);
+
+        saveBtn.addEventListener('click', async () => {
+            if (currentPin.length !== 4) return;
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = 'Saving...';
+
+            const { error } = await window.db
+                .from('profiles')
+                .update({ transaction_pin: currentPin })
+                .eq('id', user.id);
+
+            if (error) {
+                window.showToast('Connection error. Please try again.', 'error');
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = 'Save PIN';
+            } else {
+                saveBtn.style.background = '#10b981';
+                saveBtn.innerHTML = 'PIN Saved! ✓';
+                document.removeEventListener('keydown', onKeyDown);
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                }, 1000);
+            }
+        });
+    }
+
+    async function checkUnreadNotifications() {
+        const notifDot = document.getElementById('notif-dot');
+        if (!notifDot) return;
+        try {
+            const { data, error } = await window.db.from('user_notifications').select('id, user_id').or(`user_id.eq.${user.id},user_id.is.null`).eq('is_read', false);
+            if (error || !data) return;
+            const localRead = JSON.parse(localStorage.getItem('bryt_read_notifs') || '[]');
+            const hasUnread = data.some(notif => {
+                if (notif.user_id === null) return !localRead.includes(notif.id);
+                return true;
+            });
+            if (hasUnread) notifDot.classList.add('active');
+            else notifDot.classList.remove('active');
+        } catch (err) {}
+    }
+
+    const hour = new Date().getHours();
+    const greetingTime = document.getElementById('greeting-time');
+    if (greetingTime) {
+        if (hour < 12) greetingTime.textContent = 'Good morning,';
+        else if (hour < 18) greetingTime.textContent = 'Good afternoon,';
+        else greetingTime.textContent = 'Good evening,';
+    }
+
+    async function loadProfile() {
+        const { data } = await window.db
+            .from('profiles')
+            .select('full_name, account_id, transaction_pin, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
+            .eq('id', user.id)
+            .single();
+
+        const greetingEl = document.getElementById('user-greeting');
+        const displayIdEl = document.getElementById('display-account-id');
+
         if (data) {
-            userPin = data.transaction_pin;
-            const greetingEl = document.getElementById('user-greeting');
-            const displayIdEl = document.getElementById('display-account-id');
-            const unlockAvatar = document.getElementById('unlock-avatar');
-            const unlockNameEl = document.getElementById('unlock-email'); 
-            
             if (greetingEl) {
                 greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : "User";
                 greetingEl.classList.remove('skeleton');
             }
-            if (unlockAvatar) {
-                unlockAvatar.textContent = data.full_name ? data.full_name.charAt(0).toUpperCase() : "U";
-            }
-            if (unlockNameEl) {
-                unlockNameEl.textContent = data.full_name || "User";
-            }
+
             if (displayIdEl && data.account_id) {
-                userAccountId = data.account_id;
-                displayIdEl.textContent = userAccountId;
+                const svg = displayIdEl.querySelector('svg');
+                displayIdEl.textContent = '';
+                if (svg) displayIdEl.appendChild(svg);
+                displayIdEl.appendChild(document.createTextNode(' ' + data.account_id));
             }
 
-            // Virtual Accounts Logic
+            // 🚀 SMART VIRTUAL ACCOUNTS
             const vaContainer = document.getElementById('virtual-accounts-container');
             if (vaContainer) {
                 let cardsHtml = '';
                 const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
-                
+
                 const buildCard = (bankName, accNo, displayAccName, feeText) => {
                     return `
                     <div class="va-card">
@@ -129,10 +216,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div>`;
                 };
 
-                if (data.psb9_account_number) { cardsHtml += buildCard('9Payment Service Bank (9PSB)', data.psb9_account_number, 'PAYVESSEL/BRYT Pay', 'Fixed fee: ₦50'); }
-                if (data.palmpay_account_number) { cardsHtml += buildCard('PalmPay', data.palmpay_account_number, legacyTopifyName, 'Fixed fee: 1.5%'); }
-                if (data.payvessel_palmpay_account_number) { cardsHtml += buildCard('PalmPay', data.payvessel_palmpay_account_number, 'BRYT Pay (Nexpay)', 'Fixed fee: 1.5%'); }
-                if (data.moniepoint_account_number) { cardsHtml += buildCard('Moniepoint', data.moniepoint_account_number, legacyTopifyName, 'Fixed fee: 1.5%'); }
+                if (data.psb9_account_number) {
+                    cardsHtml += buildCard('9Payment Service Bank (9PSB)', data.psb9_account_number, 'PAYVESSEL/BRYT Pay', 'Fixed fee: ₦50');
+                }
+
+                // Legacy Topify PalmPay
+                if (data.palmpay_account_number) {
+                    cardsHtml += buildCard('PalmPay', data.palmpay_account_number, legacyTopifyName, 'Fixed fee: 1.5%');
+                }
+
+                // New Payvessel PalmPay
+                if (data.payvessel_palmpay_account_number) {
+                    cardsHtml += buildCard('PalmPay', data.payvessel_palmpay_account_number, 'BRYT Pay (Nexpay)', 'Fixed fee: 1.5%');
+                }
+
+                // Legacy Topify Moniepoint
+                if (data.moniepoint_account_number) {
+                    cardsHtml += buildCard('Moniepoint', data.moniepoint_account_number, legacyTopifyName, 'Fixed fee: 1.5%');
+                }
 
                 if (cardsHtml) {
                     vaContainer.innerHTML = cardsHtml;
@@ -142,301 +243,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
-            const currentPath = window.location.pathname.toLowerCase();
-            const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
-
-            if (!userPin) {
-                sessionStorage.setItem('bryt_unlocked', 'true');
-                if (!isIndexPage) {
+            // 🚀 FORCE FIRST-TIME PIN CREATION FOR NEW USERS (NO UNLOCK SCREEN)
+            if (!data.transaction_pin) {
+                const pinSetupOverlay = document.getElementById('pin-setup-overlay');
+                if (pinSetupOverlay) {
+                    initPinSetup();
+                } else {
                     window.location.replace('/dashboard/index.html');
                     return;
                 }
-                initPinSetup();
-            } else if (!isUnlocked) {
-                if (!isIndexPage) {
-                    window.location.replace('/dashboard/index.html');
-                    return;
-                } else {
-                    if (unlockScreen) unlockScreen.style.display = 'flex';
-                    initUnlockKeypad();
-
-                    // ==========================================
-                    // 🛑 3. THE DEEP BACK-BUTTON TRAP
-                    // ==========================================
-                    for (let i = 0; i < 10; i++) {
-                        history.pushState(null, '', location.href);
-                    }
-                    
-                    window.onpopstate = function () {
-                        if (sessionStorage.getItem('bryt_unlocked') !== 'true') {
-                            history.pushState(null, '', location.href);
-                        }
-                    };
-                }
             }
         }
-    }
-
-    handleAppLaunch();
-
-    // ==========================================
-    // 🔒 UNLOCK KEYPAD LOGIC
-    // ==========================================
-    function initUnlockKeypad() {
-        const uDots = document.querySelectorAll('.u-dot');
-        const uBtns = document.querySelectorAll('.u-key');
-        const uErr = document.getElementById('unlock-error');
-        let enteredPin = '';
-
-        function updateUDots() {
-            uDots.forEach((dot, idx) => {
-                if (idx < enteredPin.length) dot.classList.add('filled');
-                else dot.classList.remove('filled');
-            });
-            
-            if (enteredPin.length === 4) {
-                verifyUnlock();
-            }
-        }
-
-        function verifyUnlock() {
-            if (enteredPin === userPin) {
-                uErr.textContent = '';
-                sessionStorage.setItem('bryt_unlocked', 'true');
-                unlockScreen.style.opacity = '0';
-                
-                // Release the back-button trap
-                window.onpopstate = null;
-                
-                setTimeout(() => { unlockScreen.remove(); }, 300);
-            } else {
-                uErr.textContent = 'Incorrect PIN';
-                enteredPin = '';
-                const display = document.querySelector('.pin-display');
-                display.style.transform = 'translateX(10px)';
-                setTimeout(() => display.style.transform = 'translateX(-10px)', 50);
-                setTimeout(() => display.style.transform = 'translateX(10px)', 100);
-                setTimeout(() => display.style.transform = 'translateX(0)', 150);
-                updateUDots();
-            }
-        }
-
-        uBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                uErr.textContent = ''; 
-                const val = btn.getAttribute('data-val');
-                if (val === 'back') {
-                    enteredPin = enteredPin.slice(0, -1);
-                } else {
-                    if (enteredPin.length < 4) enteredPin += val;
-                }
-                updateUDots();
-            });
-        });
-
-        const unlockLogoutBtn = document.getElementById('btn-unlock-logout');
-        if (unlockLogoutBtn) {
-            unlockLogoutBtn.addEventListener('click', async () => {
-                unlockLogoutBtn.textContent = 'Signing out...';
-                sessionStorage.clear();
-                await window.db.auth.signOut();
-                window.location.replace('/auth/login.html');
-            });
-        }
-    }
-
-    // ==========================================
-    // 🔑 INLINE UNLOCK RECOVERY (FORGOT PIN)
-    // ==========================================
-    const btnTriggerForgot = document.getElementById('btn-trigger-forgot-pin');
-    const mainView = document.getElementById('unlock-main-view');
-    const recView = document.getElementById('unlock-recovery-view');
-    
-    if (btnTriggerForgot && mainView && recView) {
-        btnTriggerForgot.addEventListener('click', () => {
-            mainView.style.display = 'none';
-            recView.style.display = 'block';
-        });
-
-        document.getElementById('btn-cancel-recovery').addEventListener('click', () => {
-            recView.style.display = 'none';
-            mainView.style.display = 'block';
-            document.getElementById('unlock-recovery-step1').style.display = 'block';
-            document.getElementById('unlock-recovery-step2').style.display = 'none';
-            document.getElementById('unlock-recovery-desc').textContent = 'Click below to send a secure 6-digit recovery code to your registered email.';
-        });
-
-        const btnUnlockSend = document.getElementById('btn-unlock-send-otp');
-        btnUnlockSend.addEventListener('click', async () => {
-            btnUnlockSend.disabled = true; btnUnlockSend.textContent = 'Sending...';
-            try {
-                const { data, error } = await window.db.functions.invoke('reset-pin', { body: { action: 'send' } });
-                if (error) throw error;
-                if (data && data.error) throw new Error(data.error);
-                
-                document.getElementById('unlock-recovery-step1').style.display = 'none';
-                document.getElementById('unlock-recovery-step2').style.display = 'block';
-                document.getElementById('unlock-recovery-desc').innerHTML = '<span style="color: #10b981; font-weight: bold;">Code sent!</span> Enter the 6-digit code and your new PIN.';
-            } catch (err) {
-                alert(err.message || 'Error sending code.');
-            }
-            btnUnlockSend.disabled = false; btnUnlockSend.textContent = 'Send Recovery Code';
-        });
-
-        const btnUnlockVerify = document.getElementById('btn-unlock-verify-otp');
-        btnUnlockVerify.addEventListener('click', async () => {
-            const otp = document.getElementById('unlock-recovery-otp').value;
-            const newPin = document.getElementById('unlock-recovery-newpin').value;
-            
-            if (otp.length !== 6) return alert("Please enter the 6-digit code from your email.");
-            if (newPin.length !== 4) return alert("Your new PIN must be exactly 4 digits.");
-            
-            btnUnlockVerify.disabled = true; btnUnlockVerify.textContent = 'Verifying...';
-            
-            try {
-                const { data, error } = await window.db.functions.invoke('reset-pin', { body: { action: 'verify', otp, newPin } });
-                if (error) throw error;
-                if (data && data.error) throw new Error(data.error);
-                
-                userPin = newPin; 
-                sessionStorage.setItem('bryt_unlocked', 'true'); 
-                unlockScreen.style.opacity = '0';
-                window.onpopstate = null; // Release trap
-                setTimeout(() => { unlockScreen.remove(); }, 300);
-            } catch (err) {
-                alert(err.message || 'Error verifying code.');
-                btnUnlockVerify.disabled = false; btnUnlockVerify.textContent = 'Verify & Reset PIN';
-            }
-        });
-    }
-
-    // ==========================================
-    // ⚙️ INITIALIZE PIN SETUP (FIRST TIME)
-    // ==========================================
-    function initPinSetup() {
-        const overlay = document.getElementById('pin-setup-overlay');
-        const dots = document.querySelectorAll('.pin-dot:not(.u-dot)');
-        const keypadBtns = document.querySelectorAll('.keypad-btn:not(.u-key)');
-        const saveBtn = document.getElementById('btn-save-pin');
-        let currentPin = '';
-
-        if (!overlay) return;
-        overlay.classList.add('active');
-
-        function updateDots() {
-            dots.forEach((dot, idx) => {
-                if (idx < currentPin.length) dot.classList.add('filled');
-                else dot.classList.remove('filled');
-            });
-            saveBtn.disabled = currentPin.length !== 4;
-        }
-
-        keypadBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const val = btn.getAttribute('data-val');
-                if (val === 'back') {
-                    currentPin = currentPin.slice(0, -1);
-                } else {
-                    if (currentPin.length < 4) currentPin += val;
-                }
-                updateDots();
-            });
-        });
-
-        saveBtn.addEventListener('click', async () => {
-            if (currentPin.length !== 4) return;
-            saveBtn.disabled = true;
-            saveBtn.innerHTML = 'Saving...';
-            
-            const { error } = await window.db.from('profiles').update({ transaction_pin: currentPin }).eq('id', user.id);
-            
-            if (error) {
-                alert('Connection error. Please try again.');
-                saveBtn.disabled = false;
-                saveBtn.innerHTML = 'Save PIN';
-            } else {
-                saveBtn.style.background = '#10b981';
-                saveBtn.innerHTML = 'PIN Saved! ✓';
-                userPin = currentPin; 
-                setTimeout(() => { overlay.classList.remove('active'); }, 1000);
-            }
-        });
-    }
-
-    window.showToast = function(message, type = 'success') {
-        const toast = document.getElementById('bryt-toast');
-        const toastText = document.getElementById('toast-text');
-        const iconWrap = document.getElementById('toast-icon-wrap');
-        
-        if (!toast || !toastText || !iconWrap) return;
-
-        toast.className = `bryt-toast toast-${type}`;
-        iconWrap.textContent = '';
-        
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("width", "14"); svg.setAttribute("height", "14");
-        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "3");
-
-        if (type === 'success') {
-            const poly = document.createElementNS(svgNS, "polyline");
-            poly.setAttribute("points", "20 6 9 17 4 12"); svg.appendChild(poly);
-        } else {
-            const l1 = document.createElementNS(svgNS, "line"); l1.setAttribute("x1", "18"); l1.setAttribute("y1", "6"); l1.setAttribute("x2", "6"); l1.setAttribute("y2", "18");
-            const l2 = document.createElementNS(svgNS, "line"); l2.setAttribute("x1", "6"); l2.setAttribute("y1", "6"); l2.setAttribute("x2", "18"); l2.setAttribute("y2", "18");
-            svg.appendChild(l1); svg.appendChild(l2);
-        }
-        iconWrap.appendChild(svg);
-        toastText.textContent = message; 
-        toast.classList.add('show');
-        
-        setTimeout(() => toast.classList.remove('show'), 4000);
-    };
-
-    window.copyVirtualAccount = function(accNo) {
-        if (!accNo || accNo === '0000000000') return;
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(accNo).then(() => { window.showToast(`Copied ${accNo} to clipboard!`, 'success'); });
-        } else {
-            const temp = document.createElement('textarea'); temp.value = accNo; document.body.appendChild(temp); 
-            temp.select(); document.execCommand('copy'); document.body.removeChild(temp);
-            window.showToast(`Copied ${accNo} to clipboard!`, 'success');
-        }
-    };
-
-    async function checkUnreadNotifications() {
-        const notifDot = document.getElementById('notif-dot');
-        if (!notifDot) return;
-        try {
-            const { data, error } = await window.db.from('user_notifications').select('id, user_id').or(`user_id.eq.${user.id},user_id.is.null`).eq('is_read', false);
-            if (error || !data) return;
-            const localRead = JSON.parse(localStorage.getItem('bryt_read_notifs') || '[]');
-            const hasUnread = data.some(notif => {
-                if (notif.user_id === null) return !localRead.includes(notif.id);
-                return true; 
-            });
-            if (hasUnread) notifDot.classList.add('active');
-            else notifDot.classList.remove('active');
-        } catch (err) {}
-    }
-
-    const hour = new Date().getHours();
-    const greetingTime = document.getElementById('greeting-time');
-    if (greetingTime) {
-        if (hour < 12) greetingTime.textContent = 'Good morning,';
-        else if (hour < 18) greetingTime.textContent = 'Good afternoon,';
-        else greetingTime.textContent = 'Good evening,';
     }
 
     async function loadWallet() {
-        try {
-            const { data } = await window.db.from('wallets').select('balance').eq('user_id', user.id).single();
-            if (data) {
-                currentBalance = parseFloat(data.balance);
-            }
-        } catch(e) {} finally {
+        const { data } = await window.db.from('wallets').select('balance').eq('user_id', user.id).single();
+        if (data) {
+            currentBalance = parseFloat(data.balance);
             updateBalanceUI(isBalanceHidden);
             const balanceAmount = document.getElementById('balance-amount');
             if (balanceAmount) balanceAmount.classList.remove('skeleton');
@@ -489,18 +312,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         const txType = (tx.type || '').toLowerCase();
         const srvType = (tx.service_type || '').toLowerCase();
         const provider = (tx.provider || tx.network_or_operator || '').toUpperCase();
+        const provLower = provider.toLowerCase();
         const notes = (tx.admin_notes || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
 
         if (srvType.includes('certificate')) return srvType.toUpperCase();
-        if (srvType.includes('education') || srvType.includes('waec') || srvType.includes('neco') || srvType.includes('nabteb') || txType.includes('education')) {
+        if (
+            srvType.includes('education') ||
+            srvType.includes('waec') ||
+            srvType.includes('neco') ||
+            srvType.includes('nabteb') ||
+            srvType.includes('nbais') ||
+            srvType.includes('examinify') ||
+            provLower.includes('nbais') ||
+            provLower.includes('examinify') ||
+            txType.includes('education')
+        ) {
             let examName = provider;
             if (!examName || examName === 'SELF' || examName.includes('VTPASS') || examName.includes('CHEAPDATAHUB')) {
-                if (notes.includes('waec')) examName = 'WAEC';
-                else if (notes.includes('neco')) examName = 'NECO';
+                if (notes.includes('examinify')) examName = 'EXAMINIFY TOKEN';
+                else if (notes.includes('nbais')) examName = 'NBAIS';
                 else if (notes.includes('nabteb')) examName = 'NABTEB';
+                else if (notes.includes('neco')) examName = 'NECO';
+                else if (notes.includes('waec')) examName = 'WAEC';
                 else examName = 'EXAM';
             }
+            if (examName.includes('PIN') || examName.includes('TOKEN')) return examName;
             return `${examName} PIN PURCHASE`;
         }
 
@@ -539,13 +376,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (raw.includes('dstv')) logoFile = 'dstv-logo.png';
         else if (raw.includes('gotv')) logoFile = 'gotv-logo.png';
         else if (raw.includes('startimes')) logoFile = 'startimes-logo.png';
-        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
-        else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
         else if (raw.includes('waec')) logoFile = 'waec-logo.png';
         else if (raw.includes('neco')) logoFile = 'neco-logo.png';
         else if (raw.includes('nabteb')) logoFile = 'nabteb-logo.png';
+        else if (raw.includes('nbais')) logoFile = 'nbais-logo.png';
+        else if (raw.includes('examinify')) logoFile = 'examinify-logo.png';
+        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
+        else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
 
-        if (logoFile) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.parentElement.innerHTML='💼'"></div>`;
+        if (logoFile) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='../assets/img/brytpay-logo.png'"></div>`;
         if (isCreditTx(tx)) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>`;
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border: 1px solid rgba(29, 94, 208, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></div>`;
 
@@ -554,109 +393,70 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function loadTransactions() {
         const container = document.getElementById('transactions-container');
-        if (!container) return; 
+        if (!container) return;
 
-        try {
-            const { data, error } = await window.db.from('transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5); 
+        const { data, error } = await window.db.from('transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5);
 
-            if (error || !data || data.length === 0) {
-                container.innerHTML = '<div class="empty-state" style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No recent activity found.</div>';
-                return;
+        if (error || !data || data.length === 0) {
+            container.innerHTML = '<div class="empty-state" style="padding: 2rem; text-align: center; color: #94a3b8; font-size: 0.85rem;">No recent activity found.</div>';
+            return;
+        }
+
+        container.innerHTML = '';
+
+        data.forEach(tx => {
+            const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            const brandLogo = getTransactionIcon(tx);
+            const serviceName = getCleanTitle(tx);
+            const isCredit = isCreditTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
+
+            const st = (tx.status || '').toLowerCase();
+            let displayStatus = 'Successful';
+            let statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);';
+
+            if (st === 'pending' || st === 'processing') {
+                displayStatus = 'Pending';
+                statusStyle = 'background: rgba(234, 179, 8, 0.1); color: #ca8a04; border: 1px solid rgba(234, 179, 8, 0.2);';
+            } else if (st === 'failed' || st === 'reversed' || st === 'cancelled') {
+                displayStatus = 'Failed';
+                statusStyle = 'background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.2);';
+            } else if (st === 'refunded') {
+                displayStatus = 'Refunded';
+                statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);';
             }
 
-            container.innerHTML = ''; 
-            
-            data.forEach(tx => {
-                const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
-                const brandLogo = getTransactionIcon(tx);
-                const serviceName = getCleanTitle(tx);
-                const isCredit = isCreditTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
+            const sign = isCredit ? '+' : '-';
+            const amountColor = isCredit ? '#10b981' : 'var(--text-main)';
 
-                const st = (tx.status || '').toLowerCase();
-                let displayStatus = 'Successful';
-                let statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);';
-
-                if (st === 'pending' || st === 'processing') {
-                    displayStatus = 'Pending';
-                    statusStyle = 'background: rgba(234, 179, 8, 0.1); color: #ca8a04; border: 1px solid rgba(234, 179, 8, 0.2);';
-                } else if (st === 'failed' || st === 'reversed' || st === 'cancelled') {
-                    displayStatus = 'Failed';
-                    statusStyle = 'background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.2);';
-                } else if (st === 'refunded') {
-                    displayStatus = 'Refunded'; 
-                    statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);'; 
-                }
-
-                const sign = isCredit ? '+' : '-';
-                const amountColor = isCredit ? '#10b981' : 'var(--text-main)';
-
-                container.innerHTML += `
-                    <div class="tx-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-light); gap: 10px; cursor: pointer;" onclick="window.location.href='/dashboard/receipt/index.html?id=${tx.id}'">
-                        <div class="tx-left" style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
-                            ${brandLogo}
-                            <div style="min-width: 0; flex: 1;">
-                                <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${serviceName}</div>
-                                <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px;">${date} · Ref: ${formatRef(tx.reference || tx.external_reference)}</div>
-                            </div>
-                        </div>
-                        <div class="tx-right" style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
-                            <div style="font-weight: 800; font-size: 0.88rem; color: ${amountColor}; letter-spacing: -0.3px; white-space: nowrap;">${sign}₦${formatCurrency(parseFloat(tx.amount))}</div>
-                            <span style="display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 3px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.4px; ${statusStyle}">${displayStatus}</span>
+            container.innerHTML += `
+                <div class="tx-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-light); gap: 10px; cursor: pointer;" onclick="window.location.href='/dashboard/receipt/index.html?id=${tx.id}'">
+                    <div class="tx-left" style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+                        ${brandLogo}
+                        <div style="min-width: 0; flex: 1;">
+                            <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${serviceName}</div>
+                            <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px;">${date} · Ref: ${formatRef(tx.reference || tx.external_reference)}</div>
                         </div>
                     </div>
-                `;
-            });
-        } catch (e) {} finally {
-            container.classList.remove('skeleton');
-        }
+                    <div class="tx-right" style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+                        <div style="font-weight: 800; font-size: 0.88rem; color: ${amountColor}; letter-spacing: -0.3px; white-space: nowrap;">${sign}₦${formatCurrency(parseFloat(tx.amount))}</div>
+                        <span style="display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 3px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.4px; ${statusStyle}">${displayStatus}</span>
+                    </div>
+                </div>
+            `;
+        });
     }
 
-    async function managePushConsent() {
-        const consentUI = document.getElementById('push-consent-ui');
-        const btnAllow = document.getElementById('btn-allow-push');
-        const btnDeny = document.getElementById('btn-deny-push');
-        if (!consentUI) return;
-        if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-        
-        const dismissedUntil = localStorage.getItem('bryt_push_dismissed_until');
-        if (dismissedUntil && Date.now() < parseInt(dismissedUntil)) return;
-        
-        if (Notification.permission === 'granted' || Notification.permission === 'denied') return;
-        
-        setTimeout(() => { consentUI.classList.add('active'); }, 1500);
-        
-        btnDeny.addEventListener('click', () => {
-            consentUI.classList.remove('active');
-            localStorage.setItem('bryt_push_dismissed_until', (Date.now() + 172800000).toString()); 
-        });
-        
-        btnAllow.addEventListener('click', async () => {
-            btnAllow.textContent = "Connecting...";
-            btnAllow.disabled = true;
-            try {
-                const permission = await Notification.requestPermission();
-                if (permission !== 'granted') { consentUI.classList.remove('active'); return; }
-                const registration = await navigator.serviceWorker.ready;
-                const VAPID_PUBLIC_KEY = "BLfbGDEa2tl28dIanGQ5KffDXg9rEuSdyI49VurFSGZyef8h1Gg3B-uf6-B6BuBZfYz1bCt0VPiybjqodHC5gKk";
-                const urlBase64ToUint8Array = (base64String) => {
-                    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-                    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
-                    const rawData = window.atob(base64);
-                    const outputArray = new Uint8Array(rawData.length);
-                    for (let i = 0; i < rawData.length; ++i) { outputArray[i] = rawData.charCodeAt(i); }
-                    return outputArray;
-                };
-                const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
-                await window.db.from('push_subscriptions').insert({ user_id: user.id, subscription: subscription });
-                btnAllow.textContent = "Connected! ✓";
-                btnAllow.style.background = "#10b981";
-                setTimeout(() => { consentUI.classList.remove('active'); }, 1000);
-            } catch (err) {}
+    const logoutBtn = document.getElementById('logout-btn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            logoutBtn.textContent = 'Logging out...';
+            await window.db.auth.signOut();
+            window.location.href = '/auth/login.html';
         });
     }
 
     checkUnreadNotifications();
+    loadProfile();
     loadWallet();
     loadTransactions();
-    managePushConsent();
 });

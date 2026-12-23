@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Education PINs — BRYT Pay</title>
-    
+
     <!-- Anti-Flash Dark Mode Script -->
     <script>
         if (localStorage.getItem('bryt_theme') === 'dark') {
@@ -59,14 +59,15 @@
         .tab-btn { flex: 1; padding: 12px; border: none; background: transparent; font-weight: 800; color: #64748b; cursor: pointer; border-radius: 8px; transition: 0.3s; font-size: 0.8rem; }
         .tab-btn.active { background: var(--card-bg); color: var(--bryt-primary); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
 
-        /* Network Grid */
+        /* Provider Grid */
         .provider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
         .provider-btn { background: var(--bg-color); border: 1.5px solid var(--border-light); border-radius: 12px; padding: 12px 6px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
         .provider-btn.active { border-color: var(--bryt-primary); background: rgba(29, 94, 208, 0.05); }
         .provider-btn.active::after { content: '✓'; position: absolute; top: -6px; right: -6px; background: var(--bryt-primary); color: #ffffff; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid var(--card-bg); }
         .provider-logo-wrap { width: 44px; height: 44px; background: #ffffff; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; margin-bottom: 6px; border: 1px solid #e2e8f0; }
         .provider-logo { width: 100%; height: 100%; object-fit: contain; }
-        .provider-btn-label { font-size: 0.75rem; font-weight: 800; color: var(--text-main); }
+        .provider-btn-label { font-size: 0.72rem; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+        .provider-btn-sub { font-size: 0.6rem; font-weight: 600; color: #64748b; margin-top: 2px; }
 
         /* Custom Select */
         .form-group label { font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; display: block; }
@@ -77,7 +78,7 @@
         .custom-select-wrapper.open .custom-select-trigger svg { transform: rotate(180deg); color: var(--bryt-primary); }
         .custom-options { position: absolute; display: none; top: calc(100% + 4px); left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px; z-index: 20; max-height: 200px; overflow-y: auto; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); padding: 6px; }
         .custom-select-wrapper.open .custom-options { display: block; }
-        .custom-option { padding: 12px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; color: var(--text-main); font-weight: 600; transition: background 0.15s; display: flex; justify-content: space-between; align-items: center;}
+        .custom-option { padding: 12px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; color: var(--text-main); font-weight: 600; transition: background 0.15s; display: flex; justify-content: space-between; align-items: center; }
         .custom-option:hover { background: rgba(29, 94, 208, 0.05); color: var(--bryt-primary); }
         .custom-option strong { font-size: 0.95rem; color: #10b981; font-weight: 800; }
 
@@ -107,7 +108,7 @@
         .success-circle svg { width: 40px; height: 40px; }
         .success-title { font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 8px; animation: slideUp 0.5s ease 0.1s both; }
         .success-desc { font-size: 0.85rem; color: #64748b; font-weight: 600; margin-bottom: 24px; text-align: center; animation: slideUp 0.5s ease 0.2s both; }
-        
+
         .pin-reveal-box { background: var(--bg-color); border: 1px solid var(--border-light); border-radius: 16px; width: 100%; max-width: 400px; padding: 20px; text-align: left; font-family: monospace; font-size: 0.95rem; color: var(--text-main); white-space: pre-wrap; word-break: break-all; margin-bottom: 24px; animation: slideUp 0.5s ease 0.3s both; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
 
         @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -118,14 +119,14 @@
         .pin-modal-overlay.active { display: flex; opacity: 1; }
         .pin-bottom-sheet { background: var(--card-bg); width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 16px 20px 20px; text-align: center; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15); box-sizing: border-box; }
         .pin-modal-overlay.active .pin-bottom-sheet { transform: translateY(0); }
-        
+
         .sheet-handle { width: 36px; height: 4px; background: #e2e8f0; border-radius: 10px; margin: 0 auto 12px; }
         html.dark-theme .sheet-handle { background: #334155; }
-        
+
         .modal-breakdown { background: var(--bg-color); border-radius: 12px; padding: 10px 12px; text-align: left; margin: 8px 0 12px; border: 1px solid var(--border-light); }
         .modal-row { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 6px; font-weight: 600; align-items: center; }
         .modal-row:last-child { margin-bottom: 0; }
-        
+
         .pin-display { display: flex; justify-content: center; gap: 12px; margin: 10px 0 16px; }
         .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1; transition: 0.2s; }
         .pin-dot.filled { background: var(--bryt-primary); border-color: var(--bryt-primary); transform: scale(1.15); }
@@ -133,14 +134,14 @@
         .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; max-width: 260px; margin: 0 auto 12px; }
         .keypad-btn { background: transparent; border: none; font-size: 1.35rem; font-weight: 800; color: var(--text-main); height: 48px; width: 48px; margin: 0 auto; cursor: pointer; border-radius: 50%; transition: background 0.15s; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: manipulation; }
         .keypad-btn:active { background: rgba(29, 94, 208, 0.12); }
-        
+
         .forgot-pin-wrap { margin: 4px 0 12px; text-align: center; }
         .forgot-pin-link { font-size: 0.75rem; font-weight: 700; color: var(--bryt-primary); text-decoration: none; }
         .forgot-pin-link:active { opacity: 0.7; }
 
         .pin-actions { display: flex; gap: 10px; }
 
-        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 9999; transition: transform 0.4s;  }
+        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 9999; transition: transform 0.4s; }
         .bryt-toast.show { transform: translateY(0); }
         .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
         .toast-success .toast-icon { background: #16a34a; }
@@ -161,10 +162,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </div>
         <div class="success-title">PIN Generated!</div>
-        <div class="success-desc">Your PIN details are ready for use.</div>
-        
+        <div class="success-desc">Your PIN / Token details are ready for use.</div>
+
         <div class="pin-reveal-box" id="pin-reveal-content">Loading...</div>
-        
+
         <div style="width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 12px; animation: slideUp 0.5s ease 0.4s both;">
             <button id="btn-download-receipt-live" class="btn-primary" style="padding: 16px; border-radius: 12px; font-weight: 800; font-size: 0.95rem; border: none; background: var(--bryt-primary); color: #fff; cursor: pointer; display: flex; justify-content: center; gap: 8px;">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -213,25 +214,38 @@
                 <div class="info-notice-box">
                     <svg class="info-notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                     <p class="info-notice-text">
-                        Get your PIN and Serial Number instantly on your screen!
+                        Get your PIN, Token, and Serial Number instantly on your screen!
                     </p>
                 </div>
 
                 <form id="auto-exam-form">
                     <div class="form-group" style="margin-bottom: 20px;">
-                        <label>Select Exam</label>
+                        <label>Select Exam / Token</label>
                         <div class="provider-grid">
                             <div class="provider-btn auto-exam-btn active" data-exam="waec" data-logo="waec-logo.png">
                                 <div class="provider-logo-wrap"><img src="../../assets/img/waec-logo.png" class="provider-logo" alt="WAEC" onerror="this.style.display='none'"></div>
                                 <span class="provider-btn-label">WAEC</span>
+                                <span class="provider-btn-sub">Scratch Card</span>
                             </div>
                             <div class="provider-btn auto-exam-btn" data-exam="neco" data-logo="neco-logo.png">
                                 <div class="provider-logo-wrap"><img src="../../assets/img/neco-logo.png" class="provider-logo" alt="NECO" onerror="this.style.display='none'"></div>
                                 <span class="provider-btn-label">NECO</span>
+                                <span class="provider-btn-sub">Result Token</span>
                             </div>
                             <div class="provider-btn auto-exam-btn" data-exam="nabteb" data-logo="nabteb-logo.png">
                                 <div class="provider-logo-wrap"><img src="../../assets/img/nabteb-logo.png" class="provider-logo" alt="NABTEB" onerror="this.style.display='none'"></div>
                                 <span class="provider-btn-label">NABTEB</span>
+                                <span class="provider-btn-sub">Scratch Card</span>
+                            </div>
+                            <div class="provider-btn auto-exam-btn" data-exam="nbais" data-logo="nbais-logo.png">
+                                <div class="provider-logo-wrap"><img src="../../assets/img/nbais-logo.png" class="provider-logo" alt="NBAIS" onerror="this.style.display='none'"></div>
+                                <span class="provider-btn-label">NBAIS</span>
+                                <span class="provider-btn-sub">Scratch Card</span>
+                            </div>
+                            <div class="provider-btn auto-exam-btn" data-exam="examinify" data-logo="examinify-logo.png">
+                                <div class="provider-logo-wrap"><img src="../../assets/img/examinify-logo.png" class="provider-logo" alt="EXAMINIFY" onerror="this.style.display='none'"></div>
+                                <span class="provider-btn-label">EXAMINIFY</span>
+                                <span class="provider-btn-sub">Biometric Token</span>
                             </div>
                         </div>
                     </div>
@@ -258,19 +272,32 @@
             <!-- MANUAL SECTION -->
             <div id="manual-section" style="display: none;">
                 <div class="form-group" style="margin-bottom: 20px;">
-                    <label>Select Exam</label>
+                    <label>Select Exam / Token</label>
                     <div class="provider-grid">
-                        <div class="provider-btn manual-exam-btn active" data-exam="WAEC" data-price="5500">
+                        <div class="provider-btn manual-exam-btn active" data-exam="WAEC PIN" data-price="5500">
                             <div class="provider-logo-wrap"><img src="../../assets/img/waec-logo.png" class="provider-logo" alt="WAEC" onerror="this.style.display='none'"></div>
                             <span class="provider-btn-label">WAEC</span>
+                            <span class="provider-btn-sub">Scratch Card</span>
                         </div>
-                        <div class="provider-btn manual-exam-btn" data-exam="NECO" data-price="2500">
+                        <div class="provider-btn manual-exam-btn" data-exam="NECO Token" data-price="2500">
                             <div class="provider-logo-wrap"><img src="../../assets/img/neco-logo.png" class="provider-logo" alt="NECO" onerror="this.style.display='none'"></div>
                             <span class="provider-btn-label">NECO</span>
+                            <span class="provider-btn-sub">Result Token</span>
                         </div>
-                        <div class="provider-btn manual-exam-btn" data-exam="NABTEB" data-price="1200">
+                        <div class="provider-btn manual-exam-btn" data-exam="NABTEB PIN" data-price="1200">
                             <div class="provider-logo-wrap"><img src="../../assets/img/nabteb-logo.png" class="provider-logo" alt="NABTEB" onerror="this.style.display='none'"></div>
                             <span class="provider-btn-label">NABTEB</span>
+                            <span class="provider-btn-sub">Scratch Card</span>
+                        </div>
+                        <div class="provider-btn manual-exam-btn" data-exam="NBAIS Scratch Card" data-price="1900">
+                            <div class="provider-logo-wrap"><img src="../../assets/img/nbais-logo.png" class="provider-logo" alt="NBAIS" onerror="this.style.display='none'"></div>
+                            <span class="provider-btn-label">NBAIS</span>
+                            <span class="provider-btn-sub">Scratch Card</span>
+                        </div>
+                        <div class="provider-btn manual-exam-btn" data-exam="Examinify Biometric Token" data-price="800">
+                            <div class="provider-logo-wrap"><img src="../../assets/img/examinify-logo.png" class="provider-logo" alt="EXAMINIFY" onerror="this.style.display='none'"></div>
+                            <span class="provider-btn-label">EXAMINIFY</span>
+                            <span class="provider-btn-sub">Biometric Token</span>
                         </div>
                     </div>
                 </div>
@@ -320,8 +347,8 @@
 
             <div class="modal-breakdown">
                 <div class="modal-row">
-                    <span style="color: #64748b;">Exam Type</span>
-                    <strong id="modal-plan" style="color: var(--text-main); text-transform: uppercase;">---</strong>
+                    <span style="color: #64748b;">Product</span>
+                    <strong id="modal-plan" style="color: var(--text-main);">---</strong>
                 </div>
                 <div class="modal-row">
                     <span style="color: #64748b;">Quantity</span>
@@ -367,7 +394,7 @@
             </div>
         </div>
     </div>
-      
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>

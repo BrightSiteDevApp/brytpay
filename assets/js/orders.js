@@ -10,21 +10,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     const headerList = document.getElementById('header-list');
     const categoriesView = document.getElementById('categories-view');
     const listView = document.getElementById('orders-list-view');
-    
+
     const btnBack = document.getElementById('btn-back-categories');
     const listTitle = document.getElementById('dynamic-list-title');
     const listContainer = document.getElementById('dynamic-tx-container');
 
     const formatCurrency = (amount) => parseFloat(amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    
+
     const isCreditTx = (tx) => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || tx.recipient || '').toLowerCase();
         const t = (tx.type || '').toLowerCase();
-        
+
         // Check metadata for P2P transfers
         const isMetadataCredit = tx.metadata && tx.metadata.transaction_type === 'credit';
-        
+
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || p.includes('paystack') || p.includes('flutterwave');
     };
 
@@ -44,14 +44,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (srvType.includes('certificate')) return srvType.toUpperCase();
 
-        if (srvType.includes('education') || srvType.includes('waec') || srvType.includes('neco') || srvType.includes('nabteb') || txType.includes('education')) {
+        if (
+            srvType.includes('education') ||
+            srvType.includes('waec') ||
+            srvType.includes('neco') ||
+            srvType.includes('nabteb') ||
+            srvType.includes('nbais') ||
+            srvType.includes('examinify') ||
+            txType.includes('education')
+        ) {
             let examName = provider;
             if (!examName || examName === 'SELF' || examName.includes('VTPASS') || examName.includes('CHEAPDATAHUB')) {
-                if (notes.includes('waec')) examName = 'WAEC';
-                else if (notes.includes('neco')) examName = 'NECO';
+                if (notes.includes('examinify')) examName = 'EXAMINIFY TOKEN';
+                else if (notes.includes('nbais')) examName = 'NBAIS';
                 else if (notes.includes('nabteb')) examName = 'NABTEB';
+                else if (notes.includes('neco')) examName = 'NECO';
+                else if (notes.includes('waec')) examName = 'WAEC';
                 else examName = 'EXAM';
             }
+            if (examName.includes('PIN') || examName.includes('TOKEN')) return examName;
             return `${examName} PIN PURCHASE`;
         }
 
@@ -93,21 +104,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (raw.includes('9mobile') || raw.includes('etisalat')) logoFile = '9mob-logo.png';
         else if (raw.includes('dstv')) logoFile = 'dstv-logo.png';
         else if (raw.includes('gotv')) logoFile = 'gotv-logo.png';
-        else if (raw.includes('startimes')) logoFile = 'startimes-logo.png'; 
-        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
-        else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
+        else if (raw.includes('startimes')) logoFile = 'startimes-logo.png';
         else if (raw.includes('waec')) logoFile = 'waec-logo.png';
         else if (raw.includes('neco')) logoFile = 'neco-logo.png';
         else if (raw.includes('nabteb')) logoFile = 'nabteb-logo.png';
+        else if (raw.includes('nbais')) logoFile = 'nbais-logo.png';
+        else if (raw.includes('examinify')) logoFile = 'examinify-logo.png';
+        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
+        else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
 
         if (logoFile) {
-            return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;"></div>`;
+            return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>`;
         }
 
         if (isCreditTx(tx)) {
             return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>`;
         }
-        
+
         // 🚀 BANK TRANSFER FIX: Paper Jet (Send) Icon instead of generic gray box
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border: 1px solid rgba(29, 94, 208, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></div>`;
 
@@ -122,13 +135,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (t === 'credit' || s.includes('fund') || s.includes('deposit') || p.includes('paystack') || p.includes('flutterwave')) return 'funding';
         if (s.includes('certificate')) return 'certificates';
-        if (s.includes('education') || s.includes('waec') || s.includes('neco') || s.includes('nabteb') || t.includes('education')) return 'education';
+        if (
+            s.includes('education') ||
+            s.includes('waec') ||
+            s.includes('neco') ||
+            s.includes('nabteb') ||
+            s.includes('nbais') ||
+            s.includes('examinify') ||
+            p.includes('nbais') ||
+            p.includes('examinify') ||
+            t.includes('education')
+        ) return 'education';
         if (ref.startsWith('JMB_') || t === 'jamb_order' || s.includes('jamb') || s.includes('admission')) return 'jamb';
         if (ref.startsWith('NIN_') || t === 'nin_order' || s.includes('nin') || s.includes('slip')) return 'nin';
         if (s.includes('airtime') || t.includes('airtime')) return 'airtime';
         if (s.includes('data') || t.includes('data')) return 'data';
         if (s.includes('tv') || p.includes('dstv') || p.includes('gotv') || p.includes('startimes')) return 'tv';
-        
+
         // 🚀 ROUTE OUTBOUND TRANSFERS TO THE NEW CATEGORY
         if (s.includes('bank_transfer') || s.includes('transfer')) return 'transfers';
 
@@ -145,7 +168,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (progress < 1) {
                 window.requestAnimationFrame(step);
             } else {
-                element.innerHTML = end; 
+                element.innerHTML = end;
             }
         };
         window.requestAnimationFrame(step);
@@ -162,7 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         allTransactions = data;
 
         const counts = { education: 0, certificates: 0, jamb: 0, airtime: 0, data: 0, nin: 0, tv: 0, funding: 0, transfers: 0 };
-        
+
         allTransactions.forEach(tx => {
             const cat = determineCategory(tx);
             if (counts[cat] !== undefined) counts[cat]++;
@@ -192,15 +215,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         filtered.forEach(tx => {
-            const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+            const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const brandLogo = getTransactionIcon(tx);
             const serviceName = getCleanTitle(tx);
-            
-            const isCredit = categoryCode === 'funding' || (tx.status || '').toLowerCase() === 'refunded';
+
+            const st = (tx.status || '').toLowerCase();
+            const isCredit = categoryCode === 'funding' || st === 'refunded';
             const sign = isCredit ? '+' : '-';
             const amountColor = isCredit ? '#10b981' : 'var(--text-main)';
-            
-            const st = (tx.status || '').toLowerCase();
+
             let displayStatus = 'Successful';
             let statusStyle = 'background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0;';
 
@@ -210,9 +233,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else if (st === 'failed' || st === 'reversed' || st === 'cancelled') {
                 displayStatus = 'Failed';
                 statusStyle = 'background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;';
+            } else if (st === 'refunded') {
+                displayStatus = 'Refunded';
             }
 
-            let targetUrl = `/dashboard/receipt/index.html?id=${tx.id}`; 
+            let targetUrl = `/dashboard/receipt/index.html?id=${tx.id}`;
             const sharedRef = tx.reference || tx.external_reference;
 
             // Strict HTML pathing for Capacitor
@@ -222,7 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 targetUrl = `/dashboard/nin/order-details.html?ref=${sharedRef}`;
             } else if (categoryCode === 'certificates') {
                 targetUrl = `/dashboard/exam-certs/order-details.html?ref=${sharedRef}`;
-            } else if (categoryCode === 'education') {
+            } else if (categoryCode === 'education' && !['failed', 'reversed', 'cancelled', 'refunded'].includes(st)) {
                 targetUrl = `/dashboard/education/order-details.html?id=${tx.id}`;
             }
 
@@ -251,13 +276,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         card.addEventListener('click', () => {
             const catCode = card.getAttribute('data-category');
             const catName = card.querySelector('.cat-title').textContent;
-            
+
             headerCategories.style.display = 'none';
             categoriesView.style.display = 'none';
             headerList.style.display = 'flex';
             listView.style.display = 'block';
-            window.scrollTo(0, 0); 
-            
+            window.scrollTo(0, 0);
+
             renderList(catCode, catName);
         });
     });

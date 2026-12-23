@@ -43,9 +43,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         iconWrap.appendChild(svg);
 
-        toastText.textContent = message; 
+        toastText.textContent = message;
         toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 4000);
+        setTimeout(() => toast.classList.remove('show'), 4500);
+    }
+
+    function formatClientError(err) {
+        const raw = String(err?.message || err || '').toLowerCase();
+        if (
+            raw.includes('failed to fetch') ||
+            raw.includes('failed to send a request') ||
+            raw.includes('network') ||
+            raw.includes('non-2xx')
+        ) {
+            return 'Connection issue. Please check your internet and try again.';
+        }
+        return err?.message || 'Unable to complete your purchase right now. Please try again.';
     }
 
     async function loadProfileAndBalance() {
@@ -54,7 +67,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             currentBalance = parseFloat(wallet.balance);
             document.getElementById('user-balance').textContent = `₦${currentBalance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
         }
-        
+
         const { data: profile } = await window.db.from('profiles').select('transaction_pin').eq('id', user.id).single();
         if (profile && profile.transaction_pin) {
             userPin = profile.transaction_pin;
@@ -80,9 +93,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     const IS_SANDBOX = false;
 
     const PRICING_CONFIG = {
-        'waec': { cost: IS_SANDBOX ? 3340 : 5140, margin: 0.05 },
-        'neco': { cost: IS_SANDBOX ? 1135 : 2000, margin: 0.10 },
-        'nabteb': { cost: IS_SANDBOX ? 820 : 820, margin: 0.15 }
+        waec: {
+            label: 'WAEC Scratch Card',
+            receiptTitle: 'WAEC RESULT CHECKER',
+            unitLabel: 'PIN',
+            unitPrice: IS_SANDBOX ? 3507 : 5397
+        },
+        neco: {
+            label: 'NECO Token',
+            receiptTitle: 'NECO RESULT TOKEN',
+            unitLabel: 'Token',
+            unitPrice: IS_SANDBOX ? 1249 : 2200
+        },
+        nabteb: {
+            label: 'NABTEB Scratch Card',
+            receiptTitle: 'NABTEB RESULT CHECKER',
+            unitLabel: 'PIN',
+            unitPrice: 943
+        },
+        nbais: {
+            label: 'NBAIS Scratch Card',
+            receiptTitle: 'NBAIS RESULT CHECKER',
+            unitLabel: 'PIN',
+            unitPrice: 1900
+        },
+        examinify: {
+            label: 'Examinify Biometric Token',
+            receiptTitle: 'EXAMINIFY BIOMETRIC TOKEN',
+            unitLabel: 'Token',
+            unitPrice: 800
+        }
     };
 
     let autoExamType = 'waec';
@@ -101,7 +141,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modalAmount = document.getElementById('modal-amount');
     const btnCancel = document.getElementById('modal-cancel');
     const btnConfirm = document.getElementById('modal-confirm');
-    
+
     // PIN KEYPAD ELEMENTS
     const pinDots = document.querySelectorAll('.pin-dot');
     const keypadBtns = document.querySelectorAll('.keypad-btn');
@@ -113,26 +153,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderQtyDropdown() {
         optionsList.textContent = '';
         const config = PRICING_CONFIG[autoExamType];
-        const unitPrice = Math.ceil(config.cost * (1 + config.margin));
+        const unitPrice = config.unitPrice;
+        const unit = config.unitLabel;
 
         selectText.textContent = 'Select quantity...';
         selectText.style.opacity = '0.6';
         hiddenQtyInput.value = '';
+        hiddenQtyInput.dataset.total = '';
 
         for (let i = 1; i <= 5; i++) {
             const total = unitPrice * i;
             const formattedPrice = `₦${total.toLocaleString('en-NG')}`;
+            const label = `${i} ${unit}${i > 1 ? 's' : ''}`;
 
             const opt = document.createElement('div');
             opt.className = 'custom-option';
-            opt.innerHTML = `<span>${i} PIN${i > 1 ? 's' : ''}</span> <strong>${formattedPrice}</strong>`;
+            opt.innerHTML = `<span>${label}</span> <strong>${formattedPrice}</strong>`;
             opt.dataset.qty = i;
             opt.dataset.total = total;
 
             opt.addEventListener('click', () => {
                 hiddenQtyInput.value = i;
                 hiddenQtyInput.dataset.total = total;
-                selectText.textContent = `${i} PIN${i > 1 ? 's' : ''} — ${formattedPrice}`;
+                selectText.textContent = `${label} — ${formattedPrice}`;
                 selectText.style.opacity = '1';
                 selectWrapper.classList.remove('open');
             });
@@ -182,18 +225,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('auto-exam-form').addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        const qty = hiddenQtyInput.value;
+        const config = PRICING_CONFIG[autoExamType];
+        const qty = parseInt(hiddenQtyInput.value, 10);
         const totalAmount = parseFloat(hiddenQtyInput.dataset.total);
 
-        if (!qty) return showToast("Please select a quantity.", "error");
+        if (!qty || isNaN(totalAmount)) return showToast("Please select a quantity.", "error");
 
         if (currentBalance < totalAmount) {
-            return showToast(`Insufficient balance. You need ₦${totalAmount.toLocaleString()} to purchase ${qty} PIN(s).`, "error");
+            return showToast(`Insufficient balance. You need ₦${totalAmount.toLocaleString('en-NG')} to buy ${qty} ${config.unitLabel}${qty > 1 ? 's' : ''}.`, "error");
         }
 
         modalNetworkLogo.src = `../../assets/img/${autoExamLogo}`;
-        modalPlan.textContent = `${autoExamType.toUpperCase()}`;
-        modalQty.textContent = `${qty} PIN${qty > 1 ? 's' : ''}`;
+        modalPlan.textContent = config.label;
+        modalQty.textContent = `${qty} ${config.unitLabel}${qty > 1 ? 's' : ''}`;
         modalAmount.textContent = `₦${totalAmount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
 
         currentPinInput = '';
@@ -209,59 +253,75 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     btnConfirm.addEventListener('click', async () => {
         if (!userPin) return showToast('Please set your 4-digit PIN in your security settings first.', 'error');
-        if (currentPinInput !== userPin) return showToast('Incorrect PIN. Try again.', 'error');
+        if (currentPinInput !== userPin) {
+            currentPinInput = '';
+            updatePinUI();
+            return showToast('Incorrect PIN. Please try again.', 'error');
+        }
 
         const qty = hiddenQtyInput.value;
-        
+
         btnConfirm.disabled = true;
         btnCancel.disabled = true;
-        btnConfirm.innerHTML = 'Processing...';
+        btnConfirm.textContent = 'Processing...';
 
         try {
             const { data: resData, error } = await window.db.functions.invoke('vend-exam-swift', {
                 body: { exam_type: autoExamType, quantity: qty }
             });
 
-            if (error) throw new Error(error.message);
-            if (resData && resData.success === false) throw new Error(resData.message);
+            if (error) throw error;
+            if (!resData || resData.success === false) {
+                throw new Error(resData?.message || 'Unable to complete your purchase right now. Please try again.');
+            }
 
             pinModal.classList.remove('active');
-            const safePins = resData.pins.replace(/"/g, '&quot;').replace(/\n/g, '\\n');
+            btnConfirm.textContent = 'Pay Now';
+            btnCancel.disabled = false;
+            currentPinInput = '';
+            updatePinUI();
 
-            // TRIGGER NEW FULLSCREEN PIN REVEAL UI
-            pinRevealBox.innerHTML = resData.pins;
-            liveDownloadBtn.onclick = () => downloadReceipt(autoExamType, safePins);
+            // Safe text reveal & intact multi-line receipt export
+            pinRevealBox.textContent = resData.pins;
+            liveDownloadBtn.onclick = () => downloadReceipt(autoExamType, resData.pins);
             successOverlay.classList.add('active');
 
             await loadProfileAndBalance();
 
         } catch (err) {
-            showToast(err.message, "error");
+            showToast(formatClientError(err), "error");
             btnConfirm.disabled = false;
             btnCancel.disabled = false;
-            btnConfirm.innerHTML = 'Pay Now';
+            btnConfirm.textContent = 'Pay Now';
+            currentPinInput = '';
+            updatePinUI();
             pinModal.classList.remove('active');
+            await loadProfileAndBalance();
         }
     });
 
     window.downloadReceipt = async function(examType, pinsText) {
+        const key = String(examType || '').toLowerCase();
+        const config = PRICING_CONFIG[key];
+        const receiptTitle = config ? config.receiptTitle : `${key.toUpperCase()} RESULT CHECKER`;
+
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
-        const pinLines = pinsText.split('\n').filter(l => l.trim() !== '');
+        const pinLines = String(pinsText || '').split('\n').filter(l => l.trim() !== '');
 
-        const scale = 3; 
+        const scale = 3;
         const baseWidth = 640;
         const baseHeight = 290 + (pinLines.length * 90);
 
         canvas.width = baseWidth * scale;
         canvas.height = baseHeight * scale;
-        
+
         ctx.scale(scale, scale);
-        ctx.textBaseline = 'middle'; 
+        ctx.textBaseline = 'middle';
 
         ctx.fillStyle = '#f8fafc';
         ctx.fillRect(0, 0, baseWidth, baseHeight);
-        
+
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(20, 20, baseWidth - 40, baseHeight - 40);
 
@@ -277,19 +337,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         const brytLogo = await loadImg('../../assets/img/brytpay-logo.png');
-        const examLogo = await loadImg(`../../assets/img/${examType.toLowerCase()}-logo.png`);
+        const examLogo = await loadImg(`../../assets/img/${key}-logo.png`);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 30px sans-serif';
+        ctx.font = receiptTitle.length > 20 ? 'bold 23px sans-serif' : 'bold 28px sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(`${examType.toUpperCase()} RESULT CHECKER`, 45, 70);
+        ctx.fillText(receiptTitle, 45, 70);
 
         if (examLogo) {
             ctx.beginPath();
             ctx.arc(baseWidth - 80, 70, 45, 0, Math.PI * 2);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
-            ctx.drawImage(examLogo, baseWidth - 115, 35, 70, 70); 
+            ctx.drawImage(examLogo, baseWidth - 115, 35, 70, 70);
         }
 
         let y = 180;
@@ -298,7 +358,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ctx.fillRect(45, y - 35, baseWidth - 90, 75);
             ctx.fillStyle = '#f1f5f9';
             ctx.fillRect(45, y - 38, baseWidth - 90, 75);
-            
+
             ctx.fillStyle = '#0f172a';
             ctx.font = 'bold 18px monospace';
             ctx.textAlign = 'center';
@@ -325,18 +385,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (window.Capacitor !== undefined) {
             const base64data = canvas.toDataURL('image/png', 1.0).split(',')[1];
-            const fileName = `BRYT_${examType.toUpperCase()}_PIN.png`;
+            const fileName = `BRYT_${key.toUpperCase()}_PIN.png`;
             try {
                 const savedFile = await window.Capacitor.Plugins.Filesystem.writeFile({
                     path: fileName, data: base64data, directory: 'CACHE'
                 });
                 await window.Capacitor.Plugins.Share.share({ title: 'PIN Card', url: savedFile.uri });
             } catch (err) {
-                showToast("Save failed", "error");
+                showToast("Could not save receipt image.", "error");
             }
         } else {
             const link = document.createElement('a');
-            link.download = `BRYT_${examType.toUpperCase()}_PIN.png`;
+            link.download = `BRYT_${key.toUpperCase()}_PIN.png`;
             link.href = canvas.toDataURL('image/png', 1.0);
             link.click();
         }
@@ -381,7 +441,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
-        
+
         try {
             const successful = document.execCommand('copy');
             if (successful) successUI();
@@ -390,7 +450,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     document.getElementById('whatsapp-btn').addEventListener('click', () => {
-        const encodedMessage = encodeURIComponent(`Hello, I have made a payment of ₦${manualPrice.toLocaleString('en-NG')} to your Fidelity Bank account for a ${manualExam} PIN. Kindly verify and provide the PIN.`);
+        const encodedMessage = encodeURIComponent(`Hello, I have made a payment of ₦${manualPrice.toLocaleString('en-NG')} to your Fidelity Bank account for a ${manualExam}. Kindly verify and provide the PIN/Token.`);
         window.open(`https://wa.me/2349153375488?text=${encodedMessage}`, '_blank');
     });
 });
