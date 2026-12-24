@@ -1,20 +1,17 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await window.db.auth.getSession();
-    if (!session) { window.location.href = '/auth/login.html'; return; }
+    if (!session) { window.location.replace('/auth/login.html'); return; }
     const user = session.user;
     let currentBalance = 0;
-    let userPin = '';
     let currentPinInput = '';
+    let isProcessing = false;
 
-    // 🚀 SMART BACK BUTTON ROUTING
     const backBtn = document.getElementById('smart-back-btn');
     if (backBtn) {
         const referrer = document.referrer || '';
-        if (referrer.includes('/dashboard/services/')) {
-            backBtn.href = '/dashboard/services/index.html';
-        } else {
-            backBtn.href = '/dashboard/index.html';
-        }
+        backBtn.href = referrer.includes('/dashboard/services/')
+            ? '/dashboard/services/index.html'
+            : '/dashboard/index.html';
     }
 
     function showToast(message, type = 'success') {
@@ -25,20 +22,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         toast.className = `bryt-toast toast-${type}`;
         iconWrap.textContent = '';
 
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("width", "14"); svg.setAttribute("height", "14");
-        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "3");
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', '14'); svg.setAttribute('height', '14');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '3');
 
         if (type === 'success') {
-            const poly = document.createElementNS(svgNS, "polyline");
-            poly.setAttribute("points", "20 6 9 17 4 12"); svg.appendChild(poly);
+            const poly = document.createElementNS(svgNS, 'polyline');
+            poly.setAttribute('points', '20 6 9 17 4 12'); svg.appendChild(poly);
         } else {
-            const l1 = document.createElementNS(svgNS, "line");
-            l1.setAttribute("x1", "18"); l1.setAttribute("y1", "6"); l1.setAttribute("x2", "6"); l1.setAttribute("y2", "18");
-            const l2 = document.createElementNS(svgNS, "line");
-            l2.setAttribute("x1", "6"); l2.setAttribute("y1", "6"); l2.setAttribute("x2", "18"); l2.setAttribute("y2", "18");
+            const l1 = document.createElementNS(svgNS, 'line');
+            l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
+            const l2 = document.createElementNS(svgNS, 'line');
+            l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
             svg.appendChild(l1); svg.appendChild(l2);
         }
         iconWrap.appendChild(svg);
@@ -61,19 +58,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         return err?.message || 'Unable to complete your purchase right now. Please try again.';
     }
 
-    async function loadProfileAndBalance() {
+    async function loadBalance() {
         const { data: wallet } = await window.db.from('wallets').select('balance').eq('user_id', user.id).single();
         if (wallet) {
-            currentBalance = parseFloat(wallet.balance);
+            currentBalance = parseFloat(wallet.balance) || 0;
             document.getElementById('user-balance').textContent = `₦${currentBalance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
         }
-
-        const { data: profile } = await window.db.from('profiles').select('transaction_pin').eq('id', user.id).single();
-        if (profile && profile.transaction_pin) {
-            userPin = profile.transaction_pin;
-        }
     }
-    await loadProfileAndBalance();
+    await loadBalance();
 
     const tabManual = document.getElementById('tab-manual');
     const tabAuto = document.getElementById('tab-auto');
@@ -97,36 +89,41 @@ document.addEventListener('DOMContentLoaded', async () => {
             label: 'WAEC Scratch Card',
             receiptTitle: 'WAEC RESULT CHECKER',
             unitLabel: 'PIN',
+            logo: 'waec-logo.png',
             unitPrice: IS_SANDBOX ? 3507 : 5397
         },
         neco: {
             label: 'NECO Token',
             receiptTitle: 'NECO RESULT TOKEN',
             unitLabel: 'Token',
+            logo: 'neco-logo.png',
             unitPrice: IS_SANDBOX ? 1249 : 2200
         },
         nabteb: {
             label: 'NABTEB Scratch Card',
             receiptTitle: 'NABTEB RESULT CHECKER',
             unitLabel: 'PIN',
+            logo: 'nabteb-logo.png',
             unitPrice: 943
         },
         nbais: {
             label: 'NBAIS Scratch Card',
             receiptTitle: 'NBAIS RESULT CHECKER',
             unitLabel: 'PIN',
+            logo: 'nbais-logo.png',
             unitPrice: 1900
         },
         examinify: {
             label: 'Examinify Biometric Token',
             receiptTitle: 'EXAMINIFY BIOMETRIC TOKEN',
             unitLabel: 'Token',
+            logo: 'examinify-logo.png',
             unitPrice: 800
         }
     };
 
     let autoExamType = 'waec';
-    let autoExamLogo = 'waec-logo.png';
+    let autoExamLogo = PRICING_CONFIG.waec.logo;
 
     const selectWrapper = document.getElementById('custom-select-wrapper');
     const selectTrigger = document.getElementById('custom-select-trigger');
@@ -142,7 +139,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnCancel = document.getElementById('modal-cancel');
     const btnConfirm = document.getElementById('modal-confirm');
 
-    // PIN KEYPAD ELEMENTS
     const pinDots = document.querySelectorAll('.pin-dot');
     const keypadBtns = document.querySelectorAll('.keypad-btn');
 
@@ -168,13 +164,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const opt = document.createElement('div');
             opt.className = 'custom-option';
-            opt.innerHTML = `<span>${label}</span> <strong>${formattedPrice}</strong>`;
-            opt.dataset.qty = i;
-            opt.dataset.total = total;
+
+            const span = document.createElement('span');
+            span.textContent = label;
+            const strong = document.createElement('strong');
+            strong.textContent = formattedPrice;
+
+            opt.appendChild(span);
+            opt.appendChild(document.createTextNode(' '));
+            opt.appendChild(strong);
+            opt.dataset.qty = String(i);
+            opt.dataset.total = String(total);
 
             opt.addEventListener('click', () => {
-                hiddenQtyInput.value = i;
-                hiddenQtyInput.dataset.total = total;
+                hiddenQtyInput.value = String(i);
+                hiddenQtyInput.dataset.total = String(total);
                 selectText.textContent = `${label} — ${formattedPrice}`;
                 selectText.style.opacity = '1';
                 selectWrapper.classList.remove('open');
@@ -195,44 +199,44 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.querySelectorAll('.auto-exam-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
 
-            autoExamType = btn.getAttribute('data-exam');
-            autoExamLogo = btn.getAttribute('data-logo');
+            const exam = btn.getAttribute('data-exam');
+            autoExamType = Object.hasOwn(PRICING_CONFIG, exam) ? exam : 'waec';
+            autoExamLogo = PRICING_CONFIG[autoExamType].logo;
             renderQtyDropdown();
         });
     });
 
-    // 🚀 PIN KEYPAD LOGIC
     function updatePinUI() {
         pinDots.forEach((dot, idx) => {
             if (idx < currentPinInput.length) dot.classList.add('filled');
             else dot.classList.remove('filled');
         });
-        btnConfirm.disabled = currentPinInput.length !== 4;
+        btnConfirm.disabled = currentPinInput.length !== 4 || isProcessing;
     }
 
     keypadBtns.forEach(btn => {
         btn.addEventListener('click', () => {
+            if (isProcessing) return;
             const val = btn.getAttribute('data-val');
-            if (val === 'back') {
-                currentPinInput = currentPinInput.slice(0, -1);
-            } else if (val) {
-                if (currentPinInput.length < 4) currentPinInput += val;
-            }
+            if (val === 'back') currentPinInput = currentPinInput.slice(0, -1);
+            else if (/^\d$/.test(val) && currentPinInput.length < 4) currentPinInput += val;
             updatePinUI();
         });
     });
 
-    document.getElementById('auto-exam-form').addEventListener('submit', async (e) => {
+    document.getElementById('auto-exam-form').addEventListener('submit', (e) => {
         e.preventDefault();
 
         const config = PRICING_CONFIG[autoExamType];
         const qty = parseInt(hiddenQtyInput.value, 10);
-        const totalAmount = parseFloat(hiddenQtyInput.dataset.total);
+        const totalAmount = Number(hiddenQtyInput.dataset.total);
 
-        if (!qty || isNaN(totalAmount)) return showToast("Please select a quantity.", "error");
+        if (!Number.isInteger(qty) || qty < 1 || qty > 5 || !Number.isFinite(totalAmount)) {
+            return showToast('Please select a quantity.', 'error');
+        }
 
         if (currentBalance < totalAmount) {
-            return showToast(`Insufficient balance. You need ₦${totalAmount.toLocaleString('en-NG')} to buy ${qty} ${config.unitLabel}${qty > 1 ? 's' : ''}.`, "error");
+            return showToast(`Insufficient balance. You need ₦${totalAmount.toLocaleString('en-NG')} to buy ${qty} ${config.unitLabel}${qty > 1 ? 's' : ''}.`, 'error');
         }
 
         modalNetworkLogo.src = `../../assets/img/${autoExamLogo}`;
@@ -246,28 +250,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     btnCancel.addEventListener('click', () => {
+        if (isProcessing) return;
         pinModal.classList.remove('active');
         currentPinInput = '';
         updatePinUI();
     });
 
     btnConfirm.addEventListener('click', async () => {
-        if (!userPin) return showToast('Please set your 4-digit PIN in your security settings first.', 'error');
-        if (currentPinInput !== userPin) {
-            currentPinInput = '';
-            updatePinUI();
-            return showToast('Incorrect PIN. Please try again.', 'error');
-        }
+        if (!/^\d{4}$/.test(currentPinInput) || isProcessing) return;
 
-        const qty = hiddenQtyInput.value;
+        const qty = parseInt(hiddenQtyInput.value, 10);
+        if (!Number.isInteger(qty) || qty < 1 || qty > 5) return;
 
+        isProcessing = true;
         btnConfirm.disabled = true;
         btnCancel.disabled = true;
-        btnConfirm.textContent = 'Processing...';
+        btnConfirm.textContent = 'Verifying PIN...';
 
         try {
+            // Verify PIN server-side with shared 5-attempt lockout
+            const { data: pinCheck, error: pinErr } = await window.db.rpc('verify_user_pin', {
+                p_pin: currentPinInput
+            });
+            if (pinErr) throw pinErr;
+            if (!pinCheck || !pinCheck.success) {
+                currentPinInput = '';
+                showToast(pinCheck?.message || 'Incorrect PIN. Please try again.', 'error');
+                return;
+            }
+
+            btnConfirm.textContent = 'Processing...';
             const { data: resData, error } = await window.db.functions.invoke('vend-exam-swift', {
-                body: { exam_type: autoExamType, quantity: qty }
+                method: 'POST',
+                body: { exam_type: autoExamType, quantity: qty, pin: currentPinInput }
             });
 
             if (error) throw error;
@@ -275,35 +290,32 @@ document.addEventListener('DOMContentLoaded', async () => {
                 throw new Error(resData?.message || 'Unable to complete your purchase right now. Please try again.');
             }
 
-            pinModal.classList.remove('active');
-            btnConfirm.textContent = 'Pay Now';
-            btnCancel.disabled = false;
             currentPinInput = '';
-            updatePinUI();
+            pinModal.classList.remove('active');
 
-            // Safe text reveal & intact multi-line receipt export
             pinRevealBox.textContent = resData.pins;
             liveDownloadBtn.onclick = () => downloadReceipt(autoExamType, resData.pins);
             successOverlay.classList.add('active');
 
-            await loadProfileAndBalance();
-
+            await loadBalance();
         } catch (err) {
-            showToast(formatClientError(err), "error");
-            btnConfirm.disabled = false;
+            currentPinInput = '';
+            showToast(formatClientError(err), 'error');
+            pinModal.classList.remove('active');
+            await loadBalance();
+        } finally {
+            isProcessing = false;
             btnCancel.disabled = false;
             btnConfirm.textContent = 'Pay Now';
-            currentPinInput = '';
             updatePinUI();
-            pinModal.classList.remove('active');
-            await loadProfileAndBalance();
         }
     });
 
-    window.downloadReceipt = async function(examType, pinsText) {
+    window.downloadReceipt = async function (examType, pinsText) {
         const key = String(examType || '').toLowerCase();
-        const config = PRICING_CONFIG[key];
-        const receiptTitle = config ? config.receiptTitle : `${key.toUpperCase()} RESULT CHECKER`;
+        const config = Object.hasOwn(PRICING_CONFIG, key) ? PRICING_CONFIG[key] : null;
+        const receiptTitle = config ? config.receiptTitle : 'EXAM RESULT CHECKER';
+        const safeLogoFile = config ? config.logo : 'brytpay-logo1.png';
 
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
@@ -330,14 +342,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const loadImg = (src) => new Promise((resolve) => {
             const img = new Image();
-            img.crossOrigin = "Anonymous";
+            img.crossOrigin = 'Anonymous';
             img.onload = () => resolve(img);
             img.onerror = () => resolve(null);
             img.src = src;
         });
 
         const brytLogo = await loadImg('../../assets/img/brytpay-logo.png');
-        const examLogo = await loadImg(`../../assets/img/${key}-logo.png`);
+        const examLogo = await loadImg(`../../assets/img/${safeLogoFile}`);
 
         ctx.fillStyle = '#ffffff';
         ctx.font = receiptTitle.length > 20 ? 'bold 23px sans-serif' : 'bold 28px sans-serif';
@@ -383,20 +395,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.textAlign = 'center';
         ctx.fillText('Visit brytpay.name.ng to purchase more securely', baseWidth / 2, baseHeight - 20);
 
+        const safeFilePrefix = config ? key.toUpperCase() : 'EXAM';
         if (window.Capacitor !== undefined) {
             const base64data = canvas.toDataURL('image/png', 1.0).split(',')[1];
-            const fileName = `BRYT_${key.toUpperCase()}_PIN.png`;
+            const fileName = `BRYT_${safeFilePrefix}_PIN.png`;
             try {
                 const savedFile = await window.Capacitor.Plugins.Filesystem.writeFile({
                     path: fileName, data: base64data, directory: 'CACHE'
                 });
                 await window.Capacitor.Plugins.Share.share({ title: 'PIN Card', url: savedFile.uri });
-            } catch (err) {
-                showToast("Could not save receipt image.", "error");
+            } catch (_) {
+                showToast('Could not save receipt image.', 'error');
             }
         } else {
             const link = document.createElement('a');
-            link.download = `BRYT_${key.toUpperCase()}_PIN.png`;
+            link.download = `BRYT_${safeFilePrefix}_PIN.png`;
             link.href = canvas.toDataURL('image/png', 1.0);
             link.click();
         }
@@ -411,8 +424,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         btn.addEventListener('click', () => {
             document.querySelectorAll('.manual-exam-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            manualExam = btn.getAttribute('data-exam');
-            manualPrice = parseFloat(btn.getAttribute('data-price'));
+            manualExam = btn.getAttribute('data-exam') || 'WAEC';
+            manualPrice = parseFloat(btn.getAttribute('data-price')) || 5500;
             slipAmountEl.textContent = `₦${manualPrice.toLocaleString('en-NG')}`;
         });
     });
@@ -423,7 +436,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const originalText = btn.innerHTML;
 
         const successUI = () => {
-            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #0ea5e9;"><polyline points="20 6 9 17 4 12"></polyline></svg> Copied!`;
+            btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #0ea5e9;"><polyline points="20 6 9 17 4 12"></polyline></svg> Copied!';
             setTimeout(() => { btn.innerHTML = originalText; }, 2000);
         };
 
@@ -431,26 +444,25 @@ document.addEventListener('DOMContentLoaded', async () => {
             try {
                 await navigator.clipboard.writeText(accNo);
                 return successUI();
-            } catch (err) {}
+            } catch (_) {}
         }
 
-        const textArea = document.createElement("textarea");
+        const textArea = document.createElement('textarea');
         textArea.value = accNo;
-        textArea.style.position = "fixed";
-        textArea.style.left = "-999999px";
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
 
         try {
-            const successful = document.execCommand('copy');
-            if (successful) successUI();
-        } catch (err) {}
+            if (document.execCommand('copy')) successUI();
+        } catch (_) {}
         document.body.removeChild(textArea);
     });
 
     document.getElementById('whatsapp-btn').addEventListener('click', () => {
         const encodedMessage = encodeURIComponent(`Hello, I have made a payment of ₦${manualPrice.toLocaleString('en-NG')} to your Fidelity Bank account for a ${manualExam}. Kindly verify and provide the PIN/Token.`);
-        window.open(`https://wa.me/2349153375488?text=${encodedMessage}`, '_blank');
+        window.open(`https://wa.me/2349153375488?text=${encodedMessage}`, '_blank', 'noopener,noreferrer');
     });
 });

@@ -136,18 +136,37 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { session } } = await window.db.auth.getSession();
-            if (!session) return window.location.href = '/auth/login.html';
-            const { data: admin } = await window.db.from('admins').select('email').eq('email', session.user.email).maybeSingle();
-            if (!admin) return window.location.href = '/dashboard/';
+            if (!session) return window.location.replace('/auth/login.html');
+            const userEmail = (session.user.email || '').trim().toLowerCase();
+            const { data: admin } = await window.db
+                .from('admins')
+                .select('email')
+                .ilike('email', userEmail)
+                .maybeSingle();
+            if (!admin) return window.location.replace('/dashboard/');
             document.body.style.display = 'block';
         });
 
+        function validatePushUrl(raw) {
+            const s = String(raw ?? '').trim();
+            if (!s) return { valid: true, value: '/dashboard/' };
+            if (s.startsWith('/') && !s.startsWith('//') && !s.includes('\\')) {
+                return { valid: true, value: s };
+            }
+            try {
+                const parsed = new URL(s);
+                if (parsed.protocol === 'https:') return { valid: true, value: parsed.href };
+            } catch (_) {}
+            return { valid: false, message: 'Click URL must be an internal path (e.g. /dashboard/fund/) or an https:// URL.' };
+        }
+
         document.getElementById('btn-send').addEventListener('click', async () => {
-            const title = document.getElementById('push-title').value.trim();
-            const body = document.getElementById('push-body').value.trim();
-            const clickUrl = document.getElementById('push-url').value.trim();
+            const title = document.getElementById('push-title').value.trim().slice(0, 100);
+            const body = document.getElementById('push-body').value.trim().slice(0, 300);
+            const urlCheck = validatePushUrl(document.getElementById('push-url').value);
             const statusBox = document.getElementById('status-msg');
             const btn = document.getElementById('btn-send');
+            const originalHTML = btn.innerHTML;
 
             if (!title || !body) {
                 statusBox.className = 'status-banner status-error';
@@ -155,23 +174,34 @@
                 statusBox.style.display = 'block';
                 return;
             }
+            if (!urlCheck.valid) {
+                statusBox.className = 'status-banner status-error';
+                statusBox.textContent = urlCheck.message;
+                statusBox.style.display = 'block';
+                return;
+            }
+
+            if (!confirm(`Send push notification "${title}" to ALL subscribed devices?`)) return;
 
             btn.disabled = true;
-            btn.innerHTML = 'Broadcasting...';
+            btn.textContent = 'Broadcasting...';
             statusBox.style.display = 'none';
 
             try {
                 const { data, error } = await window.db.functions.invoke('send-push', {
-                    body: { title, body, url: clickUrl }
+                    body: { title, body, url: urlCheck.value }
                 });
 
                 if (error) throw new Error(error.message);
                 if (data && data.error) throw new Error(data.error);
 
                 statusBox.className = 'status-banner status-success';
-                statusBox.innerHTML = `Success! Sent to ${data.sent} devices.<br>(${data.failed} failed/uninstalled)`;
+                statusBox.textContent = '';
+                statusBox.appendChild(document.createTextNode(`Success! Sent to ${Number(data?.sent || 0)} devices.`));
+                statusBox.appendChild(document.createElement('br'));
+                statusBox.appendChild(document.createTextNode(`(${Number(data?.failed || 0)} failed/uninstalled)`));
                 statusBox.style.display = 'block';
-                
+
                 document.getElementById('push-title').value = '';
                 document.getElementById('push-body').value = '';
             } catch (err) {
@@ -180,7 +210,7 @@
                 statusBox.style.display = 'block';
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg> Send to All Devices`;
+                btn.innerHTML = originalHTML;
             }
         });
     </script>

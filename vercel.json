@@ -5,18 +5,23 @@
       "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-XSS-Protection", "value": "1; mode=block" },
         { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains; preload" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self' https://yivxlmjaiczsnxakumof.supabase.co; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src 'self' https://yivxlmjaiczsnxakumof.supabase.co wss://yivxlmjaiczsnxakumof.supabase.co https://api.cloudinary.com;" }
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=()" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self' https://yivxlmjaiczsnxakumof.supabase.co; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; worker-src 'self'; connect-src 'self' https://yivxlmjaiczsnxakumof.supabase.co wss://yivxlmjaiczsnxakumof.supabase.co https://api.cloudinary.com; upgrade-insecure-requests;"
+        }
       ]
     },
     {
       "source": "/api/(.*)",
       "headers": [
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" },
+        { "key": "Pragma", "value": "no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, payvessel-http-signature, HTTP_PAYVESSEL_HTTP_SIGNATURE" }
+        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, apikey, x-client-info, payvessel-http-signature, HTTP_PAYVESSEL_HTTP_SIGNATURE, x-topify-signature" }
       ]
     },
     {
@@ -43,45 +48,25 @@
   "redirects": [
     {
       "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/developers/",
       "permanent": false
     },
     {
       "source": "/auth/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/portal",
       "permanent": false
     },
     {
       "source": "/dashboard/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/portal",
       "permanent": false
     },
     {
       "source": "/admin",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/developers/admin.html",
       "permanent": false
     }
@@ -89,12 +74,7 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/developers/sitemap.xml"
     },
     {
@@ -103,42 +83,22 @@
     },
     {
       "source": "/portal",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/developers/portal.html"
     },
     {
       "source": "/portal/",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/developers/portal.html"
     },
     {
       "source": "/docs",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/developers/docs.html"
     },
     {
       "source": "/docs/",
-      "has": [
-        {
-          "type": "host",
-          "value": "developer.brytpay.name.ng"
-        }
-      ],
+      "has": [{ "type": "host", "value": "developer.brytpay.name.ng" }],
       "destination": "/developers/docs.html"
     },
     {

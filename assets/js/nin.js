@@ -1,12 +1,13 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await window.db.auth.getSession();
-    if (!session) { window.location.href = '/auth/login.html'; return; }
+    if (!session) { window.location.replace('/auth/login.html'); return; }
 
     const user = session.user;
     let currentBalance = 0;
     let registeredEmail = user.email || '';
     let currentPinInput = '';
     let latestSlipData = null;
+    let isProcessing = false;
 
     const BLOCKED_TEST_NINS = new Set([
         '12345678901',
@@ -27,13 +28,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     let selectedService = '';
     let selectedPrice = 0;
 
-    // Smart back routing
     const backBtn = document.getElementById('smart-back-btn');
     if (backBtn) {
         const referrer = document.referrer || '';
         backBtn.href = referrer.includes('/dashboard/services/')
             ? '/dashboard/services/index.html'
             : '/dashboard/index.html';
+    }
+
+    function safeHttpsUrl(raw) {
+        try {
+            const parsed = new URL(String(raw || '').trim());
+            return parsed.protocol === 'https:' ? parsed.href : '';
+        } catch (_) {
+            return '';
+        }
     }
 
     function showToast(message, type = 'success') {
@@ -46,12 +55,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const svgNS = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(svgNS, 'svg');
-        svg.setAttribute('width', '14');
-        svg.setAttribute('height', '14');
-        svg.setAttribute('viewBox', '0 0 24 24');
-        svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '3');
+        svg.setAttribute('width', '14'); svg.setAttribute('height', '14');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '3');
 
         if (type === 'success') {
             const poly = document.createElementNS(svgNS, 'polyline');
@@ -59,11 +65,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             svg.appendChild(poly);
         } else {
             const l1 = document.createElementNS(svgNS, 'line');
-            l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6');
-            l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
+            l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
             const l2 = document.createElementNS(svgNS, 'line');
-            l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6');
-            l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
+            l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
             svg.appendChild(l1);
             svg.appendChild(l2);
         }
@@ -95,6 +99,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const serviceModal = document.getElementById('service-modal');
     const modalCloseTrigger = document.getElementById('modal-close-trigger');
     const modalCancelBtn = document.getElementById('modal-cancel-btn');
+    const ninForm = document.getElementById('nin-form');
     const inputIdentifier = document.getElementById('nin-identifier');
     const inputConfirmNin = document.getElementById('nin-confirm');
     const phonePrefixWarning = document.getElementById('phone-prefix-warning');
@@ -112,6 +117,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnDownloadSlip = document.getElementById('btn-download-slip');
     const btnOpenSlip = document.getElementById('btn-open-slip');
     const btnDoneSlip = document.getElementById('btn-done-slip');
+
+    if (ninForm) {
+        ninForm.addEventListener('submit', (e) => e.preventDefault());
+    }
 
     function updateBalanceUI(balance) {
         currentBalance = parseFloat(balance) || 0;
@@ -132,7 +141,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     await loadProfileAndBalance();
 
-    // Keep Phone tab unavailable
     if (tabPhone) {
         tabPhone.addEventListener('click', (e) => {
             e.preventDefault();
@@ -140,7 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    window.goToStep = function(stepNum) {
+    window.goToStep = function (stepNum) {
         document.querySelectorAll('.modal-step').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.dot-nav').forEach(el => el.classList.remove('active'));
         document.getElementById(`step-${stepNum}`).classList.add('active');
@@ -152,7 +160,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    // Keep digits only + soft warning if it looks like a Nigerian mobile number
     inputIdentifier.addEventListener('input', () => {
         const clean = inputIdentifier.value.replace(/\D/g, '').slice(0, 11);
         inputIdentifier.value = clean;
@@ -172,6 +179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     function closeModal() {
+        if (isProcessing) return;
         serviceModal.classList.remove('active');
         setTimeout(() => { serviceModal.style.display = 'none'; }, 300);
     }
@@ -187,32 +195,35 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (idx < currentPinInput.length) dot.classList.add('filled');
             else dot.classList.remove('filled');
         });
-        btnSubmitPin.disabled = currentPinInput.length !== 4;
+        btnSubmitPin.disabled = currentPinInput.length !== 4 || isProcessing;
     }
 
     keypadBtns.forEach(btn => {
         btn.addEventListener('click', () => {
+            if (isProcessing) return;
             const val = btn.getAttribute('data-val');
-            if (val === 'back') {
-                currentPinInput = currentPinInput.slice(0, -1);
-            } else if (val && currentPinInput.length < 4) {
-                currentPinInput += val;
-            }
+            if (val === 'back') currentPinInput = currentPinInput.slice(0, -1);
+            else if (/^\d$/.test(val) && currentPinInput.length < 4) currentPinInput += val;
             updatePinUI();
         });
     });
 
     document.querySelectorAll('.service-card').forEach(card => {
         card.addEventListener('click', () => {
-            selectedService = card.getAttribute('data-service');
-            selectedPrice = PRICING[selectedService];
+            const svc = card.getAttribute('data-service') || '';
+            if (!Object.hasOwn(PRICING, svc)) return;
+
+            selectedService = svc;
+            selectedPrice = PRICING[svc];
+
+            const imgFile = (card.getAttribute('data-img') || '').replace(/[^a-zA-Z0-9._-]/g, '');
 
             document.getElementById('modal-service-title').textContent = selectedService;
-            document.getElementById('modal-service-desc').textContent = card.getAttribute('data-desc');
-            document.getElementById('modal-slip-preview').src = `../../assets/img/${card.getAttribute('data-img')}`;
-            document.getElementById('modal-pay-amt-pin').textContent = `₦${selectedPrice.toLocaleString()}`;
+            document.getElementById('modal-service-desc').textContent = card.getAttribute('data-desc') || '';
+            document.getElementById('modal-slip-preview').src = `../../assets/img/${imgFile || 'nimc-logo.png'}`;
+            document.getElementById('modal-pay-amt-pin').textContent = `₦${selectedPrice.toLocaleString('en-NG')}`;
 
-            document.getElementById('nin-form').reset();
+            if (ninForm) ninForm.reset();
             if (phonePrefixWarning) phonePrefixWarning.style.display = 'none';
             goToStep(1);
 
@@ -221,7 +232,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    // Step 1 -> Step 2 validation (blocks bad/dummy inputs before hitting API)
     btnProceedToPin.addEventListener('click', () => {
         const cleanNin = inputIdentifier.value.replace(/\D/g, '');
         const confirmNin = inputConfirmNin.value.replace(/\D/g, '');
@@ -240,7 +250,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const optEmail = inputCustomerEmail.value.trim();
-        if (optEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(optEmail)) {
+        if (optEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(optEmail)) {
             showToast('Please enter a valid customer email address (or leave it blank).', 'error');
             inputCustomerEmail.focus();
             return;
@@ -252,7 +262,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (currentBalance < selectedPrice) {
-            showToast(`Insufficient balance. You need at least ₦${selectedPrice.toLocaleString()}.`, 'error');
+            showToast(`Insufficient balance. You need at least ₦${selectedPrice.toLocaleString('en-NG')}.`, 'error');
             return;
         }
 
@@ -264,9 +274,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function triggerPdfDownload(slip) {
         if (!slip) return;
+        const safeUrl = safeHttpsUrl(slip.public_url);
 
-        if (window.Capacitor?.isNativePlatform?.() && slip.public_url) {
-            window.open(slip.public_url, '_blank');
+        if (window.Capacitor?.isNativePlatform?.() && safeUrl) {
+            window.open(safeUrl, '_blank', 'noopener,noreferrer');
             return;
         }
 
@@ -280,13 +291,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const blobUrl = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = blobUrl;
-            a.download = slip.file_name || 'BRYT_NIN_SLIP.pdf';
+            a.download = String(slip.file_name || 'BRYT_NIN_SLIP.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
             document.body.appendChild(a);
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
-        } else if (slip.public_url) {
-            window.open(slip.public_url, '_blank');
+        } else if (safeUrl) {
+            window.open(safeUrl, '_blank', 'noopener,noreferrer');
         }
     }
 
@@ -298,18 +309,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadProfileAndBalance();
     });
 
-    // Step 2: Call automated Edge Function
     btnSubmitPin.addEventListener('click', async () => {
-        if (currentPinInput.length !== 4) return;
+        if (!/^\d{4}$/.test(currentPinInput) || isProcessing) return;
 
         const cleanNin = inputIdentifier.value.replace(/\D/g, '');
-        const customerEmail = inputCustomerEmail.value.trim();
+        const customerEmail = inputCustomerEmail.value.trim().toLowerCase();
 
+        isProcessing = true;
         btnSubmitPin.disabled = true;
         btnSubmitPin.textContent = 'Generating Slip...';
 
         try {
             const { data, error } = await window.db.functions.invoke('process-nin-slip', {
+                method: 'POST',
                 body: {
                     identifier_type: 'NIN_NUMBER',
                     identifier_value: cleanNin,
@@ -327,7 +339,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         const errBody = await error.context.json();
                         if (errBody?.error) serverMsg = errBody.error;
                     }
-                } catch {}
+                } catch (_) {}
                 throw new Error(serverMsg);
             }
 
@@ -335,6 +347,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 throw new Error(data?.error || 'Failed to generate NIN slip.');
             }
 
+            currentPinInput = '';
             latestSlipData = data;
             if (data.new_balance !== null && data.new_balance !== undefined) {
                 updateBalanceUI(data.new_balance);
@@ -349,13 +362,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ? `Your PDF slip is ready and a copy has been emailed to ${emailList}.`
                 : 'Your PDF slip is ready for immediate download below.';
 
-            if (data.public_url) {
-                btnOpenSlip.href = data.public_url;
+            const safeUrl = safeHttpsUrl(data.public_url);
+            if (safeUrl) {
+                btnOpenSlip.href = safeUrl;
+                btnOpenSlip.rel = 'noopener noreferrer';
                 btnOpenSlip.style.display = 'flex';
             } else {
                 btnOpenSlip.style.display = 'none';
             }
 
+            isProcessing = false;
             closeModal();
             successOverlay.classList.add('active');
 
@@ -363,13 +379,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 triggerPdfDownload(data);
             }
         } catch (err) {
-            showToast(err.message || 'Could not complete request.', 'error');
+            showToast(err?.message || 'Could not complete request.', 'error');
             currentPinInput = '';
-            updatePinUI();
             loadProfileAndBalance();
         } finally {
+            isProcessing = false;
             btnSubmitPin.textContent = 'Pay & Generate';
-            btnSubmitPin.disabled = currentPinInput.length !== 4;
+            updatePinUI();
         }
     });
 });

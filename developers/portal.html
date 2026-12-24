@@ -1123,6 +1123,7 @@ Content-Type: application/json
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlpdnhsbWphaWN6c254YWt1bW9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMzIzNDMsImV4cCI6MjEwNDgwODM0M30.Niu_DNJKGCF1CClm3xl4hjYr2yGgvgOs37w85OuThGQ";
     const PORTAL_API = "/api/partner-portal";
     const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+    const API_TIMEOUT_MS = 35 * 1000;
     const MIN_WITHDRAWAL_NGN = 1000;
     const WITHDRAWAL_FEE_NGN = 50;
     const MAX_PENDING_WITHDRAWALS = 2;
@@ -1151,7 +1152,11 @@ Content-Type: application/json
       supportedBanks: [],
       banksLoaded: false,
       verifiedBank: null,
-      verifySeq: 0
+      verifySeq: 0,
+      loadSeq: 0,
+      withdrawalInFlight: false,
+      loggingOut: false,
+      lastActivityAt: Date.now()
     };
 
     function esc(val) {
@@ -1174,10 +1179,56 @@ Content-Type: application/json
       return plus ? `+${digits}` : digits;
     }
 
+    function validateOptionalWebsite(raw) {
+      const s = cleanInput(raw, 200);
+      if (!s) return { valid: true, value: "" };
+      try {
+        const parsed = new URL(s);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          return { valid: false, message: "Website link must start with https:// or http://." };
+        }
+        return { valid: true, value: parsed.href };
+      } catch {
+        return { valid: false, message: "Enter a valid website URL (e.g. https://yourbusiness.com) or leave it blank." };
+      }
+    }
+
+    function validateWebhookUrl(raw) {
+      const s = String(raw ?? "").trim();
+      try {
+        const parsed = new URL(s);
+        if (parsed.protocol !== "https:") {
+          return { valid: false, message: "Webhook URL must use HTTPS (https://...)." };
+        }
+        const host = parsed.hostname.toLowerCase();
+        if (
+          host === "localhost" ||
+          host.endsWith(".local") ||
+          host === "127.0.0.1" ||
+          host === "0.0.0.0" ||
+          host === "::1" ||
+          /^10\./.test(host) ||
+          /^192\.168\./.test(host) ||
+          /^172\.(1[6-9]|2\d|3[0-1])\./.test(host)
+        ) {
+          return { valid: false, message: "Webhook URL must be a publicly reachable HTTPS domain." };
+        }
+        if (parsed.port && parsed.port !== "443") {
+          return { valid: false, message: "Webhook URL must use standard HTTPS port 443." };
+        }
+        return { valid: true, value: parsed.href };
+      } catch {
+        return { valid: false, message: "Enter a valid HTTPS webhook endpoint URL." };
+      }
+    }
+
     function fmtNaira(amount, maskable = false) {
       if (maskable && state.hideBalances) return "₦ •••••••";
       const n = Number(amount || 0);
-      return "₦" + n.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      return "₦" + (Number.isFinite(n) ? n : 0).toLocaleString("en-NG", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
     }
 
     function fmtDate(iso) {
@@ -1238,30 +1289,89 @@ Content-Type: application/json
       document.getElementById("secret-modal").classList.add("hidden");
     }
 
-    let idleTimer;
-    function resetIdleTimer() {
-      clearTimeout(idleTimer);
-      if (!state.user) return;
-      idleTimer = setTimeout(async () => { await handleLogout(true); }, IDLE_TIMEOUT_MS);
+    function scrubSensitiveInputs() {
+      [
+        "login-password", "req-full-name", "req-business-name", "req-business-email",
+        "req-business-whatsapp", "req-account-email", "req-account-whatsapp",
+        "req-category-other", "req-website", "req-description",
+        "key-name", "wh-url", "wh-desc", "wd-amount",
+        "set-contact-phone", "set-bank-search", "set-acc-number", "set-acc-name"
+      ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const policyCb = document.getElementById("req-policy-accepted");
+      if (policyCb) policyCb.checked = false;
+      const descCounter = document.getElementById("req-desc-counter");
+      if (descCounter) descCounter.textContent = "0 / 1000";
     }
+
+    // Wall-clock idle enforcement (survives laptop sleep / tab throttling)
+    let idleTimer;
+    function checkIdleExpiry() {
+      if (!state.user) return false;
+      if (Date.now() - state.lastActivityAt >= IDLE_TIMEOUT_MS) {
+        handleLogout(true);
+        return true;
+      }
+      return false;
+    }
+
+    function resetIdleTimer() {
+      if (!state.user) return;
+      if (checkIdleExpiry()) return;
+      state.lastActivityAt = Date.now();
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => handleLogout(true), IDLE_TIMEOUT_MS);
+    }
+
     ["click", "keydown", "mousemove", "touchstart"].forEach(evt => {
       document.addEventListener(evt, resetIdleTimer, { passive: true });
     });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkIdleExpiry();
+    });
+    window.addEventListener("focus", () => { checkIdleExpiry(); });
+
+    // Cross-tab logout sync
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" && state.user && !state.loggingOut) {
+        handleLogout(false);
+      }
+    });
 
     async function apiCall(payload) {
+      if (checkIdleExpiry()) {
+        throw new Error("Signed out due to inactivity.");
+      }
+
       const { data: { session } } = await sb.auth.getSession();
       if (!session) {
         showAuthView();
         throw new Error("Session expired. Please sign in again.");
       }
-      const res = await fetch(PORTAL_API, {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + session.access_token,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      });
+
+      let res;
+      try {
+        res = await fetch(PORTAL_API, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + session.access_token,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(API_TIMEOUT_MS)
+        });
+      } catch (fetchErr) {
+        if (fetchErr && fetchErr.name === "TimeoutError") {
+          if (payload && payload.action === "partner_request_withdrawal") {
+            throw new Error("Request timed out. Refresh your Withdrawal History first before submitting again.");
+          }
+          throw new Error("Request timed out. Please check your connection and try again.");
+        }
+        throw new Error("Network error contacting server. Please check your connection.");
+      }
+
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         await handleLogout(false);
@@ -1376,7 +1486,8 @@ Content-Type: application/json
     }
 
     async function loadSupportedBanks(forceReload = false) {
-      if (!state.partnerId) return;
+      const reqPartnerId = state.partnerId;
+      if (!reqPartnerId) return;
       if (state.banksLoaded && !forceReload) {
         syncPartnerBankToForm(state.overviewData?.partner);
         return;
@@ -1390,13 +1501,16 @@ Content-Type: application/json
       try {
         const res = await apiCall({
           action: "partner_list_banks",
-          partner_id: state.partnerId
+          partner_id: reqPartnerId
         });
+        if (reqPartnerId !== state.partnerId) return;
+
         state.supportedBanks = res.banks || [];
         state.banksLoaded = true;
         renderBankDropdown(document.getElementById("set-bank-search").value);
         syncPartnerBankToForm(state.overviewData?.partner);
       } catch (err) {
+        if (reqPartnerId !== state.partnerId) return;
         document.getElementById("bank-count-hint").textContent = "Failed to load bank list. Click Reload Banks.";
         showToast(err.message || "Could not load supported bank list.", "error");
       } finally {
@@ -1406,6 +1520,7 @@ Content-Type: application/json
     }
 
     async function verifySettlementBankAccount(showErrors = true) {
+      const reqPartnerId = state.partnerId;
       const bankSelect = document.getElementById("set-bank-select");
       const bankCode = bankSelect.value.trim();
       const bankName = bankSelect.options[bankSelect.selectedIndex]?.text || bankCode;
@@ -1430,12 +1545,12 @@ Content-Type: application/json
       try {
         const res = await apiCall({
           action: "partner_validate_bank",
-          partner_id: state.partnerId,
+          partner_id: reqPartnerId,
           bank_code: bankCode,
           account_number: accNum
         });
 
-        if (seq !== state.verifySeq) return;
+        if (seq !== state.verifySeq || reqPartnerId !== state.partnerId) return;
 
         const resolvedName = res.account_name;
         const nameEl = document.getElementById("set-acc-name");
@@ -1452,7 +1567,7 @@ Content-Type: application/json
         document.getElementById("save-bank-btn").disabled = false;
         setBankStatus(`Verified Account: ${resolvedName} (${bankName})`, "success");
       } catch (err) {
-        if (seq !== state.verifySeq) return;
+        if (seq !== state.verifySeq || reqPartnerId !== state.partnerId) return;
         resetBankVerification(true);
         setBankStatus(err.message || "Could not verify account number for this bank.", "error");
       } finally {
@@ -1512,7 +1627,12 @@ Content-Type: application/json
 
     function showAuthView(message = "") {
       closeAndScrubSecretModal();
+      scrubSensitiveInputs();
+      state.loadSeq++;
+      state.verifySeq++;
       state.user = null;
+      state.workspaces = [];
+      state.partnerId = null;
       state.overviewData = null;
       state.accessRequest = null;
       state.banksLoaded = false;
@@ -1531,11 +1651,18 @@ Content-Type: application/json
     }
 
     async function handleLogout(isIdle = false) {
+      if (state.loggingOut) return;
+      state.loggingOut = true;
       clearTimeout(idleTimer);
-      await sb.auth.signOut().catch(() => {});
+      closeAndScrubSecretModal();
       ["overview-payments-body", "overview-ledger-body", "payments-table-body", "keys-table-body", "webhooks-endpoints-body", "webhooks-deliveries-body", "withdrawals-table-body"]
-        .forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
-      showAuthView(isIdle ? "Signed out automatically after 30 minutes of inactivity." : "");
+        .forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ""; });
+      try {
+        await sb.auth.signOut().catch(() => {});
+      } finally {
+        showAuthView(isIdle ? "Signed out automatically after 30 minutes of inactivity." : "");
+        state.loggingOut = false;
+      }
     }
 
     function renderOnboardingState() {
@@ -1579,6 +1706,7 @@ Content-Type: application/json
       if (!session) { showAuthView(); return; }
 
       try {
+        state.lastActivityAt = Date.now();
         const ctx = await apiCall({ action: "portal_context" });
         state.user = ctx.user;
         state.workspaces = ctx.workspaces || [];
@@ -1653,15 +1781,18 @@ Content-Type: application/json
 
     async function loadActiveTab() {
       if (!state.partnerId) return;
+      const seq = ++state.loadSeq;
       updateEnvUI();
       try {
-        if (["overview", "settlements", "settings"].includes(state.activeTab)) await loadOverview();
+        if (["overview", "settlements", "settings"].includes(state.activeTab)) await loadOverview(seq);
+        if (seq !== state.loadSeq) return;
         if (state.activeTab === "settings") await loadSupportedBanks(false);
-        if (state.activeTab === "payments") await loadPayments();
-        if (state.activeTab === "keys") await loadKeys();
-        if (state.activeTab === "webhooks") await loadWebhooks();
+        if (seq !== state.loadSeq) return;
+        if (state.activeTab === "payments") await loadPayments(seq);
+        if (state.activeTab === "keys") await loadKeys(seq);
+        if (state.activeTab === "webhooks") await loadWebhooks(seq);
       } catch (err) {
-        showToast(err.message, "error");
+        if (seq === state.loadSeq) showToast(err.message, "error");
       }
     }
 
@@ -1678,25 +1809,29 @@ Content-Type: application/json
       document.getElementById("toggle-balance-btn").textContent = state.hideBalances ? "Show Balances" : "Hide Balances";
     }
 
-    async function loadOverview() {
+    async function loadOverview(seq = state.loadSeq) {
+      const reqPartnerId = state.partnerId;
+      const reqEnv = state.environment;
       const data = await apiCall({
         action: "partner_overview",
-        partner_id: state.partnerId,
-        environment: state.environment
+        partner_id: reqPartnerId,
+        environment: reqEnv
       });
+      if (seq !== state.loadSeq || reqPartnerId !== state.partnerId || reqEnv !== state.environment) return;
+
       state.overviewData = data;
       const p = data.partner;
 
       const badge = document.getElementById("partner-status-badge");
-      badge.textContent = p.status.toUpperCase();
+      badge.textContent = String(p.status || "").toUpperCase();
       badge.className = "badge " + (p.status === "active" ? "badge-success" : p.status === "suspended" ? "badge-failed" : "badge-pending");
 
-      document.getElementById("stat-fee-rate").textContent = `Platform Fees (${Number(p.fee_percent)}%)`;
+      document.getElementById("stat-fee-rate").textContent = `Platform Fees (${Number(p.fee_percent || 0)}%)`;
       document.getElementById("cfg-partner-name").textContent = p.name;
       document.getElementById("cfg-slug").textContent = p.slug;
-      document.getElementById("cfg-fee").textContent = `${Number(p.fee_percent)}%${p.fee_cap ? ` (cap ${fmtNaira(p.fee_cap)})` : ""}`;
+      document.getElementById("cfg-fee").textContent = `${Number(p.fee_percent || 0)}%${p.fee_cap != null ? ` (cap ${fmtNaira(p.fee_cap)})` : ""}`;
       document.getElementById("cfg-bearer").textContent = p.default_fee_bearer === "customer" ? "Customer (added on top)" : "Merchant (deducted)";
-      document.getElementById("cfg-rpm").textContent = `${p.rate_limit_rpm} req/min`;
+      document.getElementById("cfg-rpm").textContent = `${Number(p.rate_limit_rpm || 0)} req/min`;
       renderBalances();
 
       const pBody = document.getElementById("overview-payments-body");
@@ -1757,7 +1892,7 @@ Content-Type: application/json
         wdBtn.disabled = true;
       } else {
         guardNotice.classList.add("hidden");
-        wdBtn.disabled = false;
+        wdBtn.disabled = state.withdrawalInFlight;
       }
 
       const wdBody = document.getElementById("withdrawals-table-body");
@@ -1806,19 +1941,22 @@ Content-Type: application/json
       ));
     }
 
-    async function loadPayments() {
+    async function loadPayments(seq = state.loadSeq) {
+      const reqPartnerId = state.partnerId;
+      const reqEnv = state.environment;
       const data = await apiCall({
         action: "partner_payments",
-        partner_id: state.partnerId,
-        environment: state.environment,
+        partner_id: reqPartnerId,
+        environment: reqEnv,
         page: state.paymentsPage,
         limit: 15,
         status: document.getElementById("pay-status").value,
         search: document.getElementById("pay-search").value.trim()
       });
+      if (seq !== state.loadSeq || reqPartnerId !== state.partnerId || reqEnv !== state.environment) return;
 
-      state.paymentsTotalPages = Math.max(1, data.pagination.total_pages || 1);
-      document.getElementById("pay-page-info").textContent = `Page ${data.pagination.page} of ${state.paymentsTotalPages} (${data.pagination.total} total)`;
+      state.paymentsTotalPages = Math.max(1, Number(data.pagination.total_pages) || 1);
+      document.getElementById("pay-page-info").textContent = `Page ${Number(data.pagination.page || 1)} of ${state.paymentsTotalPages} (${Number(data.pagination.total || 0)} total)`;
       document.getElementById("pay-prev-btn").disabled = state.paymentsPage <= 1;
       document.getElementById("pay-next-btn").disabled = state.paymentsPage >= state.paymentsTotalPages;
 
@@ -1841,8 +1979,11 @@ Content-Type: application/json
       `).join("");
     }
 
-    async function loadKeys() {
-      const data = await apiCall({ action: "partner_list_keys", partner_id: state.partnerId });
+    async function loadKeys(seq = state.loadSeq) {
+      const reqPartnerId = state.partnerId;
+      const data = await apiCall({ action: "partner_list_keys", partner_id: reqPartnerId });
+      if (seq !== state.loadSeq || reqPartnerId !== state.partnerId) return;
+
       const body = document.getElementById("keys-table-body");
       if (!data.keys.length) {
         body.innerHTML = `<tr><td colspan="7" class="empty-state">No API keys created yet.</td></tr>`;
@@ -1866,31 +2007,37 @@ Content-Type: application/json
       `).join("");
     }
 
-    async function loadWebhooks() {
+    async function loadWebhooks(seq = state.loadSeq) {
+      const reqPartnerId = state.partnerId;
+      const reqEnv = state.environment;
       const data = await apiCall({
         action: "partner_list_webhooks",
-        partner_id: state.partnerId,
-        environment: state.environment
+        partner_id: reqPartnerId,
+        environment: reqEnv
       });
+      if (seq !== state.loadSeq || reqPartnerId !== state.partnerId || reqEnv !== state.environment) return;
 
       const epBody = document.getElementById("webhooks-endpoints-body");
       if (!data.endpoints.length) {
         epBody.innerHTML = `<tr><td colspan="5" class="empty-state">No webhook endpoints registered for ${esc(state.environment)} mode.</td></tr>`;
       } else {
-        epBody.innerHTML = data.endpoints.map(ep => `
-          <tr>
-            <td><div class="mono" style="word-break:break-all;font-weight:700;color:var(--bryt-navy);">${esc(ep.url)}</div><div class="text-muted">${esc(ep.description || "")}</div></td>
-            <td class="mono">${esc(ep.secret_prefix)}</td>
-            <td>${ep.consecutive_failures > 0 ? `<span class="badge badge-failed">${ep.consecutive_failures}</span>` : "0"}</td>
-            <td>${ep.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-muted">Paused</span>'}</td>
-            <td>
-              <div class="flex">
-                <button class="btn btn-outline btn-sm" type="button" data-action="rotate-wh" data-id="${esc(ep.id)}">Rotate Secret</button>
-                <button class="btn btn-outline btn-sm" type="button" data-action="toggle-wh" data-id="${esc(ep.id)}" data-next="${ep.is_active ? "false" : "true"}">${ep.is_active ? "Pause" : "Enable"}</button>
-              </div>
-            </td>
-          </tr>
-        `).join("");
+        epBody.innerHTML = data.endpoints.map(ep => {
+          const fails = Number(ep.consecutive_failures || 0);
+          return `
+            <tr>
+              <td><div class="mono" style="word-break:break-all;font-weight:700;color:var(--bryt-navy);">${esc(ep.url)}</div><div class="text-muted">${esc(ep.description || "")}</div></td>
+              <td class="mono">${esc(ep.secret_prefix)}</td>
+              <td>${fails > 0 ? `<span class="badge badge-failed">${fails}</span>` : "0"}</td>
+              <td>${ep.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-muted">Paused</span>'}</td>
+              <td>
+                <div class="flex">
+                  <button class="btn btn-outline btn-sm" type="button" data-action="rotate-wh" data-id="${esc(ep.id)}">Rotate Secret</button>
+                  <button class="btn btn-outline btn-sm" type="button" data-action="toggle-wh" data-id="${esc(ep.id)}" data-next="${ep.is_active ? "false" : "true"}">${ep.is_active ? "Pause" : "Enable"}</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
       }
 
       const delBody = document.getElementById("webhooks-deliveries-body");
@@ -1901,8 +2048,8 @@ Content-Type: application/json
           <tr>
             <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(d.event_type)}</div><div class="text-muted mono">${esc(d.event_id)}</div></td>
             <td>${statusBadge(d.status)}</td>
-            <td class="mono">${d.last_http_status ?? "—"}</td>
-            <td>${d.attempt_count} / ${d.max_attempts}</td>
+            <td class="mono">${esc(d.last_http_status ?? "—")}</td>
+            <td>${Number(d.attempt_count || 0)} / ${Number(d.max_attempts || 0)}</td>
             <td class="text-muted" style="max-width:220px;word-break:break-word;">${esc(d.last_error || "—")}</td>
             <td class="text-muted">${fmtDate(d.delivered_at || d.created_at)}</td>
             <td><button class="btn btn-outline btn-sm" type="button" data-action="replay-wh" data-id="${esc(d.id)}">Replay</button></td>
@@ -1947,7 +2094,7 @@ Content-Type: application/json
       const accountWhatsapp = cleanPhone(document.getElementById("req-account-whatsapp").value);
       const category = document.getElementById("req-category").value;
       const categoryOther = cleanInput(document.getElementById("req-category-other").value, 60);
-      const websiteUrl = cleanInput(document.getElementById("req-website").value, 200);
+      const webCheck = validateOptionalWebsite(document.getElementById("req-website").value);
       const description = cleanInput(document.getElementById("req-description").value, 1000);
       const policyAccepted = document.getElementById("req-policy-accepted").checked;
 
@@ -1964,6 +2111,7 @@ Content-Type: application/json
       if (accountWhatsapp.replace(/\D/g, "").length < 10) return showFormErr("Enter a valid personal WhatsApp number (10–15 digits).");
       if (!category) return showFormErr("Please select a business category.");
       if (category === "Other" && categoryOther.length < 3) return showFormErr("Please specify your business category.");
+      if (!webCheck.valid) return showFormErr(webCheck.message);
       if (description.length < 20) return showFormErr("Please describe your business and intended API usage (at least 20 characters).");
       if (!policyAccepted) return showFormErr("You must tick the box to accept the BRYT Pay API Usage Policy.");
 
@@ -1980,7 +2128,7 @@ Content-Type: application/json
           account_whatsapp: accountWhatsapp,
           business_category: category,
           business_category_other: categoryOther,
-          website_url: websiteUrl,
+          website_url: webCheck.value,
           business_description: description,
           policy_accepted: true
         });
@@ -2142,6 +2290,8 @@ Content-Type: application/json
     });
 
     document.getElementById("workspace-select").addEventListener("change", (e) => {
+      closeAndScrubSecretModal();
+      state.verifySeq++;
       state.partnerId = e.target.value;
       state.paymentsPage = 1;
       resetBankVerification(true);
@@ -2185,7 +2335,10 @@ Content-Type: application/json
       e.preventDefault();
       const btn = document.getElementById("create-key-btn");
       const env = document.getElementById("key-env").value;
+      const keyLabel = cleanInput(document.getElementById("key-name").value, 80);
       const scopes = Array.from(document.querySelectorAll('input[name="key-scope"]:checked')).map(c => c.value);
+
+      if (keyLabel.length < 2) return showToast("Enter a key label (at least 2 characters).", "error");
       if (!scopes.length) return showToast("Select at least one scope", "error");
       if (env === "live" && !confirm("Generate a LIVE production secret key? Treat it with the same care as a bank credential.")) return;
 
@@ -2195,7 +2348,7 @@ Content-Type: application/json
           action: "partner_create_key",
           partner_id: state.partnerId,
           environment: env,
-          name: document.getElementById("key-name").value.trim(),
+          name: keyLabel,
           require_hmac: document.getElementById("key-require-hmac").checked,
           scopes
         });
@@ -2219,6 +2372,9 @@ Content-Type: application/json
       e.preventDefault();
       const btn = document.getElementById("create-wh-btn");
       const events = Array.from(document.querySelectorAll('input[name="wh-event"]:checked')).map(c => c.value);
+      const urlCheck = validateWebhookUrl(document.getElementById("wh-url").value);
+
+      if (!urlCheck.valid) return showToast(urlCheck.message, "error");
       if (!events.length) return showToast("Select at least one webhook event", "error");
 
       btn.disabled = true;
@@ -2227,8 +2383,8 @@ Content-Type: application/json
           action: "partner_create_webhook",
           partner_id: state.partnerId,
           environment: state.environment,
-          url: document.getElementById("wh-url").value.trim(),
-          description: document.getElementById("wh-desc").value.trim(),
+          url: urlCheck.value,
+          description: cleanInput(document.getElementById("wh-desc").value, 120),
           subscribed_events: events
         });
         document.getElementById("wh-url").value = "";
@@ -2246,13 +2402,21 @@ Content-Type: application/json
 
     document.getElementById("withdrawal-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (state.withdrawalInFlight) return;
+
       const btn = document.getElementById("wd-submit-btn");
-      const amount = Number(document.getElementById("wd-amount").value);
+      const rawAmount = Number(document.getElementById("wd-amount").value);
       const liveAvailable = Number(state.overviewData?.wallets?.live?.available_balance || 0);
 
-      if (!Number.isFinite(amount) || amount < MIN_WITHDRAWAL_NGN) {
-        return showToast(`Minimum withdrawal amount is ${fmtNaira(MIN_WITHDRAWAL_NGN)}`, "error");
+      if (
+        !Number.isFinite(rawAmount) ||
+        rawAmount < MIN_WITHDRAWAL_NGN ||
+        Math.abs(rawAmount * 100 - Math.round(rawAmount * 100)) > 1e-6
+      ) {
+        return showToast(`Enter a valid amount of at least ${fmtNaira(MIN_WITHDRAWAL_NGN)} (max 2 decimal places).`, "error");
       }
+
+      const amount = Math.round(rawAmount * 100) / 100;
       if (amount > liveAvailable) {
         return showToast(`Insufficient Live balance. Available: ${fmtNaira(liveAvailable)}`, "error");
       }
@@ -2271,6 +2435,7 @@ Content-Type: application/json
         `Processing time: 30 minutes – 3 hours.`
       )) return;
 
+      state.withdrawalInFlight = true;
       btn.disabled = true;
       try {
         await apiCall({
@@ -2285,6 +2450,7 @@ Content-Type: application/json
       } catch (err) {
         showToast(err.message, "error");
       } finally {
+        state.withdrawalInFlight = false;
         btn.disabled = false;
       }
     });
@@ -2300,7 +2466,7 @@ Content-Type: application/json
           action: "partner_update_settings",
           partner_id: state.partnerId,
           default_fee_bearer: document.getElementById("set-fee-bearer").value,
-          contact_phone: document.getElementById("set-contact-phone").value.trim()
+          contact_phone: cleanPhone(document.getElementById("set-contact-phone").value)
         });
         showToast("Fee preferences saved", "success");
         await loadOverview();

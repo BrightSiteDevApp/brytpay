@@ -1,19 +1,18 @@
 // ==========================================
-// 🛑 1. THE INSTANT GUARD (Runs before page loads)
+// 1. INSTANT GUARD (Runs before page loads)
 // ==========================================
 (function globalSecurityGuard() {
     const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
     const currentPath = window.location.pathname.toLowerCase();
     const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
 
-    // If locked and trying to access any page other than the index, bounce instantly.
     if (!isUnlocked && !isIndexPage) {
         window.location.replace('/dashboard/index.html');
     }
 })();
 
 // ==========================================
-// 🛑 2. THE CACHE & BACKGROUND BUSTERS
+// 2. CACHE & BACKGROUND BUSTERS
 // ==========================================
 window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
@@ -49,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const currentPath = window.location.pathname.toLowerCase();
     const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
 
-    // 🔒 INSTANT LOCK OVERLAY (Closes the 3-second slow-network tap-through bypass)
+    // Instant lock overlay (closes slow-network tap-through bypass)
     if (!isUnlocked && isIndexPage && unlockScreen) {
         unlockScreen.style.display = 'flex';
         for (let i = 0; i < 10; i++) {
@@ -69,14 +68,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 
-    // Support Dropdown Logic
     const supportTrigger = document.getElementById('support-trigger');
     const supportMenu = document.getElementById('support-menu');
     if (supportTrigger && supportMenu) {
         supportTrigger.addEventListener('click', (e) => {
             e.stopPropagation();
-            const isMenuOpen = supportMenu.style.display === 'block';
-            supportMenu.style.display = isMenuOpen ? 'none' : 'block';
+            supportMenu.style.display = supportMenu.style.display === 'block' ? 'none' : 'block';
         });
         document.addEventListener('click', (e) => {
             if (!supportTrigger.contains(e.target) && !supportMenu.contains(e.target)) {
@@ -86,7 +83,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const { data: { session } } = await window.db.auth.getSession();
-
     if (!session) {
         window.location.replace('/auth/login.html');
         return;
@@ -94,26 +90,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const user = session.user;
     let currentBalance = 0;
-    let userAccountId = '';
     let isBalanceHidden = localStorage.getItem('brytpay_balance_hidden') === 'true';
-    let userPin = null;
-    let profileLoaded = false;
     let unlockKeypadInitialized = false;
 
-    // Wire keypad immediately so taps don't lag while profile loads
     if (!isUnlocked && isIndexPage && unlockScreen) {
         initUnlockKeypad();
     }
 
-    // ==========================================
-    // ⏱️ STRICT DASHBOARD UNLOCK ROUTING
-    // ==========================================
     async function handleAppLaunch() {
-        const { data, error } = await window.db
-            .from('profiles')
-            .select('full_name, account_id, transaction_pin, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
-            .eq('id', user.id)
-            .single();
+        const [{ data, error }, { data: hasPin }] = await Promise.all([
+            window.db
+                .from('profiles')
+                .select('full_name, account_id, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
+                .eq('id', user.id)
+                .single(),
+            window.db.rpc('has_user_pin')
+        ]);
 
         if (error || !data) {
             const uErr = document.getElementById('unlock-error');
@@ -122,9 +114,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             return;
         }
-
-        profileLoaded = true;
-        userPin = data.transaction_pin;
 
         const greetingEl = document.getElementById('user-greeting');
         const displayIdEl = document.getElementById('display-account-id');
@@ -142,11 +131,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             unlockNameEl.textContent = data.full_name || 'User';
         }
         if (displayIdEl && data.account_id) {
-            userAccountId = data.account_id;
-            displayIdEl.textContent = userAccountId;
+            displayIdEl.textContent = data.account_id;
         }
 
-        // Virtual Accounts Logic (XSS-safe)
         const vaContainer = document.getElementById('virtual-accounts-container');
         if (vaContainer) {
             const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
@@ -192,8 +179,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
-        if (!userPin) {
-            // Brand-new user with no PIN yet: hide unlock screen and open Create PIN sheet
+        if (hasPin === false) {
             sessionStorage.setItem('bryt_unlocked', 'true');
             window.onpopstate = null;
             if (unlockScreen) unlockScreen.style.display = 'none';
@@ -215,7 +201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     handleAppLaunch();
 
     // ==========================================
-    // 🔒 UNLOCK KEYPAD LOGIC
+    // SERVER-SIDE UNLOCK KEYPAD (5-Attempt Lockout)
     // ==========================================
     function initUnlockKeypad() {
         if (unlockKeypadInitialized) return;
@@ -225,6 +211,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const uBtns = document.querySelectorAll('.u-key');
         const uErr = document.getElementById('unlock-error');
         let enteredPin = '';
+        let isVerifying = false;
 
         function updateUDots() {
             uDots.forEach((dot, idx) => {
@@ -232,50 +219,55 @@ document.addEventListener('DOMContentLoaded', async () => {
                 else dot.classList.remove('filled');
             });
 
-            if (enteredPin.length === 4) {
+            if (enteredPin.length === 4 && !isVerifying) {
                 verifyUnlock();
             }
         }
 
-        function verifyUnlock() {
-            if (!profileLoaded) {
-                if (uErr) uErr.textContent = 'Connecting... please try again in a second.';
-                enteredPin = '';
-                updateUDots();
-                return;
-            }
+        async function verifyUnlock() {
+            isVerifying = true;
+            if (uErr) uErr.textContent = 'Verifying...';
 
-            if (enteredPin === userPin) {
-                if (uErr) uErr.textContent = '';
-                sessionStorage.setItem('bryt_unlocked', 'true');
-                if (unlockScreen) {
-                    unlockScreen.style.opacity = '0';
-                    setTimeout(() => { unlockScreen.remove(); }, 300);
+            try {
+                const { data, error } = await window.db.rpc('verify_user_pin', { p_pin: enteredPin });
+                if (error) throw error;
+
+                if (data && data.success) {
+                    if (uErr) uErr.textContent = '';
+                    sessionStorage.setItem('bryt_unlocked', 'true');
+                    if (unlockScreen) {
+                        unlockScreen.style.opacity = '0';
+                        setTimeout(() => { unlockScreen.remove(); }, 300);
+                    }
+                    window.onpopstate = null;
+                    return;
                 }
-                window.onpopstate = null;
-            } else {
-                if (uErr) uErr.textContent = 'Incorrect PIN';
+
+                if (uErr) uErr.textContent = data?.message || 'Incorrect PIN';
                 enteredPin = '';
                 const display = document.querySelector('.pin-display');
                 if (display) {
                     display.style.transform = 'translateX(10px)';
-                    setTimeout(() => display.style.transform = 'translateX(-10px)', 50);
-                    setTimeout(() => display.style.transform = 'translateX(10px)', 100);
-                    setTimeout(() => display.style.transform = 'translateX(0)', 150);
+                    setTimeout(() => { display.style.transform = 'translateX(-10px)'; }, 50);
+                    setTimeout(() => { display.style.transform = 'translateX(10px)'; }, 100);
+                    setTimeout(() => { display.style.transform = 'translateX(0)'; }, 150);
                 }
+            } catch (_) {
+                if (uErr) uErr.textContent = 'Connection issue. Please try again.';
+                enteredPin = '';
+            } finally {
+                isVerifying = false;
                 updateUDots();
             }
         }
 
         uBtns.forEach(btn => {
             btn.addEventListener('click', () => {
+                if (isVerifying) return;
                 if (uErr) uErr.textContent = '';
                 const val = btn.getAttribute('data-val');
-                if (val === 'back') {
-                    enteredPin = enteredPin.slice(0, -1);
-                } else if (/^\d$/.test(val) && enteredPin.length < 4) {
-                    enteredPin += val;
-                }
+                if (val === 'back') enteredPin = enteredPin.slice(0, -1);
+                else if (/^\d$/.test(val) && enteredPin.length < 4) enteredPin += val;
                 updateUDots();
             });
         });
@@ -292,7 +284,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // ==========================================
-    // 🔑 INLINE UNLOCK RECOVERY (FORGOT PIN)
+    // INLINE UNLOCK RECOVERY (FORGOT PIN)
     // ==========================================
     const btnTriggerForgot = document.getElementById('btn-trigger-forgot-pin');
     const mainView = document.getElementById('unlock-main-view');
@@ -322,20 +314,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 document.getElementById('unlock-recovery-step1').style.display = 'none';
                 document.getElementById('unlock-recovery-step2').style.display = 'block';
-                document.getElementById('unlock-recovery-desc').innerHTML = '<span style="color: #10b981; font-weight: bold;">Code sent!</span> Enter the 6-digit code and your new PIN.';
+                const descEl = document.getElementById('unlock-recovery-desc');
+                descEl.textContent = '';
+                const sp = document.createElement('span');
+                sp.style.cssText = 'color: #10b981; font-weight: bold;';
+                sp.textContent = 'Code sent!';
+                descEl.appendChild(sp);
+                descEl.appendChild(document.createTextNode(' Enter the 6-digit code and your new PIN.'));
             } catch (err) {
-                alert(err.message || 'Unable to send recovery code right now. Please try again.');
+                alert(err?.message || 'Unable to send recovery code right now. Please try again.');
             }
             btnUnlockSend.disabled = false; btnUnlockSend.textContent = 'Send Recovery Code';
         });
 
         const btnUnlockVerify = document.getElementById('btn-unlock-verify-otp');
         btnUnlockVerify.addEventListener('click', async () => {
-            const otp = document.getElementById('unlock-recovery-otp').value;
-            const newPin = document.getElementById('unlock-recovery-newpin').value;
+            const otp = document.getElementById('unlock-recovery-otp').value.replace(/\D/g, '');
+            const newPin = document.getElementById('unlock-recovery-newpin').value.replace(/\D/g, '');
 
-            if (otp.length !== 6) return alert('Please enter the 6-digit code from your email.');
-            if (newPin.length !== 4) return alert('Your new PIN must be exactly 4 digits.');
+            if (!/^\d{6}$/.test(otp)) return alert('Please enter the 6-digit code from your email.');
+            if (!/^\d{4}$/.test(newPin)) return alert('Your new PIN must be exactly 4 digits.');
 
             btnUnlockVerify.disabled = true; btnUnlockVerify.textContent = 'Verifying...';
 
@@ -344,7 +342,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (error) throw error;
                 if (data && data.error) throw new Error(data.error);
 
-                userPin = newPin;
                 sessionStorage.setItem('bryt_unlocked', 'true');
                 if (unlockScreen) {
                     unlockScreen.style.opacity = '0';
@@ -352,14 +349,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
                 window.onpopstate = null;
             } catch (err) {
-                alert(err.message || 'Could not verify code. Please check the code and try again.');
+                alert(err?.message || 'Could not verify code. Please check the code and try again.');
                 btnUnlockVerify.disabled = false; btnUnlockVerify.textContent = 'Verify & Reset PIN';
             }
         });
     }
 
     // ==========================================
-    // ⚙️ INITIALIZE PIN SETUP (FIRST TIME)
+    // INITIALIZE PIN SETUP (FIRST TIME)
     // ==========================================
     function initPinSetup() {
         const overlay = document.getElementById('pin-setup-overlay');
@@ -382,17 +379,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         keypadBtns.forEach(btn => {
             btn.addEventListener('click', () => {
                 const val = btn.getAttribute('data-val');
-                if (val === 'back') {
-                    currentPin = currentPin.slice(0, -1);
-                } else if (/^\d$/.test(val) && currentPin.length < 4) {
-                    currentPin += val;
-                }
+                if (val === 'back') currentPin = currentPin.slice(0, -1);
+                else if (/^\d$/.test(val) && currentPin.length < 4) currentPin += val;
                 updateDots();
             });
         });
 
         saveBtn.addEventListener('click', async () => {
-            if (currentPin.length !== 4) return;
+            if (!/^\d{4}$/.test(currentPin)) return;
             saveBtn.disabled = true;
             saveBtn.textContent = 'Saving...';
 
@@ -405,13 +399,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 saveBtn.style.background = '#10b981';
                 saveBtn.textContent = 'PIN Saved! ✓';
-                userPin = currentPin;
                 setTimeout(() => { overlay.classList.remove('active'); }, 1000);
             }
         });
     }
 
-    window.showToast = function(message, type = 'success') {
+    window.showToast = function (message, type = 'success') {
         const toast = document.getElementById('bryt-toast');
         const toastText = document.getElementById('toast-text');
         const iconWrap = document.getElementById('toast-icon-wrap');
@@ -442,7 +435,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => toast.classList.remove('show'), 4000);
     };
 
-    window.copyVirtualAccount = function(accNo) {
+    window.copyVirtualAccount = function (accNo) {
         if (!accNo || accNo === '0000000000') return;
 
         if (navigator.clipboard && window.isSecureContext) {
@@ -464,13 +457,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 .or(`user_id.eq.${user.id},user_id.is.null`)
                 .eq('is_read', false);
             if (error || !data) return;
-            const localRead = JSON.parse(localStorage.getItem('bryt_read_notifs') || '[]');
-            const hasUnread = data.some(notif => {
-                if (notif.user_id === null) return !localRead.includes(notif.id);
-                return true;
-            });
-            if (hasUnread) notifDot.classList.add('active');
-            else notifDot.classList.remove('active');
+            let localRead = [];
+            try { localRead = JSON.parse(localStorage.getItem('bryt_read_notifs') || '[]'); } catch (_) {}
+            if (!Array.isArray(localRead)) localRead = [];
+            const hasUnread = data.some(notif => (notif.user_id === null ? !localRead.includes(notif.id) : true));
+            notifDot.classList.toggle('active', hasUnread);
         } catch (_) {}
     }
 
@@ -485,9 +476,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadWallet() {
         try {
             const { data } = await window.db.from('wallets').select('balance').eq('user_id', user.id).single();
-            if (data) {
-                currentBalance = parseFloat(data.balance);
-            }
+            if (data) currentBalance = parseFloat(data.balance) || 0;
         } catch (_) {} finally {
             updateBalanceUI(isBalanceHidden);
             const balanceAmount = document.getElementById('balance-amount');
@@ -544,8 +533,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const formatRef = (ref) => {
         if (!ref) return 'N/A';
-        if (ref.length > 18) return `${ref.slice(0, 7)}...${ref.slice(-6)}`;
-        return ref;
+        return ref.length > 18 ? `${ref.slice(0, 7)}...${ref.slice(-6)}` : ref;
     };
 
     const getCleanTitle = (tx) => {
@@ -557,19 +545,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const notes = (tx.admin_notes || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
 
-        // Check Official Documents BEFORE generic 'certificate'
         if (isCivilDocTx(tx)) return tx.service_type ? tx.service_type.toUpperCase() : 'OFFICIAL DOCUMENT';
         if (srvType.includes('certificate')) return srvType.toUpperCase();
         if (
-            srvType.includes('education') ||
-            srvType.includes('waec') ||
-            srvType.includes('neco') ||
-            srvType.includes('nabteb') ||
-            srvType.includes('nbais') ||
-            srvType.includes('examinify') ||
-            provLower.includes('nbais') ||
-            provLower.includes('examinify') ||
-            txType.includes('education')
+            srvType.includes('education') || srvType.includes('waec') || srvType.includes('neco') ||
+            srvType.includes('nabteb') || srvType.includes('nbais') || srvType.includes('examinify') ||
+            provLower.includes('nbais') || provLower.includes('examinify') || txType.includes('education')
         ) {
             let examName = provider;
             if (!examName || examName === 'SELF' || examName.includes('VTPASS') || examName.includes('CHEAPDATAHUB')) {
@@ -702,7 +683,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const dismissedUntil = localStorage.getItem('bryt_push_dismissed_until');
         if (dismissedUntil && Date.now() < parseInt(dismissedUntil, 10)) return;
-
         if (Notification.permission === 'granted' || Notification.permission === 'denied') return;
 
         setTimeout(() => { consentUI.classList.add('active'); }, 1500);

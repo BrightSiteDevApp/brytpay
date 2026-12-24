@@ -289,87 +289,70 @@
         let currentRawCode = '';
         let countdownInterval = null;
         let currentUser = null;
-        let userPin = '';
         let currentPinInput = '';
+        let isGenerating = false;
 
-        // 🚀 SMART ROUTING
         const backBtn = document.getElementById('smart-back-btn');
         if (backBtn) {
             const referrer = document.referrer || '';
-            if (referrer.includes('/dashboard/services/')) {
-                backBtn.href = '/dashboard/services/index.html';
-            } else {
-                backBtn.href = '/dashboard/index.html';
-            }
+            backBtn.href = referrer.includes('/dashboard/services/')
+                ? '/dashboard/services/index.html'
+                : '/dashboard/index.html';
         }
 
-        // 🚀 NEW UNIFIED TOAST FUNCTION
         function showToast(message, type = 'success') {
             const toast = document.getElementById('bryt-toast');
             const toastText = document.getElementById('toast-text');
             const iconWrap = document.getElementById('toast-icon-wrap');
-            
+
             if (!toast || !toastText || !iconWrap) return;
 
             toast.className = `bryt-toast toast-${type}`;
             iconWrap.textContent = '';
-            
-            const svgNS = "http://www.w3.org/2000/svg";
-            const svg = document.createElementNS(svgNS, "svg");
-            svg.setAttribute("width", "14"); svg.setAttribute("height", "14");
-            svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
-            svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "3");
+
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNS, 'svg');
+            svg.setAttribute('width', '14'); svg.setAttribute('height', '14');
+            svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+            svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '3');
 
             if (type === 'success') {
-                const poly = document.createElementNS(svgNS, "polyline");
-                poly.setAttribute("points", "20 6 9 17 4 12"); svg.appendChild(poly);
+                const poly = document.createElementNS(svgNS, 'polyline');
+                poly.setAttribute('points', '20 6 9 17 4 12');
+                svg.appendChild(poly);
             } else {
-                const l1 = document.createElementNS(svgNS, "line"); l1.setAttribute("x1", "18"); l1.setAttribute("y1", "6"); l1.setAttribute("x2", "6"); l1.setAttribute("y2", "18");
-                const l2 = document.createElementNS(svgNS, "line"); l2.setAttribute("x1", "6"); l2.setAttribute("y1", "6"); l2.setAttribute("x2", "18"); l2.setAttribute("y2", "18");
+                const l1 = document.createElementNS(svgNS, 'line');
+                l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
+                const l2 = document.createElementNS(svgNS, 'line');
+                l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
                 svg.appendChild(l1); svg.appendChild(l2);
             }
             iconWrap.appendChild(svg);
-            toastText.textContent = message; 
+            toastText.textContent = message;
             toast.classList.add('show');
-            
-            setTimeout(() => toast.classList.remove('show'), 4000);
-        }
 
-        function generateSecure6DigitCode() {
-            const array = new Uint32Array(1);
-            window.crypto.getRandomValues(array);
-            const num = 100000 + (array[0] % 900000);
-            return String(num);
+            setTimeout(() => toast.classList.remove('show'), 4000);
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { session }, error } = await window.db.auth.getSession();
             if (!session || error) {
-                window.location.href = '/auth/login.html';
+                window.location.replace('/auth/login.html');
                 return;
             }
             currentUser = session.user;
 
             await Promise.all([
                 loadWalletBalance(currentUser.id),
-                checkAndLoadCodes(currentUser.id),
-                loadUserPin(currentUser.id)
+                checkAndLoadCodes(currentUser.id)
             ]);
 
             document.getElementById('btn-generate').addEventListener('click', openPinModal);
             document.getElementById('btn-regenerate').addEventListener('click', openPinModal);
-            document.getElementById('btn-copy').addEventListener('click', () => copyPayId());
-            
-            // Keypad Listeners
+            document.getElementById('btn-copy').addEventListener('click', copyPayId);
+
             setupKeypad();
         });
-
-        async function loadUserPin(userId) {
-            const { data: profile } = await window.db.from('profiles').select('transaction_pin').eq('id', userId).single();
-            if (profile && profile.transaction_pin) {
-                userPin = profile.transaction_pin;
-            }
-        }
 
         async function loadWalletBalance(userId) {
             const { data: wallet } = await window.db
@@ -391,7 +374,7 @@
 
             const { data: codes, error } = await window.db
                 .from('pay_ids')
-                .select('*')
+                .select('id, code, status, expires_at, created_at, used_by_platform')
                 .eq('user_id', userId)
                 .order('created_at', { ascending: false })
                 .limit(3);
@@ -418,24 +401,24 @@
             }
         }
 
-        // 🚀 CUSTOM PIN LOGIC
         function updatePinUI() {
             const dots = document.querySelectorAll('.pin-dot');
             dots.forEach((dot, idx) => {
                 if (idx < currentPinInput.length) dot.classList.add('filled');
                 else dot.classList.remove('filled');
             });
-            document.getElementById('modal-submit-pin').disabled = currentPinInput.length !== 4;
+            document.getElementById('modal-submit-pin').disabled = currentPinInput.length !== 4 || isGenerating;
         }
 
         function setupKeypad() {
             document.querySelectorAll('.keypad-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
+                    if (isGenerating) return;
                     const val = btn.getAttribute('data-val');
                     if (val === 'back') {
                         currentPinInput = currentPinInput.slice(0, -1);
-                    } else if (val) {
-                        if (currentPinInput.length < 4) currentPinInput += val;
+                    } else if (/^\d$/.test(val) && currentPinInput.length < 4) {
+                        currentPinInput += val;
                     }
                     updatePinUI();
                 });
@@ -443,12 +426,9 @@
 
             document.getElementById('modal-cancel-pin').addEventListener('click', closePinModal);
 
-            document.getElementById('modal-submit-pin').addEventListener('click', () => {
-                if (!userPin) return showToast('Please set your 4-digit PIN in security settings first.', 'error');
-                if (currentPinInput !== userPin) return showToast('Incorrect PIN. Try again.', 'error');
-                
-                closePinModal();
-                createNewPayId();
+            document.getElementById('modal-submit-pin').addEventListener('click', async () => {
+                if (!/^\d{4}$/.test(currentPinInput) || isGenerating) return;
+                await createNewPayId(currentPinInput);
             });
         }
 
@@ -464,49 +444,51 @@
             updatePinUI();
         }
 
-        async function createNewPayId() {
+        async function createNewPayId(pin) {
+            isGenerating = true;
+            const btnSubmit = document.getElementById('modal-submit-pin');
             const btnGen = document.getElementById('btn-generate');
             const btnRegen = document.getElementById('btn-regenerate');
+
+            btnSubmit.disabled = true;
+            btnSubmit.textContent = 'Verifying...';
             btnGen.disabled = true;
             btnRegen.disabled = true;
-            btnGen.textContent = 'Generating...';
-            btnRegen.textContent = 'Wait...';
 
             try {
-                const newCode = generateSecure6DigitCode();
-
-                const { data: inserted, error } = await window.db
-                    .from('pay_ids')
-                    .insert([{
-                        user_id: currentUser.id,
-                        code: newCode
-                    }])
-                    .select()
-                    .single();
-
+                const { data, error } = await window.db.rpc('generate_user_pay_id', { p_pin: pin });
                 if (error) throw error;
+                if (!data || !data.success) {
+                    currentPinInput = '';
+                    updatePinUI();
+                    showToast(data?.message || 'Incorrect PIN. Try again.', 'error');
+                    return;
+                }
 
-                const expiresMs = new Date(inserted.expires_at).getTime();
-                showActiveCodeUI(inserted.code, expiresMs);
+                closePinModal();
+                const expiresMs = new Date(data.expires_at).getTime();
+                showActiveCodeUI(data.code, expiresMs);
                 showToast('New Pay ID generated!', 'success');
-                
                 await checkAndLoadCodes(currentUser.id);
-
             } catch (err) {
-                showToast(err.message || 'Could not generate Pay ID.', 'error');
+                currentPinInput = '';
+                updatePinUI();
+                showToast(err?.message || 'Could not generate Pay ID.', 'error');
             } finally {
+                isGenerating = false;
+                btnSubmit.textContent = 'Generate';
                 btnGen.disabled = false;
                 btnRegen.disabled = false;
-                btnGen.textContent = 'Generate 6-Digit Pay ID';
-                btnRegen.textContent = 'New Code';
+                updatePinUI();
             }
         }
 
         function showActiveCodeUI(code, expiresMs) {
-            currentRawCode = code;
+            const safeCode = String(code || '');
+            currentRawCode = safeCode;
             document.getElementById('state-empty').style.display = 'none';
             document.getElementById('state-active').style.display = 'block';
-            document.getElementById('active-code-display').textContent = `${code.slice(0, 3)} ${code.slice(3, 6)}`;
+            document.getElementById('active-code-display').textContent = `${safeCode.slice(0, 3)} ${safeCode.slice(3, 6)}`;
 
             if (countdownInterval) clearInterval(countdownInterval);
 
@@ -526,11 +508,8 @@
                     return;
                 }
 
-                if (diffSeconds <= 60) {
-                    badge.classList.add('expiring');
-                } else {
-                    badge.classList.remove('expiring');
-                }
+                if (diffSeconds <= 60) badge.classList.add('expiring');
+                else badge.classList.remove('expiring');
 
                 text.textContent = `Expires in ${mins}:${secs}`;
             };
@@ -542,28 +521,43 @@
         function renderRecentList(codes) {
             const container = document.getElementById('recent-codes-list');
             const nowMs = Date.now();
+            container.textContent = '';
 
-            container.innerHTML = codes.slice(0, 3).map(item => {
+            codes.slice(0, 3).forEach(item => {
                 const isExpired = item.status === 'ACTIVE' && new Date(item.expires_at).getTime() <= nowMs;
-                const displayStatus = isExpired ? 'EXPIRED' : item.status;
-                
+                const displayStatus = isExpired ? 'EXPIRED' : String(item.status || 'EXPIRED');
+
                 let badgeClass = 'status-expired';
                 if (displayStatus === 'USED') badgeClass = 'status-used';
                 else if (displayStatus === 'ACTIVE') badgeClass = 'status-active';
 
                 const dateStr = new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                const platformInfo = item.used_by_platform ? ` • ${item.used_by_platform.replace('_', ' ')}` : '';
+                const platformInfo = item.used_by_platform ? ` • ${String(item.used_by_platform).replace(/_/g, ' ')}` : '';
+                const codeStr = String(item.code || '');
 
-                return `
-                    <div class="history-item">
-                        <div>
-                            <div class="history-code">${item.code.slice(0,3)} ${item.code.slice(3,6)}</div>
-                            <div class="history-meta">${dateStr}${platformInfo}</div>
-                        </div>
-                        <span class="badge-status ${badgeClass}">${displayStatus}</span>
-                    </div>
-                `;
-            }).join('');
+                const row = document.createElement('div');
+                row.className = 'history-item';
+
+                const left = document.createElement('div');
+                const codeEl = document.createElement('div');
+                codeEl.className = 'history-code';
+                codeEl.textContent = `${codeStr.slice(0, 3)} ${codeStr.slice(3, 6)}`;
+
+                const metaEl = document.createElement('div');
+                metaEl.className = 'history-meta';
+                metaEl.textContent = `${dateStr}${platformInfo}`;
+
+                left.appendChild(codeEl);
+                left.appendChild(metaEl);
+
+                const badge = document.createElement('span');
+                badge.className = `badge-status ${badgeClass}`;
+                badge.textContent = displayStatus;
+
+                row.appendChild(left);
+                row.appendChild(badge);
+                container.appendChild(row);
+            });
         }
 
         function copyPayId() {

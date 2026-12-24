@@ -375,6 +375,8 @@
     <script>
         const CLOUDINARY_CLOUD_NAME = "y2tsggmu";
         const CLOUDINARY_UPLOAD_PRESET = "email-img";
+        const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+        const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
 
         let currentMode = 'newsletter';
         let headerLogoUrl = "https://brytpay.name.ng/assets/img/brytpay-logo.png";
@@ -390,6 +392,18 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function safeHttpUrl(raw, fallback = '') {
+            const s = String(raw ?? '').trim();
+            if (!s) return fallback;
+            try {
+                const parsed = new URL(s);
+                if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                    return parsed.href;
+                }
+            } catch (_) {}
+            return fallback;
         }
 
         function getStartOfTodayWatIso() {
@@ -423,13 +437,18 @@
         document.addEventListener('DOMContentLoaded', async () => {
             try {
                 const { data: { session } } = await window.db.auth.getSession();
-                if (!session) { window.location.href = '/auth/login.html'; return; }
-                const { data: adminRecord } = await window.db.from('admins').select('email').eq('email', session.user.email).maybeSingle();
-                if (!adminRecord) { window.location.href = '/dashboard/'; return; }
+                if (!session) { window.location.replace('/auth/login.html'); return; }
+                const userEmail = (session.user.email || '').trim().toLowerCase();
+                const { data: adminRecord } = await window.db
+                    .from('admins')
+                    .select('email')
+                    .ilike('email', userEmail)
+                    .maybeSingle();
+                if (!adminRecord) { window.location.replace('/dashboard/'); return; }
                 document.body.style.display = 'block';
                 await Promise.all([loadAutoMailerSettings(), loadAutoMailerLogs()]);
                 updateLivePreview();
-            } catch (err) { window.location.href = '/dashboard/'; }
+            } catch (_) { window.location.replace('/dashboard/'); }
         });
 
         async function loadAutoMailerSettings() {
@@ -440,14 +459,14 @@
                     .select('enabled, daily_limit, cooldown_days')
                     .eq('id', 1)
                     .single();
-                if (error || !data) throw error || new Error("Settings missing");
+                if (error || !data) throw error || new Error('Settings missing');
 
                 document.getElementById('auto-enabled').value = String(Boolean(data.enabled));
                 document.getElementById('auto-daily-limit').value = data.daily_limit;
                 document.getElementById('auto-cooldown').value = data.cooldown_days;
                 pill.textContent = data.enabled ? `Running (${data.daily_limit}/day)` : 'Paused';
                 pill.className = data.enabled ? 'auto-status-pill on' : 'auto-status-pill off';
-            } catch (err) {
+            } catch (_) {
                 pill.textContent = 'Unavailable';
                 pill.className = 'auto-status-pill off';
             }
@@ -553,14 +572,14 @@
             const cooldownDays = parseInt(document.getElementById('auto-cooldown').value, 10);
 
             if (!Number.isInteger(dailyLimit) || dailyLimit < 1 || dailyLimit > 250) {
-                return alert("Daily limit must be between 1 and 250.");
+                return alert('Daily limit must be between 1 and 250.');
             }
             if (!Number.isInteger(cooldownDays) || cooldownDays < 7 || cooldownDays > 90) {
-                return alert("Cooldown must be between 7 and 90 days.");
+                return alert('Cooldown must be between 7 and 90 days.');
             }
 
             btn.disabled = true;
-            btn.textContent = "Saving...";
+            btn.textContent = 'Saving...';
             try {
                 const { error } = await window.db
                     .from('email_automation_settings')
@@ -578,7 +597,7 @@
                 alert(`Failed to save settings: ${err.message}`);
             } finally {
                 btn.disabled = false;
-                btn.textContent = "Save Settings";
+                btn.textContent = 'Save Settings';
             }
         });
 
@@ -594,42 +613,59 @@
         });
 
         async function handleCloudinaryUpload(event, target) {
-            const file = event.target.files[0];
+            const file = event.target.files && event.target.files[0];
             if (!file) return;
+
+            if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+                event.target.value = '';
+                return alert('Only JPG, PNG, WebP, or GIF images are allowed.');
+            }
+            if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+                event.target.value = '';
+                return alert('Image must be under 8 MB.');
+            }
 
             const statusText = document.getElementById(`upload-status-${target}`);
             const previewImg = document.getElementById(`${target}-preview-img`);
-            statusText.textContent = "Uploading...";
+            statusText.textContent = 'Uploading...';
 
             const formData = new FormData();
-            formData.append("file", file);
-            formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+            formData.append('file', file);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
 
             try {
-                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, { method: "POST", body: formData });
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
                 const data = await res.json();
-                if (!res.ok) throw new Error(data.error?.message || "Upload failed");
+                if (!res.ok) throw new Error(data.error?.message || 'Upload failed');
 
-                if (target === 'middle') middleImageUrl = data.secure_url;
-                else if (target === 'flyer') flyerImageUrl = data.secure_url;
-                else if (target === 'logo') headerLogoUrl = data.secure_url;
+                const secureUrl = safeHttpUrl(data.secure_url);
+                if (!secureUrl || !secureUrl.startsWith('https://res.cloudinary.com/')) {
+                    throw new Error('Unexpected Cloudinary image URL returned.');
+                }
 
-                previewImg.src = data.secure_url;
+                if (target === 'middle') middleImageUrl = secureUrl;
+                else if (target === 'flyer') flyerImageUrl = secureUrl;
+                else if (target === 'logo') headerLogoUrl = secureUrl;
+
+                previewImg.src = secureUrl;
                 previewImg.style.display = 'block';
-                statusText.textContent = "Uploaded successfully!";
+                statusText.textContent = 'Uploaded successfully!';
                 updateLivePreview();
             } catch (err) {
                 alert(`Upload failed: ${err.message}`);
-                statusText.textContent = "Error uploading.";
+                statusText.textContent = 'Error uploading.';
             }
         }
 
         function setMode(mode) {
-            currentMode = mode;
-            document.getElementById('tab-newsletter').className = mode === 'newsletter' ? 'mode-btn active' : 'mode-btn';
-            document.getElementById('tab-flyer').className = mode === 'flyer' ? 'mode-btn active' : 'mode-btn';
-            document.getElementById('newsletter-fields').style.display = mode === 'newsletter' ? 'block' : 'none';
-            document.getElementById('flyer-fields').style.display = mode === 'flyer' ? 'block' : 'none';
+            currentMode = mode === 'flyer' ? 'flyer' : 'newsletter';
+            document.getElementById('tab-newsletter').className = currentMode === 'newsletter' ? 'mode-btn active' : 'mode-btn';
+            document.getElementById('tab-flyer').className = currentMode === 'flyer' ? 'mode-btn active' : 'mode-btn';
+            document.getElementById('newsletter-fields').style.display = currentMode === 'newsletter' ? 'block' : 'none';
+            document.getElementById('flyer-fields').style.display = currentMode === 'flyer' ? 'block' : 'none';
             updateLivePreview();
         }
 
@@ -652,16 +688,16 @@
             `;
 
             if (currentMode === 'flyer') {
-                const clickUrl = document.getElementById('flyer-click-url').value || 'https://brytpay.name.ng';
-                const flyerSrc = flyerImageUrl || 'https://via.placeholder.com/600x800.png?text=Flyer+Preview';
+                const clickUrl = safeHttpUrl(document.getElementById('flyer-click-url').value, 'https://brytpay.name.ng');
+                const flyerSrc = safeHttpUrl(flyerImageUrl, 'https://via.placeholder.com/600x800.png?text=Flyer+Preview');
 
                 return `
                 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8fafc; padding: 10px 0;">
                     <tr><td align="center">
                         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0; padding-bottom: 16px;">
                             <tr><td align="center" style="padding: 0;">
-                                <a href="${clickUrl}" target="_blank" style="display: block; text-decoration: none;">
-                                    <img src="${flyerSrc}" alt="Announcement" style="display: block; width: 100%; max-width: 600px; height: auto; border: none;">
+                                <a href="${esc(clickUrl)}" target="_blank" rel="noopener noreferrer" style="display: block; text-decoration: none;">
+                                    <img src="${esc(flyerSrc)}" alt="Announcement" style="display: block; width: 100%; max-width: 600px; height: auto; border: none;">
                                 </a>
                             </td></tr>
                             ${emailFooter}
@@ -670,26 +706,30 @@
                 </table>`;
             }
 
-            const intro = document.getElementById('nl-intro').value.replace(/\n/g, '<br>') || 'Intro message...';
-            const body = document.getElementById('nl-body').value.replace(/\n/g, '<br>');
-            const ctaLabel = document.getElementById('cta-label').value;
-            const ctaUrl = document.getElementById('cta-url').value;
+            const introRaw = document.getElementById('nl-intro').value || 'Intro message...';
+            const bodyRaw = document.getElementById('nl-body').value || '';
+            const intro = esc(introRaw).replace(/\n/g, '<br>');
+            const body = esc(bodyRaw).replace(/\n/g, '<br>');
+            const ctaLabel = document.getElementById('cta-label').value.trim();
+            const ctaUrl = safeHttpUrl(document.getElementById('cta-url').value);
+            const safeLogo = safeHttpUrl(headerLogoUrl, 'https://brytpay.name.ng/assets/img/brytpay-logo.png');
+            const safeMiddle = safeHttpUrl(middleImageUrl);
 
             let imageBlock = '';
-            if (middleImageUrl) {
-                imageBlock = `<tr><td align="center" style="padding: 0 0 16px 0;"><img src="${middleImageUrl}" style="width: 100%; max-width: 500px; height: auto; border-radius: 6px; display: block; margin: 0 auto;"></td></tr>`;
+            if (safeMiddle) {
+                imageBlock = `<tr><td align="center" style="padding: 0 0 16px 0;"><img src="${esc(safeMiddle)}" alt="Update" style="width: 100%; max-width: 500px; height: auto; border-radius: 6px; display: block; margin: 0 auto;"></td></tr>`;
             }
 
             let ctaBlock = '';
             if (ctaLabel && ctaUrl) {
-                ctaBlock = `<tr><td align="center" style="padding: 8px 0 18px 0;"><a href="${ctaUrl}" target="_blank" style="background-color: #1D5ED0; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-family: sans-serif; font-size: 14px; display: inline-block;">${ctaLabel}</a></td></tr>`;
+                ctaBlock = `<tr><td align="center" style="padding: 8px 0 18px 0;"><a href="${esc(ctaUrl)}" target="_blank" rel="noopener noreferrer" style="background-color: #1D5ED0; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-family: sans-serif; font-size: 14px; display: inline-block;">${esc(ctaLabel)}</a></td></tr>`;
             }
 
             return `
             <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f8fafc; padding: 10px 0;">
                 <tr><td align="center">
                     <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; background: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0; overflow: hidden; padding: 22px 18px;">
-                        <tr><td align="center" style="padding-bottom: 18px;"><img src="${headerLogoUrl}" alt="BRYT Pay" height="36" style="height: 36px; width: auto; object-fit: contain; display: block;"></td></tr>
+                        <tr><td align="center" style="padding-bottom: 18px;"><img src="${esc(safeLogo)}" alt="BRYT Pay" height="36" style="height: 36px; width: auto; object-fit: contain; display: block;"></td></tr>
                         <tr><td style="font-family: sans-serif; font-size: 14px; color: #1e293b; line-height: 1.6; padding-bottom: 14px;">${intro}</td></tr>
                         ${imageBlock}
                         <tr><td style="font-family: sans-serif; font-size: 13.5px; color: #475569; line-height: 1.6; padding-bottom: 16px;">${body}</td></tr>
@@ -700,7 +740,9 @@
             </table>`;
         }
 
-        function updateLivePreview() { document.getElementById('live-preview-box').innerHTML = generateEmailHtml(true); }
+        function updateLivePreview() {
+            document.getElementById('live-preview-box').innerHTML = generateEmailHtml(true);
+        }
 
         ['nl-intro', 'nl-body', 'cta-label', 'cta-url', 'flyer-click-url'].forEach(id => {
             const el = document.getElementById(id);
@@ -708,25 +750,34 @@
         });
 
         document.getElementById('btn-dispatch').addEventListener('click', async () => {
-            if (validRecipients.length === 0) return alert("Please enter at least one recipient.");
-            if (validRecipients.length > 300) return alert("Limit is 300 recipients.");
+            if (validRecipients.length === 0) return alert('Please enter at least one recipient.');
+            if (validRecipients.length > 300) return alert('Limit is 300 recipients.');
 
             const subject = document.getElementById('email-subject').value.trim();
-            if (!subject) return alert("Subject line required.");
+            if (!subject) return alert('Subject line required.');
+
+            if (currentMode === 'flyer' && !flyerImageUrl) {
+                return alert('Please upload a flyer image before sending.');
+            }
+
+            const ok = confirm(
+                `Send broadcast "${subject}" to ${validRecipients.length} recipient(s) via email and push?`
+            );
+            if (!ok) return;
 
             const fullHtml = generateEmailHtml(false);
             const btn = document.getElementById('btn-dispatch');
-            const originalText = btn.innerHTML;
+            const originalHTML = btn.innerHTML;
 
-            btn.innerHTML = "Sending...";
+            btn.textContent = 'Sending...';
             btn.disabled = true;
 
             try {
                 const { data, error } = await window.db.functions.invoke('send-broadcast', {
-                    body: { recipients: validRecipients, subject: subject, rawCompiledHtml: fullHtml, sendEmail: true, sendPush: true }
+                    body: { recipients: validRecipients, subject, rawCompiledHtml: fullHtml, sendEmail: true, sendPush: true }
                 });
                 if (error) throw new Error(error.message);
-                if (data && !data.success) throw new Error(data.error || "Failed to dispatch");
+                if (data && !data.success) throw new Error(data.error || 'Failed to dispatch');
 
                 alert(`Success! ${data.message}`);
                 recipientInput.value = '';
@@ -737,7 +788,7 @@
             } catch (err) {
                 alert(`Error: ${err.message}`);
             } finally {
-                btn.innerHTML = originalText;
+                btn.innerHTML = originalHTML;
                 btn.disabled = false;
             }
         });

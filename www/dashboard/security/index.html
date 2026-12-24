@@ -187,19 +187,29 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { session } } = await window.db.auth.getSession();
-            if (!session) return window.location.href = '/auth/login.html';
+            if (!session) return window.location.replace('/auth/login.html');
             const user = session.user;
+
+            // Enforce digits-only on PIN and OTP inputs
+            ['old-pin', 'new-pin', 'confirm-pin', 'otp-code', 'reset-new-pin'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.addEventListener('input', () => {
+                        el.value = el.value.replace(/\D/g, '');
+                    });
+                }
+            });
 
             let toastTimeout;
             const showAppToast = (msg, isError = false) => {
                 const toast = document.getElementById('bryt-toast');
                 const icon = document.getElementById('toast-icon');
                 const message = document.getElementById('toast-message');
-                
+
                 clearTimeout(toastTimeout);
-                
+
                 toast.className = `bryt-toast ${isError ? 'error' : 'success'} show`;
-                icon.innerHTML = isError 
+                icon.innerHTML = isError
                     ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
                     : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
                 message.textContent = msg;
@@ -208,9 +218,10 @@
             };
 
             const validatePassword = (pass) => {
-                if (pass.length < 8) return "Password must be at least 8 characters.";
-                if (!/[A-Z]/.test(pass)) return "Password must contain at least 1 uppercase letter.";
-                if (!/[0-9]/.test(pass)) return "Password must contain at least 1 number.";
+                if (pass.length < 8) return 'Password must be at least 8 characters.';
+                if (!/[A-Z]/.test(pass)) return 'Password must contain at least 1 uppercase letter.';
+                if (!/[a-z]/.test(pass)) return 'Password must contain at least 1 lowercase letter.';
+                if (!/[0-9]/.test(pass)) return 'Password must contain at least 1 number.';
                 return null;
             };
 
@@ -233,7 +244,7 @@
                 box.className = `status-banner status-${type}`;
                 box.textContent = msg;
                 box.style.display = 'block';
-                setTimeout(() => box.style.display = 'none', 4000);
+                setTimeout(() => { box.style.display = 'none'; }, 4000);
             };
 
             // STANDARD CHANGE PASSWORD
@@ -244,58 +255,85 @@
                 const btn = document.getElementById('btn-update-pass');
 
                 if (!oldPass) return showStatus('pass-status', 'error', 'Please enter your current password.');
-                
+
                 const passError = validatePassword(pass1);
                 if (passError) return showStatus('pass-status', 'error', passError);
                 if (pass1 !== pass2) return showStatus('pass-status', 'error', 'New passwords do not match.');
+                if (pass1 === oldPass) return showStatus('pass-status', 'error', 'New password must be different from your current password.');
 
-                btn.disabled = true; btn.textContent = 'Verifying...';
+                btn.disabled = true;
+                btn.textContent = 'Verifying...';
 
-                const { error: verifyError } = await window.db.auth.signInWithPassword({ email: user.email, password: oldPass });
-                if (verifyError) {
-                    showStatus('pass-status', 'error', 'Incorrect current password.');
-                    btn.disabled = false; btn.textContent = 'Update Password';
-                    return;
+                try {
+                    const { error: verifyError } = await window.db.auth.signInWithPassword({
+                        email: user.email,
+                        password: oldPass
+                    });
+                    if (verifyError) {
+                        showStatus('pass-status', 'error', 'Incorrect current password.');
+                        return;
+                    }
+
+                    btn.textContent = 'Updating...';
+                    const { error } = await window.db.auth.updateUser({ password: pass1 });
+
+                    if (error) {
+                        showStatus('pass-status', 'error', error.message);
+                    } else {
+                        showAppToast('Password updated successfully!');
+                        document.getElementById('old-pass').value = '';
+                        document.getElementById('new-pass').value = '';
+                        document.getElementById('confirm-pass').value = '';
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Update Password';
                 }
-
-                btn.textContent = 'Updating...';
-                const { error } = await window.db.auth.updateUser({ password: pass1 });
-                
-                if (error) {
-                    showStatus('pass-status', 'error', error.message);
-                } else {
-                    showAppToast('Password updated successfully!');
-                    document.getElementById('old-pass').value = ''; document.getElementById('new-pass').value = ''; document.getElementById('confirm-pass').value = '';
-                }
-                btn.disabled = false; btn.textContent = 'Update Password';
             });
 
-            // STANDARD CHANGE PIN
+            // SERVER-SIDE CHANGE PIN (Shared 5-Attempt Lockout, Zero Client PIN Exposure)
             document.getElementById('btn-update-pin').addEventListener('click', async () => {
-                const oldPin = document.getElementById('old-pin').value;
-                const newPin = document.getElementById('new-pin').value;
-                const confirmPin = document.getElementById('confirm-pin').value;
+                const oldPin = document.getElementById('old-pin').value.replace(/\D/g, '');
+                const newPin = document.getElementById('new-pin').value.replace(/\D/g, '');
+                const confirmPin = document.getElementById('confirm-pin').value.replace(/\D/g, '');
                 const btn = document.getElementById('btn-update-pin');
 
-                if (oldPin.length !== 4 || newPin.length !== 4) return showStatus('pin-status', 'error', 'PIN must be exactly 4 digits.');
-                if (newPin !== confirmPin) return showStatus('pin-status', 'error', 'New PINs do not match.');
-
-                btn.disabled = true; btn.textContent = 'Verifying...';
-
-                const { data: profile } = await window.db.from('profiles').select('transaction_pin').eq('id', user.id).single();
-                if (!profile || profile.transaction_pin !== oldPin) {
-                    showStatus('pin-status', 'error', 'Incorrect Current PIN.');
-                    btn.disabled = false; btn.textContent = 'Update Transaction PIN';
-                    return;
+                if (!/^\d{4}$/.test(oldPin) || !/^\d{4}$/.test(newPin)) {
+                    return showStatus('pin-status', 'error', 'PIN must be exactly 4 digits.');
+                }
+                if (newPin !== confirmPin) {
+                    return showStatus('pin-status', 'error', 'New PINs do not match.');
+                }
+                if (newPin === oldPin) {
+                    return showStatus('pin-status', 'error', 'New PIN must be different from your current PIN.');
                 }
 
-                const { error } = await window.db.from('profiles').update({ transaction_pin: newPin }).eq('id', user.id);
-                if (error) showStatus('pin-status', 'error', 'Error updating PIN.');
-                else {
+                btn.disabled = true;
+                btn.textContent = 'Updating...';
+
+                try {
+                    const { data, error } = await window.db.rpc('change_user_pin', {
+                        p_old_pin: oldPin,
+                        p_new_pin: newPin
+                    });
+
+                    if (error) throw error;
+                    if (!data || !data.success) {
+                        showStatus('pin-status', 'error', data?.message || 'Incorrect Current PIN.');
+                        document.getElementById('old-pin').value = '';
+                        return;
+                    }
+
                     showAppToast('PIN updated successfully!');
-                    document.getElementById('old-pin').value = ''; document.getElementById('new-pin').value = ''; document.getElementById('confirm-pin').value = '';
+                    document.getElementById('old-pin').value = '';
+                    document.getElementById('new-pin').value = '';
+                    document.getElementById('confirm-pin').value = '';
+                } catch (err) {
+                    showStatus('pin-status', 'error', err?.message || 'Error updating PIN.');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = 'Update Transaction PIN';
                 }
-                btn.disabled = false; btn.textContent = 'Update Transaction PIN';
             });
 
             // SMART FORGOT RECOVERY MODAL LOGIC
@@ -305,8 +343,8 @@
             const otpDesc = document.getElementById('otp-desc');
             const btnSendOtp = document.getElementById('btn-send-otp');
             const btnVerifyOtp = document.getElementById('btn-verify-otp');
-            
-            let currentResetMode = ''; 
+
+            let currentResetMode = '';
 
             document.getElementById('btn-forgot-pin').addEventListener('click', () => {
                 currentResetMode = 'pin';
@@ -326,17 +364,18 @@
 
             document.getElementById('btn-close-otp').addEventListener('click', () => {
                 otpModal.classList.remove('active');
-                step1.style.display = 'block'; step2.style.display = 'none';
+                step1.style.display = 'block';
+                step2.style.display = 'none';
                 otpDesc.textContent = 'Click below to send a secure 6-digit recovery code to your registered email.';
                 document.getElementById('otp-code').value = '';
                 document.getElementById('reset-new-pin').value = '';
                 document.getElementById('reset-new-pass').value = '';
             });
 
-            // SEND CODE (Enforces 1/Day Rule)
             btnSendOtp.addEventListener('click', async () => {
-                btnSendOtp.disabled = true; btnSendOtp.textContent = 'Sending...';
-                
+                btnSendOtp.disabled = true;
+                btnSendOtp.textContent = 'Sending...';
+
                 try {
                     const todayStr = new Date().toISOString().split('T')[0];
 
@@ -345,61 +384,83 @@
                         if (error) throw error;
                         if (data && data.error) throw new Error(data.error);
                     } else {
-                        const { data: pData } = await window.db.from('profiles').select('last_pass_reset_date').eq('id', user.id).single();
+                        const { data: pData } = await window.db
+                            .from('profiles')
+                            .select('last_pass_reset_date')
+                            .eq('id', user.id)
+                            .single();
                         if (pData && pData.last_pass_reset_date === todayStr) {
-                            throw new Error("Daily limit reached. You can only reset your password once per day.");
+                            throw new Error('Daily limit reached. You can only reset your password once per day.');
                         }
                         const { error } = await window.db.auth.resetPasswordForEmail(user.email);
                         if (error) throw error;
-                        
+
                         await window.db.from('profiles').update({ last_pass_reset_date: todayStr }).eq('id', user.id);
                     }
 
-                    step1.style.display = 'none'; step2.style.display = 'block';
-                    otpDesc.innerHTML = `<span style="color: #10b981; font-weight: bold;">Code sent!</span> Enter the 6-digit code below along with your new ${currentResetMode === 'pin' ? 'PIN.' : 'Password.'}`;
+                    step1.style.display = 'none';
+                    step2.style.display = 'block';
+                    otpDesc.textContent = '';
+                    const span = document.createElement('span');
+                    span.style.cssText = 'color: #10b981; font-weight: bold;';
+                    span.textContent = 'Code sent!';
+                    otpDesc.appendChild(span);
+                    otpDesc.appendChild(document.createTextNode(
+                        ` Enter the 6-digit code below along with your new ${currentResetMode === 'pin' ? 'PIN.' : 'Password.'}`
+                    ));
                 } catch (err) {
-                    showAppToast(err.message || 'Error sending code.', true);
+                    showAppToast(err?.message || 'Error sending code.', true);
                 }
-                
-                btnSendOtp.disabled = false; btnSendOtp.textContent = 'Send Recovery Code';
+
+                btnSendOtp.disabled = false;
+                btnSendOtp.textContent = 'Send Recovery Code';
             });
 
-            // VERIFY CODE
             btnVerifyOtp.addEventListener('click', async () => {
-                const otp = document.getElementById('otp-code').value;
-                if (otp.length !== 6) return showAppToast("Please enter the 6-digit code from your email.", true);
-                
-                btnVerifyOtp.disabled = true; btnVerifyOtp.textContent = 'Verifying...';
-                
+                const otp = document.getElementById('otp-code').value.replace(/\D/g, '');
+                if (!/^\d{6}$/.test(otp)) {
+                    return showAppToast('Please enter the 6-digit code from your email.', true);
+                }
+
+                btnVerifyOtp.disabled = true;
+                btnVerifyOtp.textContent = 'Verifying...';
+
                 try {
                     if (currentResetMode === 'pin') {
-                        const newPin = document.getElementById('reset-new-pin').value;
-                        if (newPin.length !== 4) throw new Error("Your new PIN must be exactly 4 digits.");
-                        
-                        const { data, error } = await window.db.functions.invoke('reset-pin', { body: { action: 'verify', otp, newPin } });
+                        const newPin = document.getElementById('reset-new-pin').value.replace(/\D/g, '');
+                        if (!/^\d{4}$/.test(newPin)) throw new Error('Your new PIN must be exactly 4 digits.');
+
+                        const { data, error } = await window.db.functions.invoke('reset-pin', {
+                            body: { action: 'verify', otp, newPin }
+                        });
                         if (error) throw error;
                         if (data && data.error) throw new Error(data.error);
-                        
-                        showAppToast("Success! Your transaction PIN has been reset.");
+
+                        showAppToast('Success! Your transaction PIN has been reset.');
                     } else {
                         const newPass = document.getElementById('reset-new-pass').value;
                         const passError = validatePassword(newPass);
                         if (passError) throw new Error(passError);
-                        
-                        const { error: otpErr } = await window.db.auth.verifyOtp({ email: user.email, token: otp, type: 'recovery' });
+
+                        const { error: otpErr } = await window.db.auth.verifyOtp({
+                            email: user.email,
+                            token: otp,
+                            type: 'recovery'
+                        });
                         if (otpErr) throw otpErr;
 
                         const { error: passErr } = await window.db.auth.updateUser({ password: newPass });
                         if (passErr) throw passErr;
-                        
-                        showAppToast("Success! Your password has been reset.");
+
+                        showAppToast('Success! Your password has been reset.');
                     }
-                    document.getElementById('btn-close-otp').click(); 
+                    document.getElementById('btn-close-otp').click();
                 } catch (err) {
-                    showAppToast(err.message || 'Error verifying code.', true);
+                    showAppToast(err?.message || 'Error verifying code.', true);
                 }
-                
-                btnVerifyOtp.disabled = false; btnVerifyOtp.textContent = 'Verify & Reset';
+
+                btnVerifyOtp.disabled = false;
+                btnVerifyOtp.textContent = 'Verify & Reset';
             });
         });
     </script>

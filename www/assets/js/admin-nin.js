@@ -1,6 +1,22 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await window.db.auth.getSession();
-    if (!session) return window.location.href = '/auth/login.html'; 
+    if (!session) { window.location.replace('/auth/login.html'); return; }
+
+    const userEmail = (session.user.email || '').trim().toLowerCase();
+    const { data: adminRecord } = await window.db
+        .from('admins')
+        .select('email')
+        .ilike('email', userEmail)
+        .maybeSingle();
+
+    if (!adminRecord) {
+        alert('Security Alert: Admin privileges required.');
+        window.location.replace('/dashboard/');
+        return;
+    }
+
+    const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+    const ALLOWED_EXTS = new Set(['pdf', 'jpg', 'jpeg', 'png']);
 
     const tbody = document.getElementById('admin-orders-body');
     const modal = document.getElementById('admin-modal');
@@ -15,29 +31,73 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     statusSelect.addEventListener('change', () => {
         uploadSection.style.display = statusSelect.value === 'COMPLETED' ? 'block' : 'none';
-        if (statusSelect.value !== 'COMPLETED') fileInput.value = ''; 
+        if (statusSelect.value !== 'COMPLETED') fileInput.value = '';
     });
 
+    function renderEmptyRow(msg, color = '') {
+        tbody.textContent = '';
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 3;
+        td.style.cssText = `text-align: center; padding: 20px;${color ? ` color: ${color};` : ''}`;
+        td.textContent = msg;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+    }
+
     function renderOrders(ordersToRender) {
-        tbody.innerHTML = '';
-        if (ordersToRender.length === 0) return tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; padding: 20px;">No orders found.</td></tr>';
+        tbody.textContent = '';
+        if (!ordersToRender || ordersToRender.length === 0) {
+            renderEmptyRow('No orders found.');
+            return;
+        }
 
         ordersToRender.forEach(order => {
-            const badgeClass = order.status === 'COMPLETED' ? 'badge-completed' : (order.status === 'PROCESSING' || order.status === 'PAID' ? 'badge-processing' : 'badge-failed');
+            const badgeClass = order.status === 'COMPLETED'
+                ? 'badge-completed'
+                : (order.status === 'PROCESSING' || order.status === 'PAID' ? 'badge-processing' : 'badge-failed');
+
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><div class="service-col"><img src="../../assets/img/nimc-logo.png" style="width:24px;" alt="NIN"><span>${order.service_type || 'NIN Slip'}</span></div></td>
-                <td><span class="order-ref">${order.order_reference}</span></td>
-                <td><span class="status-badge ${badgeClass}">${order.status}</span></td>
-            `;
+
+            const tdSvc = document.createElement('td');
+            const svcCol = document.createElement('div');
+            svcCol.className = 'service-col';
+
+            const img = document.createElement('img');
+            img.src = '../../assets/img/nimc-logo.png';
+            img.style.width = '24px';
+            img.alt = 'NIN';
+            img.onerror = () => { img.onerror = null; img.src = '../../assets/img/brytpay-logo1.png'; };
+
+            const svcSpan = document.createElement('span');
+            svcSpan.textContent = order.service_type || 'NIN Slip';
+
+            svcCol.appendChild(img);
+            svcCol.appendChild(svcSpan);
+            tdSvc.appendChild(svcCol);
+
+            const tdRef = document.createElement('td');
+            const refSpan = document.createElement('span');
+            refSpan.className = 'order-ref';
+            refSpan.textContent = order.order_reference || '---';
+            tdRef.appendChild(refSpan);
+
+            const tdStatus = document.createElement('td');
+            const stSpan = document.createElement('span');
+            stSpan.className = `status-badge ${badgeClass}`;
+            stSpan.textContent = order.status || 'PAID';
+            tdStatus.appendChild(stSpan);
+
+            tr.appendChild(tdSvc);
+            tr.appendChild(tdRef);
+            tr.appendChild(tdStatus);
 
             tr.addEventListener('click', () => {
                 currentOrder = order;
-                document.getElementById('modal-order-ref').textContent = order.order_reference;
-                document.getElementById('modal-name').textContent = order.customer_full_name;
-                document.getElementById('modal-reg').textContent = `${order.identifier_value} (${order.identifier_type})`;
-                
-                // 🚀 FIXED: Added WhatsApp and Email injection
+                fileInput.value = '';
+                document.getElementById('modal-order-ref').textContent = order.order_reference || '---';
+                document.getElementById('modal-name').textContent = order.customer_full_name || '---';
+                document.getElementById('modal-reg').textContent = `${order.identifier_value || 'N/A'} (${order.identifier_type || 'N/A'})`;
                 document.getElementById('modal-whatsapp').textContent = order.whatsapp_number || 'N/A';
                 document.getElementById('modal-email').textContent = order.email || 'N/A';
 
@@ -51,12 +111,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function loadAdminOrders() {
-        const { data } = await window.db.rpc('admin_get_all_nin_orders');
+        const { data, error } = await window.db.rpc('admin_get_all_nin_orders');
+        if (error) {
+            renderEmptyRow(`Could not load orders: ${error.message}`, '#ef4444');
+            return;
+        }
         allOrders = data || [];
         renderOrders(allOrders);
     }
 
-    document.getElementById('modal-cancel').addEventListener('click', () => modal.style.display = 'none');
+    document.getElementById('modal-cancel').addEventListener('click', () => { modal.style.display = 'none'; });
 
     saveBtn.addEventListener('click', async () => {
         if (!currentOrder) return;
@@ -67,15 +131,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             return alert('You must upload the document to mark this order as COMPLETED.');
         }
 
-        saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
 
         try {
             if (newStatus === 'COMPLETED' && fileInput.files.length > 0) {
-                saveBtn.textContent = 'Uploading Slip...';
                 const file = fileInput.files[0];
-                const fileExt = file.name.split('.').pop();
+                const fileExt = (file.name.split('.').pop() || '').toLowerCase();
+                if (!ALLOWED_EXTS.has(fileExt)) {
+                    throw new Error('Only PDF, JPG, JPEG, or PNG files are permitted.');
+                }
+                if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+                    throw new Error('File must be under 10 MB.');
+                }
+
+                saveBtn.textContent = 'Uploading Slip...';
                 const filePath = `${currentOrder.user_id}/${currentOrder.id}.${fileExt}`;
-                
+
                 const { error: uploadError } = await window.db.storage
                     .from('nin_documents')
                     .upload(filePath, file, { upsert: true });
@@ -86,21 +158,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             saveBtn.textContent = 'Finalizing...';
             const { error: rpcError } = await window.db.rpc('admin_update_nin_status', {
-                p_order_id: currentOrder.id, 
-                p_status: newStatus, 
-                p_notes: notesInput.value || null, 
+                p_order_id: currentOrder.id,
+                p_status: newStatus,
+                p_notes: notesInput.value.trim() || null,
                 p_doc_path: documentPath || currentOrder.document_path || null
             });
 
-            if (rpcError) throw rpcError; 
+            if (rpcError) throw rpcError;
 
             alert(`Order updated to ${newStatus}. Email webhook triggered!`);
             modal.style.display = 'none';
-            loadAdminOrders();
+            await loadAdminOrders();
         } catch (err) {
-            alert(err.message); 
+            alert(err?.message || 'Could not update order.');
         } finally {
-            saveBtn.disabled = false; saveBtn.textContent = 'Save & Dispatch';
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Save & Dispatch';
         }
     });
 

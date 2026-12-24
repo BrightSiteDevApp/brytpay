@@ -1,12 +1,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    // ==========================================
-    // 🧹 MASTER SECURITY RESET
-    // ==========================================
+    // Master security reset
     sessionStorage.removeItem('bryt_unlocked');
 
-    // ==========================================
-    // 🚀 TEST & REVIEWER OVERRIDE CONFIG
-    // ==========================================
+    // Play Store reviewer test accounts (keep password in memory only, never localStorage)
     const TEST_REVIEWER_EMAILS = [
         'test@gmail.com',
         'test@brytpay.name.ng',
@@ -17,23 +13,52 @@ document.addEventListener('DOMContentLoaded', async () => {
     const PWD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-    // ==========================================
-    // 🛡️ SMART REDIRECT HELPER (Anti-Open Redirect)
-    // ==========================================
+    // Hardened same-origin redirect helper (blocks /%2Fevil.com, /\evil.com, javascript:, etc.)
     const handleSmartRedirect = () => {
-        const urlParams = new URLSearchParams(window.location.search);
-        const redirectUrl = urlParams.get('redirect');
+        const fallback = '/dashboard/index.html';
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const rawRedirect = (urlParams.get('redirect') || '').trim();
+            if (!rawRedirect) {
+                window.location.replace(fallback);
+                return;
+            }
 
-        if (redirectUrl && redirectUrl.startsWith('/') && !redirectUrl.startsWith('//')) {
-            window.location.href = decodeURIComponent(redirectUrl);
-        } else {
-            window.location.href = '/dashboard/index.html';
+            const decoded = decodeURIComponent(rawRedirect).trim();
+            if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.includes('\\')) {
+                window.location.replace(fallback);
+                return;
+            }
+
+            const parsed = new URL(decoded, window.location.origin);
+            if (parsed.origin !== window.location.origin || parsed.pathname.toLowerCase().startsWith('/auth/')) {
+                window.location.replace(fallback);
+                return;
+            }
+
+            window.location.replace(parsed.pathname + parsed.search + parsed.hash);
+        } catch (_) {
+            window.location.replace(fallback);
         }
     };
 
-    // ==========================================
-    // ⏱️ INSTANT SESSION CHECK (Web Version)
-    // ==========================================
+    const setHeaderContent = (container, heading, bodyText, highlightedText = '') => {
+        if (!container) return;
+        container.textContent = '';
+        const h1 = document.createElement('h1');
+        h1.textContent = heading;
+        const p = document.createElement('p');
+        p.appendChild(document.createTextNode(bodyText));
+        if (highlightedText) {
+            const strong = document.createElement('strong');
+            strong.style.color = 'var(--text-main)';
+            strong.textContent = highlightedText;
+            p.appendChild(strong);
+        }
+        container.appendChild(h1);
+        container.appendChild(p);
+    };
+
     const { data: { session } } = await window.db.auth.getSession();
     if (session) {
         handleSmartRedirect();
@@ -65,13 +90,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (errorEl) errorEl.style.display = 'none';
     };
 
-    // ==========================================
-    // 💬 HUMAN-FRIENDLY ERROR TRANSLATOR
-    // ==========================================
     const formatAuthError = (err, context = 'general') => {
         const raw = String(err?.message || err || '').toLowerCase();
 
-        // Network & connectivity issues
         if (
             raw.includes('failed to fetch') ||
             raw.includes('networkerror') ||
@@ -81,8 +102,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         ) {
             return 'Connection issue. Please check your internet connection and try again.';
         }
-
-        // Rate limiting / cooldowns
         if (
             raw.includes('rate limit') ||
             raw.includes('too many requests') ||
@@ -92,8 +111,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         ) {
             return 'Too many attempts right now. Please wait about 60 seconds and try again.';
         }
-
-        // Duplicate email
         if (
             raw.includes('user already registered') ||
             raw.includes('already been registered') ||
@@ -101,33 +118,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         ) {
             return 'This email address is already registered on BRYT Pay. Please sign in instead.';
         }
-
-        // Duplicate phone / unique constraint
         if (raw.includes('duplicate key') || raw.includes('phone_number')) {
             return 'This phone number is already registered on BRYT Pay with another account. Please sign in or use a different number.';
         }
-
-        // Masked Supabase signup trigger failure
         if (raw.includes('database error saving new user') || raw.includes('database error')) {
             return 'We could not complete your sign-up. This phone number or email may already be linked to another BRYT Pay account — please try signing in or contact support.';
         }
-
-        // Invalid login credentials
         if (raw.includes('invalid login credentials') || raw.includes('invalid_credentials')) {
             return 'Incorrect email address or password. Please check your details and try again.';
         }
-
-        // Unverified email
         if (raw.includes('email not confirmed')) {
             return 'Your email address has not been verified yet. Please check your inbox for your 6-digit verification code.';
         }
-
-        // Account suspended / banned
         if (raw.includes('banned') || raw.includes('suspended') || raw.includes('disabled')) {
             return 'This account is currently restricted. Please contact BRYT Pay support on WhatsApp (0915 337 5488).';
         }
-
-        // OTP verification errors
         if (
             context === 'otp' ||
             raw.includes('otp_expired') ||
@@ -136,36 +141,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         ) {
             return 'That 6-digit code is incorrect or has expired. Please double-check your email or request a new code.';
         }
-
-        // Password reset: same password
         if (raw.includes('different from the old password') || raw.includes('same_password')) {
             return 'Please choose a new password that is different from your previous password.';
         }
-
-        // Weak password
         if (raw.includes('password should be at least') || raw.includes('weak_password')) {
             return 'Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.';
         }
-
-        // Invalid email format
         if (raw.includes('unable to validate email') || raw.includes('invalid email') || raw.includes('email_address_invalid')) {
             return 'Please enter a valid email address.';
         }
 
-        // Clean contextual fallbacks (never expose raw technical strings)
-        if (context === 'signup') {
-            return 'We could not create your account right now. Please check your details and try again.';
-        }
-        if (context === 'login') {
-            return 'We could not sign you in right now. Please check your email and password and try again.';
-        }
-        if (context === 'reset') {
-            return 'We could not complete your password reset right now. Please request a fresh code and try again.';
-        }
+        if (context === 'signup') return 'We could not create your account right now. Please check your details and try again.';
+        if (context === 'login') return 'We could not sign you in right now. Please check your email and password and try again.';
+        if (context === 'reset') return 'We could not complete your password reset right now. Please request a fresh code and try again.';
         return 'Something went wrong. Please try again in a moment.';
     };
 
-    // Enforce digits-only on phone and OTP inputs
     ['phone', 'signup-otp-code', 'login-otp-code', 'reset-otp'].forEach((id) => {
         const el = document.getElementById(id);
         if (el) {
@@ -175,18 +166,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // ==========================================
-    // --- PASSWORD VISIBILITY TOGGLE ---
-    // ==========================================
+    // Password visibility toggle
     document.querySelectorAll('.toggle-password').forEach((toggle) => {
         toggle.addEventListener('click', function () {
             const input = this.previousElementSibling;
+            if (!input) return;
             if (input.type === 'password') {
                 input.type = 'text';
-                this.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+                this.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
             } else {
                 input.type = 'password';
-                this.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+                this.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
             }
         });
     });
@@ -237,42 +227,32 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
             const btn = document.getElementById('signup-btn');
 
-            regName = document.getElementById('fullname').value.trim();
+            regName = document.getElementById('fullname').value.trim().slice(0, 120);
             regPhone = document.getElementById('phone').value.replace(/\D/g, '').trim();
-            regEmail = document.getElementById('email').value.trim().toLowerCase();
+            regEmail = document.getElementById('email').value.trim().toLowerCase().slice(0, 120);
             const pwd = pwdInput.value;
             const confirmPwd = confirmPwdInput.value;
             const isTestAccount = TEST_REVIEWER_EMAILS.includes(regEmail);
 
-            // Capture & Sanitize Referral Code
             const refCodeInput = document.getElementById('referral-code');
             const refCode = refCodeInput ? refCodeInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';
 
-            if (regName.length < 2) {
-                return showError('Please enter your full name.');
-            }
-            if (!/^\d{11}$/.test(regPhone)) {
+            if (regName.length < 2) return showError('Please enter your full name.');
+            if (!/^0[789][01]\d{8}$/.test(regPhone) && !/^\d{11}$/.test(regPhone)) {
                 return showError('Please enter a valid 11-digit phone number (e.g. 08012345678).');
             }
-            if (!EMAIL_REGEX.test(regEmail)) {
-                return showError('Please enter a valid email address.');
-            }
-            if (refCode && refCode.length !== 4) {
-                return showError('Referral code must be 4 characters, or leave it blank.');
-            }
+            if (!EMAIL_REGEX.test(regEmail)) return showError('Please enter a valid email address.');
+            if (refCode && refCode.length !== 4) return showError('Referral code must be 4 characters, or leave it blank.');
             if (!isTestAccount && !PWD_REGEX.test(pwd)) {
                 return showError('Password must be at least 8 characters with 1 uppercase letter, 1 lowercase letter, and 1 number.');
             }
-            if (pwd !== confirmPwd) {
-                return showError('Passwords do not match. Please re-enter them.');
-            }
+            if (pwd !== confirmPwd) return showError('Passwords do not match. Please re-enter them.');
 
             btn.disabled = true;
             btn.textContent = 'Checking details...';
             hideMessages();
 
             try {
-                // Pre-check BOTH email and phone number in parallel
                 const [emailCheck, phoneCheck] = await Promise.all([
                     window.db.rpc('check_email_exists', { lookup_email: regEmail }),
                     window.db.rpc('check_phone_exists', { lookup_phone: regPhone })
@@ -284,16 +264,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                     btn.textContent = 'Create Account';
                     return;
                 }
-
                 if (phoneCheck?.data) {
                     showError('This phone number is already registered on BRYT Pay with another account. Please sign in or use a different phone number.');
                     btn.disabled = false;
                     btn.textContent = 'Create Account';
                     return;
                 }
-            } catch (err) {
-                console.warn('Pre-check RPC skipped:', err);
-            }
+            } catch (_) {}
 
             btn.textContent = 'Creating account...';
 
@@ -311,14 +288,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                     return;
                 }
 
-                const signupHeader = document.getElementById('signup-header');
-                signupHeader.innerHTML = `<h1>Check your email</h1><p>We sent a 6-digit code to <strong id="safe-reg-email" style="color: var(--text-main);"></strong></p>`;
-                document.getElementById('safe-reg-email').textContent = regEmail;
+                setHeaderContent(
+                    document.getElementById('signup-header'),
+                    'Check your email',
+                    'We sent a 6-digit code to ',
+                    regEmail
+                );
 
-                localStorage.setItem('bryt_pending_email', regEmail);
-                localStorage.setItem('bryt_pending_name', regName);
-                localStorage.setItem('bryt_pending_phone', regPhone);
-                localStorage.setItem('bryt_pending_refcode', refCode);
+                sessionStorage.setItem('bryt_pending_email', regEmail);
+                sessionStorage.setItem('bryt_pending_name', regName);
+                sessionStorage.setItem('bryt_pending_phone', regPhone);
+                sessionStorage.setItem('bryt_pending_refcode', refCode);
 
                 signupForm.style.display = 'none';
                 document.getElementById('signup-otp-form').style.display = 'block';
@@ -333,8 +313,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
             const btn = document.getElementById('verify-signup-btn');
             const token = document.getElementById('signup-otp-code').value.replace(/\D/g, '').trim();
-            const verifyEmail = regEmail || localStorage.getItem('bryt_pending_email');
-            const secureRefCode = localStorage.getItem('bryt_pending_refcode') || '';
+            const verifyEmail = regEmail || sessionStorage.getItem('bryt_pending_email');
+            const secureRefCode = sessionStorage.getItem('bryt_pending_refcode') || '';
 
             if (!verifyEmail) {
                 return showError('Your sign-up session expired. Please refresh the page and sign up again.');
@@ -358,8 +338,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 const user = data.session.user;
-                const secureFullName = regName || localStorage.getItem('bryt_pending_name') || user.user_metadata?.full_name || '';
-                const securePhone = regPhone || localStorage.getItem('bryt_pending_phone') || user.user_metadata?.phone_number || '';
+                const secureFullName = regName || sessionStorage.getItem('bryt_pending_name') || user.user_metadata?.full_name || '';
+                const securePhone = regPhone || sessionStorage.getItem('bryt_pending_phone') || user.user_metadata?.phone_number || '';
 
                 try {
                     const { data: updatedRows, error: profileError } = await window.db
@@ -373,7 +353,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         .select();
 
                     if (!profileError && (!updatedRows || updatedRows.length === 0)) {
-                        await window.db.from('profiles').upsert({
+                        await window.db.from('profiles').insert({
                             id: user.id,
                             full_name: secureFullName,
                             phone_number: securePhone,
@@ -381,8 +361,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                         });
                     }
 
-                    await window.db.from('wallets').upsert({ user_id: user.id, balance: 0.00 });
-                    window.db.functions.invoke('send-welcome-email', { body: {} }).catch((err) => console.error(err));
+                    // ignoreDuplicates avoids triggering UPDATE under our hardened INSERT-only wallet RLS
+                    await window.db
+                        .from('wallets')
+                        .upsert({ user_id: user.id, balance: 0.00 }, { onConflict: 'user_id', ignoreDuplicates: true });
+
+                    window.db.functions.invoke('send-welcome-email', { body: {} }).catch(() => {});
 
                     if (secureRefCode && secureRefCode.length === 4) {
                         try {
@@ -391,26 +375,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 p_referred_id: user.id,
                                 p_referred_name: secureFullName
                             });
-                        } catch (refErr) {
-                            console.error('Referral linking failed:', refErr);
-                        }
+                        } catch (_) {}
                     }
 
                     try {
                         await window.db.functions.invoke('reserve-virtual-account', {
                             body: { action: 'reserve_basic', phoneNumber: securePhone }
                         });
-                    } catch (reserveErr) {
-                        console.error('Basic account gen failed:', reserveErr);
-                    }
+                    } catch (_) {}
 
-                    localStorage.removeItem('bryt_pending_email');
-                    localStorage.removeItem('bryt_pending_name');
-                    localStorage.removeItem('bryt_pending_phone');
-                    localStorage.removeItem('bryt_pending_refcode');
-                } catch (err) {
-                    console.error('Unexpected Profile Error:', err);
-                }
+                    sessionStorage.removeItem('bryt_pending_email');
+                    sessionStorage.removeItem('bryt_pending_name');
+                    sessionStorage.removeItem('bryt_pending_phone');
+                    sessionStorage.removeItem('bryt_pending_refcode');
+                } catch (_) {}
 
                 handleSmartRedirect();
             } catch (err) {
@@ -432,29 +410,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         const authTitle = document.getElementById('auth-title');
 
         let loginEmailForOtp = '';
+        let testReviewerPassInMemory = '';
         let recoveryEmail = '';
 
         document.getElementById('forgot-pwd-trigger').addEventListener('click', () => {
             loginForm.style.display = 'none';
             resetEmailForm.style.display = 'block';
-            authTitle.innerHTML = `<h1>Reset Password</h1><p>We'll send you a 6-digit code.</p>`;
+            setHeaderContent(authTitle, 'Reset Password', "We'll send you a 6-digit code.");
             hideMessages();
         });
 
         document.getElementById('back-to-login').addEventListener('click', () => {
             resetEmailForm.style.display = 'none';
             loginForm.style.display = 'block';
-            authTitle.innerHTML = `<h1>Welcome Back</h1><p>Sign in to manage your utility payments.</p>`;
+            setHeaderContent(authTitle, 'Welcome Back', 'Sign in to manage your utility payments.');
             hideMessages();
         });
 
         document.getElementById('cancel-login-otp').addEventListener('click', (e) => {
             e.preventDefault();
+            testReviewerPassInMemory = '';
             loginOtpForm.style.display = 'none';
             loginForm.style.display = 'block';
             document.getElementById('login-btn').disabled = false;
             document.getElementById('login-btn').textContent = 'Sign In';
-            authTitle.innerHTML = `<h1>Welcome Back</h1><p>Sign in to manage your utility payments.</p>`;
+            setHeaderContent(authTitle, 'Welcome Back', 'Sign in to manage your utility payments.');
             hideMessages();
         });
 
@@ -464,9 +444,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const email = document.getElementById('email').value.trim().toLowerCase();
             const password = document.getElementById('password').value;
 
-            if (!EMAIL_REGEX.test(email)) {
-                return showError('Please enter a valid email address.');
-            }
+            if (!EMAIL_REGEX.test(email)) return showError('Please enter a valid email address.');
 
             btn.disabled = true;
             btn.textContent = 'Verifying Password...';
@@ -485,12 +463,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 loginEmailForOtp = email;
 
                 if (TEST_REVIEWER_EMAILS.includes(email)) {
-                    localStorage.setItem('bryt_test_email', email);
-                    localStorage.setItem('bryt_test_pass', password);
-
+                    testReviewerPassInMemory = password;
                     loginForm.style.display = 'none';
                     loginOtpForm.style.display = 'block';
-                    authTitle.innerHTML = `<h1>Two-Step Login</h1><p>Enter your 6-digit security code.</p>`;
+                    setHeaderContent(authTitle, 'Two-Step Login', 'Enter your 6-digit security code.');
                     btn.disabled = false;
                     btn.textContent = 'Sign In';
                     return;
@@ -508,7 +484,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 loginForm.style.display = 'none';
                 loginOtpForm.style.display = 'block';
-                authTitle.innerHTML = `<h1>Two-Step Login</h1><p>Check your email for the 6-digit security code.</p>`;
+                setHeaderContent(authTitle, 'Two-Step Login', 'Check your email for the 6-digit security code.');
                 btn.disabled = false;
                 btn.textContent = 'Sign In';
             } catch (err) {
@@ -522,8 +498,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
             const btn = document.getElementById('verify-login-btn');
             const token = document.getElementById('login-otp-code').value.replace(/\D/g, '').trim();
-            const currentEmail = (loginEmailForOtp || localStorage.getItem('bryt_test_email') || '').toLowerCase();
+            const currentEmail = loginEmailForOtp.toLowerCase();
 
+            if (!currentEmail) {
+                return showError('Login session expired. Please sign in again.');
+            }
             if (!/^\d{6}$/.test(token)) {
                 return showError('Please enter the 6-digit security code sent to your email.');
             }
@@ -536,10 +515,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (TEST_REVIEWER_EMAILS.includes(currentEmail) && token === TEST_OTP) {
                     const { data: sessData } = await window.db.auth.getSession();
                     if (!sessData?.session) {
-                        const savedPass = localStorage.getItem('bryt_test_pass') || '123456';
                         const { error: reAuthErr } = await window.db.auth.signInWithPassword({
                             email: currentEmail,
-                            password: savedPass
+                            password: testReviewerPassInMemory
                         });
                         if (reAuthErr) {
                             showError(formatAuthError(reAuthErr, 'login'));
@@ -549,14 +527,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         }
                     }
 
-                    localStorage.removeItem('bryt_test_email');
-                    localStorage.removeItem('bryt_test_pass');
+                    testReviewerPassInMemory = '';
                     handleSmartRedirect();
                     return;
                 }
 
                 const { error } = await window.db.auth.verifyOtp({
-                    email: currentEmail || loginEmailForOtp,
+                    email: currentEmail,
                     token,
                     type: 'email'
                 });
@@ -581,9 +558,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             recoveryEmail = document.getElementById('reset-email').value.trim().toLowerCase();
             const btn = document.getElementById('send-otp-btn');
 
-            if (!EMAIL_REGEX.test(recoveryEmail)) {
-                return showError('Please enter a valid email address.');
-            }
+            if (!EMAIL_REGEX.test(recoveryEmail)) return showError('Please enter a valid email address.');
 
             btn.disabled = true;
             btn.textContent = 'Checking...';
@@ -597,15 +572,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     btn.textContent = 'Send 6-Digit Code';
                     return;
                 }
-            } catch (err) {
-                console.warn('RPC Check skipped:', err);
-            }
+            } catch (_) {}
 
             btn.textContent = 'Sending code...';
 
             try {
                 const { error } = await window.db.auth.resetPasswordForEmail(recoveryEmail);
-
                 if (error) {
                     showError(formatAuthError(error, 'reset'));
                     btn.disabled = false;
@@ -615,10 +587,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 resetEmailForm.style.display = 'none';
                 resetPwdForm.style.display = 'block';
-
-                authTitle.innerHTML = `<h1>Enter Code</h1><p>Sent to <strong id="safe-recovery-email" style="color: var(--text-main);"></strong></p>`;
-                document.getElementById('safe-recovery-email').textContent = recoveryEmail;
-
+                setHeaderContent(authTitle, 'Enter Code', 'Sent to ', recoveryEmail);
                 showSuccess('We sent a 6-digit recovery code to your email.');
                 btn.disabled = false;
                 btn.textContent = 'Send 6-Digit Code';
@@ -635,9 +604,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const newPassword = document.getElementById('new-password').value;
             const btn = document.getElementById('save-pwd-btn');
 
-            if (!/^\d{6}$/.test(token)) {
-                return showError('Please enter the 6-digit recovery code sent to your email.');
-            }
+            if (!/^\d{6}$/.test(token)) return showError('Please enter the 6-digit recovery code sent to your email.');
             if (!PWD_REGEX.test(newPassword)) {
                 return showError('New password must be at least 8 characters with 1 uppercase letter, 1 lowercase letter, and 1 number.');
             }

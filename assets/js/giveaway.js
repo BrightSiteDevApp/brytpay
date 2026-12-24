@@ -1,11 +1,10 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const { data: { session } } = await window.db.auth.getSession();
     if (!session) {
-        window.location.href = '/auth/login.html?redirect=' + encodeURIComponent('/dashboard/giveaway/index.html');
+        window.location.replace('/auth/login.html?redirect=' + encodeURIComponent('/dashboard/giveaway/index.html'));
         return;
     }
 
-    // Smart Back Button
     const backBtn = document.getElementById('smart-back-btn');
     if (backBtn) {
         const referrer = document.referrer || '';
@@ -31,8 +30,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const successOverlay = document.getElementById('success-overlay');
     const cancelModal = document.getElementById('cancel-modal');
 
+    const ALLOWED_STATUSES = new Set(['active', 'paused', 'completed', 'cancelled', 'expired']);
+
     let currentBalance = 0;
     let currentPinInput = '';
+    let isCreating = false;
     let pendingCancelId = null;
     let lastCreatedUrl = '';
 
@@ -53,12 +55,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function escapeHtml(str) {
-        return String(str || '')
+        return String(str ?? '')
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    function safeShareUrl(raw) {
+        try {
+            const parsed = new URL(String(raw || '').trim());
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                return parsed.href;
+            }
+        } catch (_) {}
+        return 'https://brytpay.name.ng';
     }
 
     function copyText(text, successMsg = 'Link copied to clipboard!') {
@@ -76,25 +88,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function buildWhatsAppUrl(senderName, amount, shareUrl) {
-        const text = `🎁 Free ₦${Number(amount).toLocaleString('en-NG')} Airtime Giveaway from ${senderName}!\n\nTap the link below and enter your phone number to claim instantly:\n${shareUrl}`;
+        const text = `🎁 Free ₦${Number(amount || 0).toLocaleString('en-NG')} Airtime Giveaway from ${senderName}!\n\nTap the link below and enter your phone number to claim instantly:\n${shareUrl}`;
         return `https://wa.me/?text=${encodeURIComponent(text)}`;
     }
 
     function updateSummary() {
         const amt = parseInt(amountInput.value, 10) || 0;
         const slots = parseInt(slotsInput.value, 10) || 0;
-        const total = amt * slots;
+        const total = Math.max(0, amt * slots);
 
         summaryTotalEl.textContent = `₦${total.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
 
-        if (total > currentBalance) {
-            lowBalanceNote.classList.add('show');
-        } else {
-            lowBalanceNote.classList.remove('show');
-        }
+        if (total > currentBalance) lowBalanceNote.classList.add('show');
+        else lowBalanceNote.classList.remove('show');
     }
 
-    // Preset chips for Amount
     document.querySelectorAll('.amt-chip').forEach(chip => {
         chip.addEventListener('click', () => {
             document.querySelectorAll('.amt-chip').forEach(c => c.classList.remove('active'));
@@ -111,7 +119,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateSummary();
     });
 
-    // Preset chips for Slots
     document.querySelectorAll('.slot-chip').forEach(chip => {
         chip.addEventListener('click', () => {
             document.querySelectorAll('.slot-chip').forEach(c => c.classList.remove('active'));
@@ -128,7 +135,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateSummary();
     });
 
-    // Load wallet balance & existing giveaways
     async function loadGiveaways() {
         try {
             const { data, error } = await window.db.functions.invoke('manage-giveaway', {
@@ -140,7 +146,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 throw new Error(data?.message || error?.message || 'Could not load giveaways.');
             }
 
-            currentBalance = parseFloat(data.wallet_balance || 0);
+            currentBalance = parseFloat(data.wallet_balance || 0) || 0;
             balanceEl.textContent = `₦${currentBalance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
 
             if (!senderInput.value && data.default_sender_name) {
@@ -150,32 +156,37 @@ document.addEventListener('DOMContentLoaded', async () => {
             updateSummary();
             renderGiveaways(data.giveaways || []);
         } catch (err) {
-            giveawaysList.innerHTML = `<div class="giveaway-card" style="text-align:center;color:#dc2626;font-size:0.8rem;font-weight:700;">${escapeHtml(err.message)}</div>`;
+            giveawaysList.innerHTML = `<div class="giveaway-card" style="text-align:center;color:#dc2626;font-size:0.8rem;font-weight:700;">${escapeHtml(err?.message || 'Could not load giveaways.')}</div>`;
         }
     }
 
     function renderGiveaways(list) {
         if (!list.length) {
-            giveawaysList.innerHTML = `<div class="giveaway-card" style="text-align:center;color:#64748b;font-size:0.82rem;font-weight:600;padding:24px;">You haven't created any airtime giveaways yet.</div>`;
+            giveawaysList.innerHTML = '<div class="giveaway-card" style="text-align:center;color:#64748b;font-size:0.82rem;font-weight:600;padding:24px;">You haven\'t created any airtime giveaways yet.</div>';
             return;
         }
 
         giveawaysList.innerHTML = list.map(g => {
-            const effectiveStatus = (g.status === 'active' && g.is_expired) ? 'expired' : g.status;
-            const pct = Math.min(100, Math.round((g.claimed_count / g.max_claims) * 100));
-            const spent = g.claimed_count * Number(g.amount_per_claim);
-            const totalBudget = g.max_claims * Number(g.amount_per_claim);
+            const rawStatus = (g.status === 'active' && g.is_expired) ? 'expired' : String(g.status || '').toLowerCase();
+            const effectiveStatus = ALLOWED_STATUSES.has(rawStatus) ? rawStatus : 'expired';
+            const claimedCount = Math.max(0, Number(g.claimed_count) || 0);
+            const maxClaims = Math.max(1, Number(g.max_claims) || 1);
+            const amountPerClaim = Math.max(0, Number(g.amount_per_claim) || 0);
+            const pct = Math.min(100, Math.round((claimedCount / maxClaims) * 100));
+            const spent = claimedCount * amountPerClaim;
+            const totalBudget = maxClaims * amountPerClaim;
             const expDate = new Date(g.expires_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
             const canToggle = effectiveStatus === 'active' || effectiveStatus === 'paused';
 
-            const waUrl = buildWhatsAppUrl(g.sender_name, g.amount_per_claim, g.share_url);
+            const cleanShareUrl = safeShareUrl(g.share_url);
+            const waUrl = buildWhatsAppUrl(g.sender_name || 'A friend', amountPerClaim, cleanShareUrl);
 
             return `
             <div class="giveaway-card" data-id="${escapeHtml(g.id)}">
                 <div class="gw-top">
                     <div>
-                        <div class="gw-title">₦${Number(g.amount_per_claim).toLocaleString('en-NG')} × ${g.max_claims} Winners</div>
-                        <div class="gw-sub">From ${escapeHtml(g.sender_name)} · Expires ${expDate}</div>
+                        <div class="gw-title">₦${amountPerClaim.toLocaleString('en-NG')} × ${maxClaims} Winners</div>
+                        <div class="gw-sub">From ${escapeHtml(g.sender_name)} · Expires ${escapeHtml(expDate)}</div>
                     </div>
                     <span class="gw-badge gw-${effectiveStatus}">${effectiveStatus}</span>
                 </div>
@@ -184,15 +195,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div class="gw-progress-fill" style="width: ${pct}%;"></div>
                 </div>
                 <div class="gw-meta">
-                    <span>${g.claimed_count} / ${g.max_claims} claimed</span>
+                    <span>${claimedCount} / ${maxClaims} claimed</span>
                     <span>₦${spent.toLocaleString('en-NG')} / ₦${totalBudget.toLocaleString('en-NG')}</span>
                 </div>
 
-                <div class="gw-link-box">${escapeHtml(g.share_url)}</div>
+                <div class="gw-link-box">${escapeHtml(cleanShareUrl)}</div>
 
                 <div class="gw-actions">
-                    <button type="button" class="gw-btn gw-btn-primary js-copy-gw" data-url="${escapeHtml(g.share_url)}">Copy Link</button>
-                    <a href="${waUrl}" target="_blank" class="gw-btn gw-btn-wa">WhatsApp</a>
+                    <button type="button" class="gw-btn gw-btn-primary js-copy-gw" data-url="${escapeHtml(cleanShareUrl)}">Copy Link</button>
+                    <a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="gw-btn gw-btn-wa">WhatsApp</a>
                     ${canToggle ? `
                         <button type="button" class="gw-btn js-toggle-gw" data-id="${escapeHtml(g.id)}" data-next="${effectiveStatus === 'active' ? 'paused' : 'active'}">
                             ${effectiveStatus === 'active' ? 'Pause' : 'Resume'}
@@ -204,7 +215,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
     }
 
-    // Event delegation for giveaway card buttons
     giveawaysList.addEventListener('click', async (e) => {
         const copyBtn = e.target.closest('.js-copy-gw');
         if (copyBtn) {
@@ -258,30 +268,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             showToast(data.message, 'success');
             await loadGiveaways();
         } catch (err) {
-            showToast(err.message, 'error');
+            showToast(err?.message || 'Update failed.', 'error');
             await loadGiveaways();
         }
     }
 
-    // PIN Keypad Controls
     function updatePinUI() {
         pinDots.forEach((dot, idx) => {
             dot.classList.toggle('filled', idx < currentPinInput.length);
         });
-        btnConfirmPin.disabled = currentPinInput.length !== 4;
+        btnConfirmPin.disabled = currentPinInput.length !== 4 || isCreating;
     }
 
     keypadBtns.forEach(btn => {
         btn.addEventListener('click', () => {
+            if (isCreating) return;
             const val = btn.getAttribute('data-val');
             if (val === 'back') currentPinInput = currentPinInput.slice(0, -1);
-            else if (val && currentPinInput.length < 4) currentPinInput += val;
+            else if (/^\d$/.test(val) && currentPinInput.length < 4) currentPinInput += val;
             updatePinUI();
         });
     });
 
     document.addEventListener('keydown', (e) => {
-        if (!pinModal.classList.contains('active')) return;
+        if (!pinModal.classList.contains('active') || isCreating) return;
         if (/^\d$/.test(e.key) && currentPinInput.length < 4) {
             currentPinInput += e.key;
             updatePinUI();
@@ -293,17 +303,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Open PIN modal on form submit
     document.getElementById('giveaway-form').addEventListener('submit', (e) => {
         e.preventDefault();
 
-        const sender = senderInput.value.trim();
+        const sender = senderInput.value.trim().slice(0, 60);
         const amt = parseInt(amountInput.value, 10);
         const slots = parseInt(slotsInput.value, 10);
 
         if (!sender) return showToast('Enter a display name.', 'error');
-        if (isNaN(amt) || amt < 100) return showToast('Minimum airtime amount is ₦100.', 'error');
-        if (isNaN(slots) || slots < 2 || slots > 1000) return showToast('Winners must be between 2 and 1,000.', 'error');
+        if (!Number.isInteger(amt) || amt < 100 || amt > 50000) return showToast('Airtime amount must be between ₦100 and ₦50,000.', 'error');
+        if (!Number.isInteger(slots) || slots < 2 || slots > 1000) return showToast('Winners must be between 2 and 1,000.', 'error');
 
         document.getElementById('modal-sender').textContent = sender;
         document.getElementById('modal-per-claim').textContent = `₦${amt.toLocaleString('en-NG')}`;
@@ -316,18 +325,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     btnCancelPin.addEventListener('click', () => {
+        if (isCreating) return;
         pinModal.classList.remove('active');
         currentPinInput = '';
         updatePinUI();
     });
 
     btnConfirmPin.addEventListener('click', async () => {
-        if (currentPinInput.length !== 4) return;
+        if (!/^\d{4}$/.test(currentPinInput) || isCreating) return;
 
-        const sender = senderInput.value.trim();
+        const sender = senderInput.value.trim().slice(0, 60);
         const amt = parseInt(amountInput.value, 10);
         const slots = parseInt(slotsInput.value, 10);
 
+        isCreating = true;
         btnConfirmPin.disabled = true;
         btnCancelPin.disabled = true;
         btnConfirmPin.textContent = 'Creating...';
@@ -347,14 +358,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (error) throw new Error(error.message || 'Connection error.');
             if (!data || !data.success) throw new Error(data?.message || 'Failed to create giveaway.');
 
+            currentPinInput = '';
             pinModal.classList.remove('active');
 
             const g = data.giveaway;
-            lastCreatedUrl = g.share_url;
+            const cleanUrl = safeShareUrl(g.share_url);
+            lastCreatedUrl = cleanUrl;
 
-            document.getElementById('created-link-text').textContent = g.share_url;
+            document.getElementById('created-link-text').textContent = cleanUrl;
             document.getElementById('created-desc').textContent = `₦${amt.toLocaleString('en-NG')} airtime for ${slots} people. Share the link below!`;
-            document.getElementById('btn-wa-created').href = buildWhatsAppUrl(g.sender_name, amt, g.share_url);
+            const waCreatedBtn = document.getElementById('btn-wa-created');
+            waCreatedBtn.href = buildWhatsAppUrl(g.sender_name || sender, amt, cleanUrl);
+            waCreatedBtn.rel = 'noopener noreferrer';
 
             const fundWarn = document.getElementById('created-fund-warn');
             const fundBtn = document.getElementById('btn-fund-created');
@@ -370,13 +385,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             successOverlay.classList.add('active');
             await loadGiveaways();
         } catch (err) {
-            showToast(err.message, 'error');
+            showToast(err?.message || 'Failed to create giveaway.', 'error');
             currentPinInput = '';
-            updatePinUI();
         } finally {
-            btnConfirmPin.disabled = currentPinInput.length !== 4;
+            isCreating = false;
             btnCancelPin.disabled = false;
             btnConfirmPin.textContent = 'Create Link';
+            updatePinUI();
         }
     });
 

@@ -160,11 +160,16 @@
         document.addEventListener('DOMContentLoaded', async () => {
             try {
                 const { data: { session } } = await window.db.auth.getSession();
-                if (!session) { window.location.href = '/auth/login.html'; return; }
-                const { data: adminRecord } = await window.db.from('admins').select('email').eq('email', session.user.email).maybeSingle();
-                if (!adminRecord) { window.location.href = '/dashboard/'; return; }
+                if (!session) { window.location.replace('/auth/login.html'); return; }
+                const userEmail = (session.user.email || '').trim().toLowerCase();
+                const { data: adminRecord } = await window.db
+                    .from('admins')
+                    .select('email')
+                    .ilike('email', userEmail)
+                    .maybeSingle();
+                if (!adminRecord) { window.location.replace('/dashboard/'); return; }
                 document.body.style.display = 'block';
-            } catch (err) { window.location.href = '/dashboard/'; }
+            } catch (_) { window.location.replace('/dashboard/'); }
 
             document.querySelectorAll('.segment-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -178,56 +183,116 @@
         async function fetchData(dataType) {
             const container = document.getElementById('results-container');
             const loader = document.getElementById('loading-indicator');
-            container.innerHTML = ''; loader.style.display = 'block';
+            const actionBtns = document.querySelectorAll('.btn-action');
+
+            container.textContent = '';
+            loader.style.display = 'block';
+            actionBtns.forEach(b => { b.disabled = true; });
 
             try {
-                const { data, error } = await window.db.functions.invoke('admin-audience', { body: { segment: activeSegment, dataType: dataType } });
-                if (error) throw new Error("Failed request.");
-                if (!data.success) throw new Error(data.message);
+                const { data, error } = await window.db.functions.invoke('admin-audience', {
+                    body: { segment: activeSegment, dataType }
+                });
+                if (error) throw new Error('Failed request.');
+                if (!data || !data.success) throw new Error(data?.message || 'Export failed.');
 
-                if (data.total === 0 || data.chunks.length === 0) {
-                    container.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:0.8rem; padding: 20px;">No matching records found.</div>`;
+                if (!data.total || !Array.isArray(data.chunks) || data.chunks.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.style.cssText = 'text-align:center; color:var(--text-muted); font-size:0.8rem; padding: 20px;';
+                    empty.textContent = 'No matching records found.';
+                    container.appendChild(empty);
                     return;
                 }
 
-                let htmlString = `<div class="result-summary">Found ${data.total} total ${dataType === 'email' ? 'emails' : 'phones'}.</div>`;
-                
+                const summary = document.createElement('div');
+                summary.className = 'result-summary';
+                summary.textContent = `Found ${Number(data.total)} total ${dataType === 'email' ? 'emails' : 'phones'}.`;
+                container.appendChild(summary);
+
                 data.chunks.forEach((chunk, index) => {
-                    const commaSeparatedString = chunk.join(', ');
-                    let badgeHTML = '';
+                    const list = Array.isArray(chunk) ? chunk : [];
+                    const commaSeparatedString = list.join(', ');
+
+                    const card = document.createElement('div');
+                    card.className = 'batch-card';
+
+                    const header = document.createElement('div');
+                    header.className = 'batch-header';
+
+                    const metaLeft = document.createElement('div');
+                    metaLeft.style.cssText = 'display: flex; align-items: center; gap: 6px; flex-wrap: wrap;';
+
+                    const title = document.createElement('span');
+                    title.className = 'batch-title';
+                    title.textContent = `Batch ${index + 1}`;
+
+                    const countBadge = document.createElement('span');
+                    countBadge.className = 'batch-count';
+                    countBadge.textContent = String(list.length);
+
+                    metaLeft.appendChild(title);
+                    metaLeft.appendChild(countBadge);
+
                     if (dataType === 'email') {
-                        if (index < 3) badgeHTML = `<span class="batch-count" style="background:rgba(234, 179, 8, 0.15); color:#a16207; border-color:rgba(234, 179, 8, 0.3);">Safe Batch ${index + 1}/3</span>`;
-                        else badgeHTML = `<span class="batch-count" style="background:rgba(239, 68, 68, 0.15); color:#ef4444; border-color:rgba(239, 68, 68, 0.3);">Exceeds Limit</span>`;
+                        const limitBadge = document.createElement('span');
+                        limitBadge.className = 'batch-count';
+                        if (index < 3) {
+                            limitBadge.style.cssText = 'background:rgba(234, 179, 8, 0.15); color:#a16207; border-color:rgba(234, 179, 8, 0.3);';
+                            limitBadge.textContent = `Safe Batch ${index + 1}/3`;
+                        } else {
+                            limitBadge.style.cssText = 'background:rgba(239, 68, 68, 0.15); color:#ef4444; border-color:rgba(239, 68, 68, 0.3);';
+                            limitBadge.textContent = 'Exceeds Limit';
+                        }
+                        metaLeft.appendChild(limitBadge);
                     }
-                    
-                    htmlString += `
-                        <div class="batch-card">
-                            <div class="batch-header">
-                                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                    <span class="batch-title">Batch ${index + 1}</span>
-                                    <span class="batch-count">${chunk.length}</span>
-                                    ${badgeHTML}
-                                </div>
-                                <button class="btn-copy" onclick="copyBatch(this, 'batch-text-${index}')">Copy</button>
-                            </div>
-                            <textarea id="batch-text-${index}" class="batch-textarea" readonly>${commaSeparatedString}</textarea>
-                        </div>
-                    `;
+
+                    const textarea = document.createElement('textarea');
+                    textarea.id = `batch-text-${index}`;
+                    textarea.className = 'batch-textarea';
+                    textarea.readOnly = true;
+                    textarea.value = commaSeparatedString;
+
+                    const copyBtn = document.createElement('button');
+                    copyBtn.type = 'button';
+                    copyBtn.className = 'btn-copy';
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.addEventListener('click', () => copyBatch(copyBtn, textarea));
+
+                    header.appendChild(metaLeft);
+                    header.appendChild(copyBtn);
+                    card.appendChild(header);
+                    card.appendChild(textarea);
+                    container.appendChild(card);
                 });
-                container.innerHTML = htmlString;
-            } catch (err) { alert(`Error: ${err.message}`); } finally { loader.style.display = 'none'; }
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            } finally {
+                loader.style.display = 'none';
+                actionBtns.forEach(b => { b.disabled = false; });
+            }
         }
 
-        function copyBatch(btnElement, textareaId) {
-            const textarea = document.getElementById(textareaId);
+        function copyBatch(btnElement, textarea) {
             textarea.select();
-            textarea.setSelectionRange(0, 99999);
-            navigator.clipboard.writeText(textarea.value).then(() => {
-                const originalText = btnElement.innerText;
-                btnElement.innerText = 'Copied!';
+            textarea.setSelectionRange(0, 999999);
+
+            const showCopied = () => {
+                const originalText = btnElement.textContent;
+                btnElement.textContent = 'Copied!';
                 btnElement.classList.add('copied');
-                setTimeout(() => { btnElement.innerText = originalText; btnElement.classList.remove('copied'); }, 2000);
-            }).catch(err => { alert('Failed to copy.'); });
+                setTimeout(() => {
+                    btnElement.textContent = originalText;
+                    btnElement.classList.remove('copied');
+                }, 2000);
+            };
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(textarea.value).then(showCopied).catch(() => {
+                    try { document.execCommand('copy'); showCopied(); } catch (_) { alert('Failed to copy.'); }
+                });
+            } else {
+                try { document.execCommand('copy'); showCopied(); } catch (_) { alert('Failed to copy.'); }
+            }
         }
     </script>
 </body>
