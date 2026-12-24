@@ -19,10 +19,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     let claimToken = '';
     let giveawayAmount = 0;
     let tokenIssuedAt = 0;
+    let isSubmitting = false;
 
     function showView(target) {
         [viewLoading, viewClaim, viewSuccess, viewUnavailable].forEach(v => v.classList.remove('active'));
         target.classList.add('active');
+    }
+
+    function setClaimBtnState(loading, labelText) {
+        btnClaim.textContent = '';
+        if (loading) {
+            const spinner = document.createElement('span');
+            spinner.className = 'btn-spinner';
+            btnClaim.appendChild(spinner);
+        }
+        const span = document.createElement('span');
+        span.textContent = labelText;
+        btnClaim.appendChild(span);
     }
 
     function showToast(message, type = 'success') {
@@ -57,7 +70,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         showView(viewUnavailable);
     }
 
-    // Persistent device identifier for 1-claim-per-device enforcement
     function getOrCreateDeviceId() {
         const key = 'bryt_share_device_id';
         let id = localStorage.getItem(key);
@@ -74,7 +86,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return id;
     }
 
-    // Standard Nigerian prefix detection (matches backend)
     const PREFIX_5 = { '07025': 'MTN', '07026': 'MTN' };
     const PREFIX_4 = {
         '0703': 'MTN', '0704': 'MTN', '0706': 'MTN', '0707': 'MTN',
@@ -108,7 +119,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Extract giveaway code from /share/XXXXXXXX (also supports ?code=XXXXXXXX)
     function extractCode() {
         const pathParts = window.location.pathname.split('/').filter(Boolean);
         const shareIdx = pathParts.indexOf('share');
@@ -125,13 +135,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    // Fetch public giveaway details + signed claim token
     async function loadGiveawayInfo() {
         try {
             const res = await fetch(CLAIM_ENDPOINT, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'info', code: currentCode })
+                body: JSON.stringify({ action: 'info', code: currentCode }),
+                signal: AbortSignal.timeout(20000)
             });
             const data = await res.json();
 
@@ -141,15 +151,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             const g = data.giveaway;
-            giveawayAmount = Number(g.amount_per_claim);
-            document.title = `₦${giveawayAmount.toLocaleString('en-NG')} Airtime Gift from ${g.sender_name} — BRYT Pay`;
+            giveawayAmount = Number(g.amount_per_claim) || 0;
+            const senderClean = String(g.sender_name || 'A friend');
+            document.title = `₦${giveawayAmount.toLocaleString('en-NG')} Airtime Gift from ${senderClean} — BRYT Pay`;
 
             if (g.status === 'completed') {
-                showUnavailable('All Slots Claimed!', `All ₦${giveawayAmount.toLocaleString('en-NG')} airtime gifts from ${g.sender_name} have been claimed.`);
+                showUnavailable('All Slots Claimed!', `All ₦${giveawayAmount.toLocaleString('en-NG')} airtime gifts from ${senderClean} have been claimed.`);
                 return;
             }
             if (g.status === 'paused') {
-                showUnavailable('Giveaway Paused', `${g.sender_name} has temporarily paused this giveaway. Check back soon.`);
+                showUnavailable('Giveaway Paused', `${senderClean} has temporarily paused this giveaway. Check back soon.`);
                 return;
             }
             if (g.status === 'expired') {
@@ -164,19 +175,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             claimToken = data.claim_token || '';
             tokenIssuedAt = Date.now();
 
-            senderNameEl.textContent = g.sender_name.toUpperCase();
+            senderNameEl.textContent = senderClean.toUpperCase();
             btnClaimText.textContent = `Get ₦${giveawayAmount.toLocaleString('en-NG')} Airtime`;
             showView(viewClaim);
-        } catch (err) {
+        } catch (_) {
             showUnavailable('Connection Error', 'Could not load this giveaway right now. Please check your network and refresh.');
         }
     }
 
     await loadGiveawayInfo();
 
-    // Handle Airtime Claim Submit
     claimForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
         clearBanner();
 
         const phone = phoneInput.value.trim();
@@ -187,11 +198,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        isSubmitting = true;
         btnClaim.disabled = true;
-        btnClaim.innerHTML = `<span class="btn-spinner"></span><span>Sending ₦${giveawayAmount.toLocaleString('en-NG')}...</span>`;
+        setClaimBtnState(true, `Sending ₦${giveawayAmount.toLocaleString('en-NG')}...`);
 
         try {
-            // Smooth UX: if a real user pasted & clicked under 1.6s, wait the tiny remainder so they never hit the bot-speed guard
             const elapsed = Date.now() - tokenIssuedAt;
             if (elapsed < 1650) {
                 await new Promise(resolve => setTimeout(resolve, 1650 - elapsed));
@@ -207,7 +218,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     claim_token: claimToken,
                     device_id: getOrCreateDeviceId(),
                     website: honeypotInput ? honeypotInput.value : ''
-                })
+                }),
+                signal: AbortSignal.timeout(25000)
             });
 
             const data = await res.json();
@@ -228,26 +240,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const bannerKind = code === 'GIFTER_WALLET_LOW' ? 'warning' : 'error';
                 showBanner(msg, bannerKind);
                 showToast(msg, 'error');
-
-                btnClaim.disabled = false;
-                btnClaim.innerHTML = `<span>Get ₦${giveawayAmount.toLocaleString('en-NG')} Airtime</span>`;
                 return;
             }
 
-            // Populate success view
             const d = data.data || {};
             document.getElementById('success-message').textContent = data.message || 'Your airtime gift has been delivered!';
             document.getElementById('rec-amount').textContent = `₦${Number(d.amount || giveawayAmount).toLocaleString('en-NG')}`;
             document.getElementById('rec-network').textContent = d.network || detected;
             document.getElementById('rec-phone').textContent = d.phone || phone;
-            document.getElementById('rec-sender').textContent = (d.sender_name || senderNameEl.textContent).toUpperCase();
+            document.getElementById('rec-sender').textContent = String(d.sender_name || senderNameEl.textContent).toUpperCase();
 
             showView(viewSuccess);
             showToast('Airtime delivered successfully!', 'success');
-        } catch (err) {
+        } catch (_) {
             showBanner('Network error. Please check your connection and try again.', 'error');
+        } finally {
+            isSubmitting = false;
             btnClaim.disabled = false;
-            btnClaim.innerHTML = `<span>Get ₦${giveawayAmount.toLocaleString('en-NG')} Airtime</span>`;
+            setClaimBtnState(false, `Get ₦${giveawayAmount.toLocaleString('en-NG')} Airtime`);
         }
     });
 });

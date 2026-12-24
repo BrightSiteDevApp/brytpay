@@ -2,7 +2,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (window.Capacitor && window.Capacitor.Plugins.PushNotifications) {
         const { PushNotifications } = window.Capacitor.Plugins;
 
-        // 1. CUSTOM BRYT PAY TOAST INJECTOR
         const showPushToast = (msg, isError = false) => {
             let toast = document.getElementById('push-setup-toast');
             if (!toast) {
@@ -21,16 +20,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             toast.style.borderLeftColor = isError ? '#ef4444' : '#10b981';
-            toast.innerHTML = `
-                <span style="flex-shrink: 0; margin-top: 2px;">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${isError ? '#ef4444' : '#10b981'}" stroke-width="2.5">
-                        ${isError 
-                            ? '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>' 
-                            : '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>'}
-                    </svg>
-                </span>
-                <span>${msg}</span>
-            `;
+            toast.textContent = '';
+
+            const iconSpan = document.createElement('span');
+            iconSpan.style.cssText = 'flex-shrink: 0; margin-top: 2px;';
+            iconSpan.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${isError ? '#ef4444' : '#10b981'}" stroke-width="2.5">${
+                isError
+                    ? '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>'
+                    : '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>'
+            }</svg>`;
+
+            const textSpan = document.createElement('span');
+            textSpan.textContent = String(msg || '');
+
+            toast.appendChild(iconSpan);
+            toast.appendChild(textSpan);
 
             setTimeout(() => {
                 toast.style.transform = 'translateY(0)';
@@ -43,16 +47,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             }, 5000);
         };
 
-        // 2. Request the native Android prompt
         const registerPush = async () => {
             let permStatus = await PushNotifications.checkPermissions();
 
             if (permStatus.receive === 'prompt') {
                 permStatus = await PushNotifications.requestPermissions();
-                
-                // 🚀 FIX: Only show the toast if they explicitly clicked "Allow" right now
                 if (permStatus.receive === 'granted') {
-                    showPushToast("Notifications have been turned on!");
+                    showPushToast('Notifications have been turned on!');
                 }
             }
 
@@ -61,10 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         };
 
-        // 3. Listen for the generated device token and silently save it
         PushNotifications.addListener('registration', async (token) => {
-        //    console.log('Push token received: ', token.value);
-            
             const { data: { session } } = await window.db.auth.getSession();
             if (session) {
                 const { error } = await window.db.from('push_subscriptions').upsert({
@@ -75,17 +73,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }, { onConflict: 'token' });
 
                 if (error) {
-                    console.error("Token Save Error: ", error.message);
+                    console.error('Token Save Error:', error.message);
                 }
             }
         });
 
-        // 4. Listen for notifications when the app is OPEN (Foreground)
         PushNotifications.addListener('pushNotificationReceived', (notification) => {
-            showPushToast(`🔔 ${notification.title}: ${notification.body}`);
+            const title = notification?.title || 'BRYT Pay';
+            const body = notification?.body || '';
+            showPushToast(`🔔 ${title}${body ? `: ${body}` : ''}`);
         });
 
-        // 5. Fire the permission request after splash screen
         setTimeout(() => {
             registerPush();
         }, 2000);

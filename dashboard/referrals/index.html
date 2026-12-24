@@ -212,11 +212,10 @@
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { session } } = await window.db.auth.getSession();
-            if (!session) { window.location.href = '/auth/login.html'; return; }
-            
+            if (!session) { window.location.replace('/auth/login.html'); return; }
+
             const userId = session.user.id;
 
-            // Modal Logic
             const infoModal = document.getElementById('how-it-works-modal');
             document.getElementById('trigger-how-it-works').addEventListener('click', () => {
                 infoModal.classList.add('active');
@@ -228,23 +227,27 @@
                 infoModal.classList.remove('active');
             });
 
-            // 1. Fetch User's Unique Code (account_id)
-            const { data: profile } = await window.db.from('profiles').select('account_id').eq('id', userId).single();
+            const { data: profile } = await window.db
+                .from('profiles')
+                .select('account_id')
+                .eq('id', userId)
+                .single();
             const refCodeDisplay = document.getElementById('user-ref-code');
             if (profile && profile.account_id) {
                 refCodeDisplay.textContent = profile.account_id;
             }
 
-            // 2. Fetch Referrals & Calculate Earnings
             async function loadReferralData() {
                 const container = document.getElementById('referrals-container');
                 const earningsDisplay = document.getElementById('total-earned');
 
                 const { data: referrals, error } = await window.db
                     .from('referrals')
-                    .select('*')
+                    .select('referred_name, bonus_paid, qualifying_amount, has_kyc, has_funded, created_at')
                     .eq('referrer_id', userId)
                     .order('created_at', { ascending: false });
+
+                container.textContent = '';
 
                 if (error || !referrals || referrals.length === 0) {
                     container.innerHTML = `
@@ -257,47 +260,53 @@
                 }
 
                 let totalEarned = 0;
-                let html = '';
 
                 referrals.forEach(ref => {
-                    // Safety check to ensure we have a name to display
-                    const displayName = (ref.referred_name || "New User").split(' ')[0];
+                    const displayName = String(ref.referred_name || 'New User').trim().split(/\s+/)[0] || 'User';
                     const initial = displayName.charAt(0).toUpperCase();
 
-                    let badgeHtml = '';
-                    
-                    // State Machine Logic
+                    const item = document.createElement('div');
+                    item.className = 'referral-item';
+
+                    const avatar = document.createElement('div');
+                    avatar.className = 'ref-avatar';
+                    avatar.textContent = initial;
+
+                    const info = document.createElement('div');
+                    info.className = 'ref-info';
+
+                    const nameEl = document.createElement('div');
+                    nameEl.className = 'ref-name';
+                    nameEl.textContent = displayName;
+
+                    const badge = document.createElement('span');
                     if (ref.bonus_paid) {
-                        // Calculate what they actually earned (10% capped at 300)
-                        let earned = parseFloat(ref.qualifying_amount) * 0.10;
+                        let earned = (parseFloat(ref.qualifying_amount) || 0) * 0.10;
                         if (earned > 300) earned = 300;
-                        
                         totalEarned += earned;
-                        badgeHtml = `<span class="status-badge status-completed"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Earned ₦${earned.toFixed(0)}</span>`;
+                        badge.className = 'status-badge status-completed';
+                        badge.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> ';
+                        badge.appendChild(document.createTextNode(`Earned ₦${earned.toFixed(0)}`));
                     } else if (ref.has_kyc && !ref.has_funded) {
-                        badgeHtml = `<span class="status-badge status-pending-fund"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Pending Funding</span>`;
+                        badge.className = 'status-badge status-pending-fund';
+                        badge.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> Pending Funding';
                     } else {
-                        badgeHtml = `<span class="status-badge status-pending-kyc"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Pending KYC</span>`;
+                        badge.className = 'status-badge status-pending-kyc';
+                        badge.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> Pending KYC';
                     }
 
-                    html += `
-                        <div class="referral-item">
-                            <div class="ref-avatar">${initial}</div>
-                            <div class="ref-info">
-                                <div class="ref-name">${displayName}</div>
-                                ${badgeHtml}
-                            </div>
-                        </div>
-                    `;
+                    info.appendChild(nameEl);
+                    info.appendChild(badge);
+                    item.appendChild(avatar);
+                    item.appendChild(info);
+                    container.appendChild(item);
                 });
 
                 earningsDisplay.textContent = `₦${totalEarned.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
-                container.innerHTML = html;
             }
 
             loadReferralData();
 
-            // 3. Copy Code Utility
             document.getElementById('btn-copy-code').addEventListener('click', () => {
                 const code = refCodeDisplay.textContent;
                 if (code === '----') return;
