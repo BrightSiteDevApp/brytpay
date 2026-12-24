@@ -4,7 +4,10 @@
 (function globalSecurityGuard() {
     const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
     const currentPath = window.location.pathname.toLowerCase();
-    const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
+    const isIndexPage =
+        currentPath.endsWith('/dashboard') ||
+        currentPath.endsWith('/dashboard/') ||
+        currentPath.endsWith('/dashboard/index.html');
 
     if (!isUnlocked && !isIndexPage) {
         window.location.replace('/dashboard/index.html');
@@ -18,7 +21,10 @@ window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
         const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
         const currentPath = window.location.pathname.toLowerCase();
-        const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
+        const isIndexPage =
+            currentPath.endsWith('/dashboard') ||
+            currentPath.endsWith('/dashboard/') ||
+            currentPath.endsWith('/dashboard/index.html');
 
         if (!isUnlocked && !isIndexPage) {
             window.location.replace('/dashboard/index.html');
@@ -30,7 +36,10 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
         const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
         const currentPath = window.location.pathname.toLowerCase();
-        const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
+        const isIndexPage =
+            currentPath.endsWith('/dashboard') ||
+            currentPath.endsWith('/dashboard/') ||
+            currentPath.endsWith('/dashboard/index.html');
 
         if (!isUnlocked && !isIndexPage) {
             window.location.replace('/dashboard/index.html');
@@ -39,17 +48,51 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ==========================================
+// 3. NATIVE SPLASH & OTAKIT DISMISSAL HELPER
+// ==========================================
+function dismissNativeSplashAndNotifyReady() {
+    try {
+        if (window.Capacitor && window.Capacitor.Plugins) {
+            if (window.Capacitor.Plugins.OtaKit && typeof window.Capacitor.Plugins.OtaKit.notifyAppReady === 'function') {
+                window.Capacitor.Plugins.OtaKit.notifyAppReady();
+            }
+            if (window.Capacitor.Plugins.SplashScreen && typeof window.Capacitor.Plugins.SplashScreen.hide === 'function') {
+                window.Capacitor.Plugins.SplashScreen.hide();
+            }
+        }
+    } catch (_) {}
+}
+
+// ==========================================
 // MAIN DOM LOGIC
 // ==========================================
 document.addEventListener('DOMContentLoaded', async () => {
+    // Always hide native splash screen immediately so the app never freezes on the dark logo screen
+    dismissNativeSplashAndNotifyReady();
+    setTimeout(dismissNativeSplashAndNotifyReady, 800);
 
     const unlockScreen = document.getElementById('app-unlock-screen');
     const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
     const currentPath = window.location.pathname.toLowerCase();
-    const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
+    const isIndexPage =
+        currentPath.endsWith('/dashboard') ||
+        currentPath.endsWith('/dashboard/') ||
+        currentPath.endsWith('/dashboard/index.html');
+
+    function releaseUnlockScreen() {
+        document.documentElement.classList.remove('app-locked');
+        window.onpopstate = null;
+        if (unlockScreen) {
+            unlockScreen.style.opacity = '0';
+            setTimeout(() => {
+                if (unlockScreen.parentNode) unlockScreen.remove();
+            }, 300);
+        }
+    }
 
     // Instant lock overlay (closes slow-network tap-through bypass)
     if (!isUnlocked && isIndexPage && unlockScreen) {
+        document.documentElement.classList.add('app-locked');
         unlockScreen.style.display = 'flex';
         for (let i = 0; i < 10; i++) {
             history.pushState(null, '', location.href);
@@ -59,6 +102,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 history.pushState(null, '', location.href);
             }
         };
+    } else if (isUnlocked) {
+        document.documentElement.classList.remove('app-locked');
     }
 
     const escapeHtml = (val) => String(val ?? '')
@@ -82,8 +127,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    const { data: { session } } = await window.db.auth.getSession();
+    // Guard against missing Supabase CDN / offline boot
+    if (!window.db || !window.db.auth) {
+        const uErr = document.getElementById('unlock-error');
+        if (uErr) uErr.textContent = 'Connection issue. Please check your internet and reopen.';
+        return;
+    }
+
+    let session = null;
+    try {
+        const { data } = await window.db.auth.getSession();
+        session = data ? data.session : null;
+    } catch (_) {
+        const uErr = document.getElementById('unlock-error');
+        if (uErr) uErr.textContent = 'Connection issue. Please check your internet and try again.';
+        return;
+    }
+
     if (!session) {
+        document.documentElement.classList.remove('app-locked');
         window.location.replace('/auth/login.html');
         return;
     }
@@ -98,103 +160,114 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function handleAppLaunch() {
-        const [{ data, error }, { data: hasPin }] = await Promise.all([
-            window.db
-                .from('profiles')
-                .select('full_name, account_id, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
-                .eq('id', user.id)
-                .single(),
-            window.db.rpc('has_user_pin')
-        ]);
+        try {
+            const [profileRes, hasPinRes] = await Promise.all([
+                window.db
+                    .from('profiles')
+                    .select('full_name, account_id, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
+                    .eq('id', user.id)
+                    .single(),
+                window.db.rpc('has_user_pin')
+            ]);
 
-        if (error || !data) {
+            const data = profileRes.data;
+            const hasPin = hasPinRes.data;
+
+            if (profileRes.error || !data) {
+                const uErr = document.getElementById('unlock-error');
+                if (uErr && !isUnlocked) {
+                    uErr.textContent = 'Slow network. Please enter your PIN or refresh.';
+                }
+                return;
+            }
+
+            const greetingEl = document.getElementById('user-greeting');
+            const displayIdEl = document.getElementById('display-account-id');
+            const unlockAvatar = document.getElementById('unlock-avatar');
+            const unlockNameEl = document.getElementById('unlock-email');
+
+            if (greetingEl) {
+                greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : 'User';
+                greetingEl.classList.remove('skeleton');
+            }
+            if (unlockAvatar) {
+                unlockAvatar.textContent = data.full_name ? data.full_name.charAt(0).toUpperCase() : 'U';
+            }
+            if (unlockNameEl) {
+                unlockNameEl.textContent = data.full_name || 'User';
+            }
+            if (displayIdEl && data.account_id) {
+                displayIdEl.textContent = data.account_id;
+            }
+
+            const vaContainer = document.getElementById('virtual-accounts-container');
+            if (vaContainer) {
+                const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
+                const accounts = [];
+
+                if (data.psb9_account_number) {
+                    accounts.push({ bank: '9Payment Service Bank (9PSB)', acc: data.psb9_account_number, name: 'PAYVESSEL/BRYT Pay', fee: 'Fixed fee: ₦50' });
+                }
+                if (data.palmpay_account_number) {
+                    accounts.push({ bank: 'PalmPay', acc: data.palmpay_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
+                }
+                if (data.payvessel_palmpay_account_number) {
+                    accounts.push({ bank: 'PalmPay', acc: data.payvessel_palmpay_account_number, name: 'BRYT Pay (Nexpay)', fee: 'Fixed fee: 1.5%' });
+                }
+                if (data.moniepoint_account_number) {
+                    accounts.push({ bank: 'Moniepoint', acc: data.moniepoint_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
+                }
+
+                if (accounts.length > 0) {
+                    vaContainer.innerHTML = accounts.map(a => `
+                        <div class="va-card">
+                            <div class="va-info-left">
+                                <div class="va-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="21" width="18" height="2"></rect><polygon points="12 3 3 9 21 9 12 3"></polygon><line x1="6" y1="12" x2="6" y2="18"></line><line x1="10" y1="12" x2="10" y2="18"></line><line x1="14" y1="12" x2="14" y2="18"></line><line x1="18" y1="12" x2="18" y2="18"></line></svg>
+                                </div>
+                                <div>
+                                    <div class="va-bank-title">${escapeHtml(a.bank)}</div>
+                                    <div class="va-acc-number">${escapeHtml(a.acc)}</div>
+                                    <div class="va-acc-name">${escapeHtml(a.name)}</div>
+                                    <div class="va-fee-text">${escapeHtml(a.fee)}</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-va-copy" data-acc="${escapeHtml(a.acc)}">Copy</button>
+                        </div>
+                    `).join('');
+
+                    vaContainer.querySelectorAll('.btn-va-copy').forEach(btn => {
+                        btn.addEventListener('click', () => window.copyVirtualAccount(btn.getAttribute('data-acc')));
+                    });
+                    vaContainer.style.display = 'flex';
+                } else {
+                    vaContainer.style.display = 'none';
+                }
+            }
+
+            if (hasPin === false) {
+                sessionStorage.setItem('bryt_unlocked', 'true');
+                document.documentElement.classList.remove('app-locked');
+                window.onpopstate = null;
+                if (unlockScreen) unlockScreen.style.display = 'none';
+                if (!isIndexPage) {
+                    window.location.replace('/dashboard/index.html');
+                    return;
+                }
+                initPinSetup();
+            } else if (!isUnlocked) {
+                if (!isIndexPage) {
+                    window.location.replace('/dashboard/index.html');
+                    return;
+                }
+                if (unlockScreen) unlockScreen.style.display = 'flex';
+                initUnlockKeypad();
+            }
+        } catch (_) {
             const uErr = document.getElementById('unlock-error');
             if (uErr && !isUnlocked) {
-                uErr.textContent = 'Slow network. Tap Retry or refresh to unlock.';
+                uErr.textContent = 'Slow network. Please enter your PIN to continue.';
             }
-            return;
-        }
-
-        const greetingEl = document.getElementById('user-greeting');
-        const displayIdEl = document.getElementById('display-account-id');
-        const unlockAvatar = document.getElementById('unlock-avatar');
-        const unlockNameEl = document.getElementById('unlock-email');
-
-        if (greetingEl) {
-            greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : 'User';
-            greetingEl.classList.remove('skeleton');
-        }
-        if (unlockAvatar) {
-            unlockAvatar.textContent = data.full_name ? data.full_name.charAt(0).toUpperCase() : 'U';
-        }
-        if (unlockNameEl) {
-            unlockNameEl.textContent = data.full_name || 'User';
-        }
-        if (displayIdEl && data.account_id) {
-            displayIdEl.textContent = data.account_id;
-        }
-
-        const vaContainer = document.getElementById('virtual-accounts-container');
-        if (vaContainer) {
-            const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
-            const accounts = [];
-
-            if (data.psb9_account_number) {
-                accounts.push({ bank: '9Payment Service Bank (9PSB)', acc: data.psb9_account_number, name: 'PAYVESSEL/BRYT Pay', fee: 'Fixed fee: ₦50' });
-            }
-            if (data.palmpay_account_number) {
-                accounts.push({ bank: 'PalmPay', acc: data.palmpay_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
-            }
-            if (data.payvessel_palmpay_account_number) {
-                accounts.push({ bank: 'PalmPay', acc: data.payvessel_palmpay_account_number, name: 'BRYT Pay (Nexpay)', fee: 'Fixed fee: 1.5%' });
-            }
-            if (data.moniepoint_account_number) {
-                accounts.push({ bank: 'Moniepoint', acc: data.moniepoint_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
-            }
-
-            if (accounts.length > 0) {
-                vaContainer.innerHTML = accounts.map(a => `
-                    <div class="va-card">
-                        <div class="va-info-left">
-                            <div class="va-icon-wrap">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="21" width="18" height="2"></rect><polygon points="12 3 3 9 21 9 12 3"></polygon><line x1="6" y1="12" x2="6" y2="18"></line><line x1="10" y1="12" x2="10" y2="18"></line><line x1="14" y1="12" x2="14" y2="18"></line><line x1="18" y1="12" x2="18" y2="18"></line></svg>
-                            </div>
-                            <div>
-                                <div class="va-bank-title">${escapeHtml(a.bank)}</div>
-                                <div class="va-acc-number">${escapeHtml(a.acc)}</div>
-                                <div class="va-acc-name">${escapeHtml(a.name)}</div>
-                                <div class="va-fee-text">${escapeHtml(a.fee)}</div>
-                            </div>
-                        </div>
-                        <button type="button" class="btn-va-copy" data-acc="${escapeHtml(a.acc)}">Copy</button>
-                    </div>
-                `).join('');
-
-                vaContainer.querySelectorAll('.btn-va-copy').forEach(btn => {
-                    btn.addEventListener('click', () => window.copyVirtualAccount(btn.getAttribute('data-acc')));
-                });
-                vaContainer.style.display = 'flex';
-            } else {
-                vaContainer.style.display = 'none';
-            }
-        }
-
-        if (hasPin === false) {
-            sessionStorage.setItem('bryt_unlocked', 'true');
-            window.onpopstate = null;
-            if (unlockScreen) unlockScreen.style.display = 'none';
-            if (!isIndexPage) {
-                window.location.replace('/dashboard/index.html');
-                return;
-            }
-            initPinSetup();
-        } else if (!isUnlocked) {
-            if (!isIndexPage) {
-                window.location.replace('/dashboard/index.html');
-                return;
-            }
-            if (unlockScreen) unlockScreen.style.display = 'flex';
-            initUnlockKeypad();
         }
     }
 
@@ -235,17 +308,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (data && data.success) {
                     if (uErr) uErr.textContent = '';
                     sessionStorage.setItem('bryt_unlocked', 'true');
-                    if (unlockScreen) {
-                        unlockScreen.style.opacity = '0';
-                        setTimeout(() => { unlockScreen.remove(); }, 300);
-                    }
-                    window.onpopstate = null;
+                    releaseUnlockScreen();
                     return;
                 }
 
                 if (uErr) uErr.textContent = data?.message || 'Incorrect PIN';
                 enteredPin = '';
-                const display = document.querySelector('.pin-display');
+                const display = unlockScreen ? unlockScreen.querySelector('.pin-display') : document.querySelector('.pin-display');
                 if (display) {
                     display.style.transform = 'translateX(10px)';
                     setTimeout(() => { display.style.transform = 'translateX(-10px)'; }, 50);
@@ -277,6 +346,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             unlockLogoutBtn.addEventListener('click', async () => {
                 unlockLogoutBtn.textContent = 'Signing out...';
                 sessionStorage.clear();
+                document.documentElement.classList.remove('app-locked');
                 await window.db.auth.signOut();
                 window.location.replace('/auth/login.html');
             });
@@ -343,11 +413,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (data && data.error) throw new Error(data.error);
 
                 sessionStorage.setItem('bryt_unlocked', 'true');
-                if (unlockScreen) {
-                    unlockScreen.style.opacity = '0';
-                    setTimeout(() => { unlockScreen.remove(); }, 300);
-                }
-                window.onpopstate = null;
+                releaseUnlockScreen();
             } catch (err) {
                 alert(err?.message || 'Could not verify code. Please check the code and try again.');
                 btnUnlockVerify.disabled = false; btnUnlockVerify.textContent = 'Verify & Reset PIN';
