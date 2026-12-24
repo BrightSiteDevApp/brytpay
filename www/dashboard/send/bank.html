@@ -391,6 +391,31 @@
             if (!session) { window.location.replace('/auth/login.html'); return; }
             const user = session.user;
 
+            async function refreshBalance() {
+                const balanceEl = document.getElementById('user-balance');
+                try {
+                    const { data } = await window.db
+                        .from('wallets')
+                        .select('balance')
+                        .eq('user_id', user.id)
+                        .maybeSingle();
+
+                    if (data && data.balance !== null && data.balance !== undefined) {
+                        currentBalance = parseFloat(data.balance) || 0;
+                        if (balanceEl) {
+                            balanceEl.textContent = `₦${currentBalance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+                        }
+                    }
+                } catch (_) {
+                    // Fall through so skeleton always clears
+                } finally {
+                    if (balanceEl) balanceEl.classList.remove('skeleton');
+                }
+            }
+
+            // Load balance immediately so skeleton clears even if KYC blocker appears
+            refreshBalance();
+
             const { data: profile } = await window.db
                 .from('profiles')
                 .select('palmpay_account_number, moniepoint_account_number, payvessel_palmpay_account_number')
@@ -403,14 +428,6 @@
                 return;
             }
             document.getElementById('transfer-wrapper').style.display = 'block';
-
-            async function refreshBalance() {
-                const { data } = await window.db.from('wallets').select('balance').eq('user_id', user.id).single();
-                if (data) {
-                    currentBalance = parseFloat(data.balance) || 0;
-                    document.getElementById('user-balance').textContent = `₦${currentBalance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
-                }
-            }
 
             async function loadBeneficiaries() {
                 const { data } = await window.db
@@ -491,7 +508,6 @@
                 });
             }
 
-            refreshBalance();
             await loadBeneficiaries();
 
             try {

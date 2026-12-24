@@ -175,14 +175,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     async function loadWalletBalance(userId) {
-        const { data: wallet } = await window.db.from('wallets').select('balance').eq('user_id', userId).single();
-        if (wallet && wallet.balance !== null) renderBalance(wallet.balance);
+        const balanceEl = document.getElementById('user-balance');
+        try {
+            const { data: wallet } = await window.db
+                .from('wallets')
+                .select('balance')
+                .eq('user_id', userId)
+                .maybeSingle();
+
+            if (wallet && wallet.balance !== null && wallet.balance !== undefined) {
+                renderBalance(wallet.balance);
+            }
+        } catch (_) {
+            // Fall through so skeleton always clears
+        } finally {
+            if (balanceEl) balanceEl.classList.remove('skeleton');
+        }
     }
 
     function renderBalance(val) {
         const balanceEl = document.getElementById('user-balance');
         const num = parseFloat(val) || 0;
-        if (balanceEl) balanceEl.textContent = `₦${num.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+        if (balanceEl) {
+            balanceEl.textContent = `₦${num.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+            balanceEl.classList.remove('skeleton');
+        }
     }
 
     async function loadAccountState(userId) {
