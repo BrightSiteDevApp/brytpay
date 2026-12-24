@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const user = session.user;
     const urlParams = new URLSearchParams(window.location.search);
-    const txId = urlParams.get('id');
+    const txId = (urlParams.get('id') || '').trim();
 
     if (!txId) {
         alert('Transaction ID is missing.');
@@ -35,6 +35,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const downloadPdfBtn = document.getElementById('download-pdf-btn');
     const downloadImgBtn = document.getElementById('download-img-btn');
 
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
     const cleanStr = (str) => {
         if (!str) return '';
         return str.replace(/vtpass/gi, '')
@@ -56,15 +63,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || tx.recipient || '').toLowerCase();
         const t = (tx.type || '').toLowerCase();
-
         const isMetadataCredit = tx.metadata && tx.metadata.transaction_type === 'credit';
-
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('topup');
+    };
+
+    const isCivilDocTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const p = (tx.provider || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return (
+            ref.startsWith('DOC_') ||
+            p.includes('bryt documents') ||
+            s.includes('birth certificate') ||
+            s.includes('state of origin')
+        );
     };
 
     const getLogoPath = (tx) => {
         const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.admin_notes || ''} ${tx.reference || ''}`.toLowerCase();
 
+        if (isCivilDocTx(tx)) return 'brytpay-logo1.png';
         if (raw.includes('cbt')) return 'brytcbtsim-logo.png';
         if (raw.includes('dgm')) return 'brytdgm-logo.png';
         if (isCreditTx(tx)) return 'brytpay-logo.png';
@@ -80,7 +98,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (raw.includes('nabteb')) return 'nabteb-logo.png';
         if (raw.includes('nbais')) return 'nbais-logo.png';
         if (raw.includes('examinify')) return 'examinify-logo.png';
-        if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) return 'jamb-logo.png';
+        if (raw.includes('jmb_') || raw.includes('jmb-') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result') || raw.includes('profile code')) return 'jamb-logo.png';
         if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) return 'nimc-logo.png';
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return 'brytpay-logo.png';
 
@@ -132,13 +150,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         const rawService = (data.service_type || '').toLowerCase();
         const rawProvider = (data.provider || '').toLowerCase();
         const ref = (data.reference || data.external_reference || '').toUpperCase();
-        const sharedRef = data.reference || data.external_reference || '';
+        const sharedRef = encodeURIComponent(data.reference || data.external_reference || '');
 
         if (isCreditTx(data)) {
             displayService = 'WALLET FUNDING';
             displayProvider = 'FUNDING GATEWAY';
             displayRecipient = user.email || 'Your Wallet';
-        } else if (ref.startsWith('JMB_') || txType === 'jamb_order' || rawService.includes('jamb') || rawService.includes('admission') || rawService.includes('result')) {
+        } else if (isCivilDocTx(data)) {
+            displayService = (data.service_type || 'OFFICIAL DOCUMENT').toUpperCase();
+            displayProvider = 'BRYT PAY DOCUMENTS DESK';
+            displayRecipient = data.recipient || 'Applicant';
+            trackUrl = `/dashboard/documents/order-details.html?ref=${sharedRef}`;
+            trackText = 'View Document Order →';
+        } else if (ref.startsWith('JMB_') || ref.startsWith('JMB-') || txType === 'jamb_order' || rawService.includes('jamb') || rawService.includes('admission') || rawService.includes('result') || rawService.includes('profile code')) {
             displayService = data.service_type || 'JAMB SERVICE';
             displayProvider = 'BRYT PAY JAMB DESK';
             displayRecipient = 'JAMB Candidate';
@@ -173,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 trackUrl = `/dashboard/exam-certs/order-details.html?ref=${sharedRef}`;
                 trackText = 'View Certificate →';
             } else if (isSuccessful) {
-                trackUrl = `/dashboard/education/order-details.html?id=${data.id}`;
+                trackUrl = `/dashboard/education/order-details.html?id=${encodeURIComponent(data.id)}`;
                 trackText = rawProvider.includes('examinify') ? 'View Full Token →' : 'View Full PIN →';
             }
         } else if (rawService.includes('data')) {
@@ -197,7 +221,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             displayRecipient = data.recipient || 'N/A';
         }
 
-        let rowsHtml = `<div class="receipt-row"><div class="receipt-key">Service Type</div><div class="receipt-value">${displayService}</div></div>`;
+        let rowsHtml = `<div class="receipt-row"><div class="receipt-key">Service Type</div><div class="receipt-value">${escapeHtml(displayService)}</div></div>`;
 
         if (rawService === 'bank_transfer') {
             const totalAmount = parseFloat(data.amount);
@@ -211,8 +235,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         rowsHtml += `
-            <div class="receipt-row"><div class="receipt-key">Provider</div><div class="receipt-value">${displayProvider}</div></div>
-            <div class="receipt-row"><div class="receipt-key">Recipient</div><div class="receipt-value">${displayRecipient}</div></div>
+            <div class="receipt-row"><div class="receipt-key">Provider</div><div class="receipt-value">${escapeHtml(displayProvider)}</div></div>
+            <div class="receipt-row"><div class="receipt-key">Recipient</div><div class="receipt-value">${escapeHtml(displayRecipient)}</div></div>
         `;
 
         const actualRef = data.reference || data.external_reference || 'N/A';
@@ -220,8 +244,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         rowsHtml += `
             <div class="receipt-row" style="align-items: center;">
                 <div class="receipt-key" style="margin-top: 2px;">Ref. Number</div>
-                <div class="receipt-value" style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;" title="${actualRef}">
-                    <span>${formatRef(actualRef)}</span>
+                <div class="receipt-value" style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;" title="${escapeHtml(actualRef)}">
+                    <span>${escapeHtml(formatRef(actualRef))}</span>
                     ${actualRef !== 'N/A' ? `
                     <button id="copy-ref-btn" style="background: transparent; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; justify-content: center; padding: 2px; transition: 0.2s;" title="Copy Reference">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
@@ -240,10 +264,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (navigator.clipboard && window.isSecureContext) {
                         await navigator.clipboard.writeText(actualRef);
                     } else {
-                        const textArea = document.createElement("textarea");
+                        const textArea = document.createElement('textarea');
                         textArea.value = actualRef;
-                        textArea.style.position = "absolute";
-                        textArea.style.left = "-999999px";
+                        textArea.style.position = 'absolute';
+                        textArea.style.left = '-999999px';
                         document.body.prepend(textArea);
                         textArea.select();
                         document.execCommand('copy');
@@ -253,7 +277,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const originalHTML = copyBtn.innerHTML;
                     copyBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1D5ED0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
                     setTimeout(() => { copyBtn.innerHTML = originalHTML; }, 2000);
-                } catch (err) {}
+                } catch (_) {}
             });
         }
 
@@ -262,7 +286,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const btnLink = actionContainer.querySelector('a');
                 if (btnLink) {
                     btnLink.href = trackUrl;
-                    btnLink.innerHTML = `${trackText}`;
+                    btnLink.textContent = trackText;
                 }
                 actionContainer.style.display = 'block';
             } else {
@@ -336,7 +360,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
     }
 
-    // PDF Download (Web + Capacitor Android)
     downloadPdfBtn.addEventListener('click', async () => {
         if (typeof window.html2pdf !== 'function') {
             alert('PDF library did not finish loading. Please refresh the page and try again.');
@@ -383,7 +406,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Image Download (Web + Capacitor Android)
     downloadImgBtn.addEventListener('click', async () => {
         if (typeof window.html2canvas !== 'function') {
             alert('Image library did not finish loading. Please refresh the page and try again.');

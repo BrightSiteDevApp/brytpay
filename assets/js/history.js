@@ -7,22 +7,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     const container = document.getElementById('history-container');
     const searchInput = document.getElementById('tx-search');
 
-    // Filter States
     let currentFilter = 'all';
     let currentSearch = '';
 
-    // 🚀 SMART ROUTING
     const backBtn = document.getElementById('smart-back-btn');
     if (backBtn) {
         const referrer = document.referrer || '';
-        if (referrer.includes('/dashboard/account/')) {
-            backBtn.href = '/dashboard/account/index.html';
-        } else {
-            backBtn.href = '/dashboard/index.html';
-        }
+        backBtn.href = referrer.includes('/dashboard/account/')
+            ? '/dashboard/account/index.html'
+            : '/dashboard/index.html';
     }
 
-    const formatCurrency = (amount) => parseFloat(amount).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const formatCurrency = (amount) => parseFloat(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const isCreditTx = (tx) => {
         const s = (tx.service_type || '').toLowerCase();
@@ -30,6 +33,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         const t = (tx.type || '').toLowerCase();
         const isMetadataCredit = tx.metadata && tx.metadata.transaction_type === 'credit';
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || p.includes('paystack') || p.includes('flutterwave') || p.includes('payvessel');
+    };
+
+    const isCivilDocTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const p = (tx.provider || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return (
+            ref.startsWith('DOC_') ||
+            p.includes('bryt documents') ||
+            s.includes('birth certificate') ||
+            s.includes('state of origin')
+        );
     };
 
     const formatRef = (ref) => {
@@ -45,6 +60,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const notes = (tx.admin_notes || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
 
+        if (isCivilDocTx(tx)) {
+            return tx.service_type ? tx.service_type.toUpperCase() : 'OFFICIAL DOCUMENT';
+        }
         if (srvType.includes('certificate')) return srvType.toUpperCase();
         if (
             srvType.includes('education') ||
@@ -68,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return `${examName} PIN PURCHASE`;
         }
 
-        if (ref.startsWith('JMB_') || txType === 'jamb_order' || srvType.includes('jamb') || srvType.includes('admission')) {
+        if (ref.startsWith('JMB_') || ref.startsWith('JMB-') || txType === 'jamb_order' || srvType.includes('jamb') || srvType.includes('admission') || srvType.includes('profile code')) {
             return tx.service_type ? tx.service_type.toUpperCase() : 'JAMB SERVICE';
         }
         if (ref.startsWith('NIN_') || txType === 'nin_order' || srvType.includes('nin') || srvType.includes('slip')) {
@@ -87,7 +105,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             return net ? `${net} DATA BUNDLE` : 'DATA BUNDLE';
         }
 
-        // 🚀 BANK TRANSFER FIX
         if (srvType === 'bank_transfer') return `TRANSFER TO ${provider}`;
 
         let clean = (tx.service_type || tx.recipient || 'PAYMENT').replace(/vtpass/gi, '').replace(/external_checkout/gi, '').replace(/[:\-_]/g, ' ').trim().toUpperCase();
@@ -98,7 +115,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const getTransactionIcon = (tx) => {
         const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.admin_notes || ''} ${tx.reference || ''}`.toLowerCase();
         let logoFile = null;
-        if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
+        if (isCivilDocTx(tx)) logoFile = 'brytpay-logo1.png';
+        else if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
         else if (raw.includes('dgm')) logoFile = 'brytdgm-logo.png';
         else if (raw.includes('mtn')) logoFile = 'mtn-logo.png';
         else if (raw.includes('airtel')) logoFile = 'airtel-logo.png';
@@ -112,26 +130,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (raw.includes('nabteb')) logoFile = 'nabteb-logo.png';
         else if (raw.includes('nbais')) logoFile = 'nbais-logo.png';
         else if (raw.includes('examinify')) logoFile = 'examinify-logo.png';
-        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
+        else if (raw.includes('jmb_') || raw.includes('jmb-') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result') || raw.includes('profile code')) logoFile = 'jamb-logo.png';
         else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
 
-        if (logoFile) return `<div class="tx-brand" style="background: #ffffff; border: 1px solid var(--border-light);"><img src="../../assets/img/${logoFile}" alt="Logo" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>`;
+        if (logoFile) return `<div class="tx-brand" style="background: #ffffff; border: 1px solid var(--border-light);"><img src="../../assets/img/${logoFile}" alt="Logo" onerror="this.onerror=null;this.src='../../assets/img/brytpay-logo.png'"></div>`;
         if (isCreditTx(tx)) return `<div class="tx-brand" style="background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>`;
-
-        // 🚀 BANK TRANSFER FIX: Paper Jet (Send) Icon instead of padlock
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border: 1px solid rgba(29, 94, 208, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></div>`;
 
         return `<div class="tx-brand" style="background: var(--bg-color); color: #64748b; border: 1px solid var(--border-light);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>`;
     };
 
     const renderTransactions = () => {
-        container.innerHTML = '';
+        container.textContent = '';
 
         const filteredTx = allTransactions.filter(tx => {
             const cleanTitle = getCleanTitle(tx).toLowerCase();
             const ref = (tx.reference || tx.external_reference || '').toLowerCase();
             const isSearchMatch = currentSearch === '' || cleanTitle.includes(currentSearch) || ref.includes(currentSearch);
-
             if (!isSearchMatch) return false;
 
             const st = (tx.status || '').toLowerCase();
@@ -150,18 +165,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         if (filteredTx.length === 0) {
-            let msg = 'No transactions found.';
-            if (currentSearch !== '') msg = `No results found for "${currentSearch}"`;
-            else if (currentFilter !== 'all') msg = `No ${currentFilter} transactions found.`;
-
-            container.innerHTML = `<div class="empty-state" style="padding: 40px 20px; text-align: center; color: #64748b; font-size: 0.85rem; font-weight: 600;">${msg}</div>`;
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.style.cssText = 'padding: 40px 20px; text-align: center; color: #64748b; font-size: 0.85rem; font-weight: 600;';
+            if (currentSearch !== '') empty.textContent = `No results found for "${currentSearch}"`;
+            else if (currentFilter !== 'all') empty.textContent = `No ${currentFilter} transactions found.`;
+            else empty.textContent = 'No transactions found.';
+            container.appendChild(empty);
             return;
         }
 
+        let html = '';
         filteredTx.forEach(tx => {
             const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const brandLogo = getTransactionIcon(tx);
-            const serviceName = getCleanTitle(tx);
+            const serviceName = escapeHtml(getCleanTitle(tx));
             const isCredit = isCreditTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
 
             const st = (tx.status || '').toLowerCase();
@@ -179,22 +197,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             const sign = isCredit ? '+' : '-';
             const amountColor = isCredit ? '#10b981' : 'var(--text-main)';
 
-            container.innerHTML += `
-                <div class="tx-row" onclick="window.location.href='/dashboard/receipt/index.html?id=${tx.id}'">
+            html += `
+                <a href="/dashboard/receipt/index.html?id=${encodeURIComponent(tx.id)}" class="tx-row" style="text-decoration: none; color: inherit;">
                     <div class="tx-left">
                         ${brandLogo}
                         <div class="tx-info">
                             <div class="tx-title">${serviceName}</div>
-                            <div class="tx-date">${date} • Ref: ${formatRef(tx.reference || tx.external_reference)}</div>
+                            <div class="tx-date">${escapeHtml(date)} • Ref: ${escapeHtml(formatRef(tx.reference || tx.external_reference))}</div>
                         </div>
                     </div>
                     <div class="tx-right">
-                        <div class="tx-amount" style="color: ${amountColor};">${sign}₦${formatCurrency(parseFloat(tx.amount))}</div>
+                        <div class="tx-amount" style="color: ${amountColor};">${sign}₦${formatCurrency(tx.amount)}</div>
                         <span class="tx-status ${statusClass}">${displayStatus}</span>
                     </div>
-                </div>
+                </a>
             `;
         });
+        container.innerHTML = html;
     };
 
     searchInput.addEventListener('input', (e) => {

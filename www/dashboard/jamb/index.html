@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>JAMB Services — BRYT Pay</title>
-    
+
     <script>
         if (localStorage.getItem('bryt_theme') === 'dark') {
             document.documentElement.classList.add('dark-theme');
@@ -37,7 +37,7 @@
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
-            padding-bottom: 20px !important; /* Adjusted padding since nav is removed */
+            padding-bottom: 20px !important;
             font-family: system-ui, -apple-system, sans-serif;
             margin: 0;
             transition: background-color 0.3s, color 0.3s;
@@ -67,40 +67,63 @@
 
         /* 2-Grid Service Layout */
         .service-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
-        .service-card { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 16px; padding: 16px 12px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+        .service-card { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 16px; padding: 16px 12px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,0.02); position: relative; }
         .service-card:active { transform: scale(0.98); background: var(--bg-color); }
-        
+
         .service-icon-container { width: 48px; height: 48px; background: var(--bg-color); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; padding: 6px; border: 1px solid var(--border-light); transition: background 0.3s, border 0.3s; }
         .service-icon { width: 100%; height: 100%; object-fit: contain; }
-        
-        .service-title { font-size: 0.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px; line-height: 1.2; }
-        .service-price { font-size: 0.75rem; color: var(--bryt-primary); font-weight: 800; background: rgba(29, 94, 208, 0.08); padding: 4px 12px; border-radius: 8px; }
 
-        /* 🚀 COMPACT MODAL CONTAINER */
+        .service-title { font-size: 0.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px; line-height: 1.25; }
+        .service-price { font-size: 0.75rem; color: var(--bryt-primary); font-weight: 800; background: rgba(29, 94, 208, 0.08); padding: 4px 12px; border-radius: 8px; }
+        .service-badge-new { position: absolute; top: 8px; right: 8px; font-size: 0.6rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; padding: 2px 6px; border-radius: 6px; background: rgba(16, 185, 129, 0.14); color: #059669; }
+        html.dark-theme .service-badge-new { color: #34d399; }
+
+        /* Compact Modal Container */
         .modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.95); z-index: 10000; display: none; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity 0.25s ease; }
         .modal-overlay.active { display: flex; opacity: 1; }
-        .modal-sheet { background: var(--card-bg); border-radius: 24px 24px 0 0; width: 100%; max-width: 480px; padding: 16px 20px 20px; border-top: 1px solid var(--border-light); transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15); max-height: 85vh; overflow-y: auto; box-sizing: border-box; }
+        .modal-sheet { background: var(--card-bg); border-radius: 24px 24px 0 0; width: 100%; max-width: 480px; padding: 16px 20px 20px; border-top: 1px solid var(--border-light); transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15); max-height: 88vh; overflow-y: auto; box-sizing: border-box; }
         .modal-overlay.active .modal-sheet { transform: translateY(0); }
-        
+
         .sheet-handle { width: 36px; height: 4px; background: #e2e8f0; border-radius: 10px; margin: 0 auto 12px; }
         html.dark-theme .sheet-handle { background: #334155; }
 
         .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .modal-title { font-size: 1.1rem; font-weight: 800; color: var(--text-main); margin: 0; }
+        .modal-title { font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; }
         .btn-close-modal { background: var(--bg-color); border: none; color: #64748b; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 
         .modal-step { display: none; animation: fadeIn 0.3s ease; }
         .modal-step.active { display: block; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
+
         .step-indicators { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
         .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-light); transition: 0.3s; }
         .dot.active { background: var(--bryt-primary); width: 24px; border-radius: 4px; }
 
         /* Dynamic Service Note Inside Modal */
-        .dynamic-notice { background: var(--bg-color); border: 1px solid var(--border-light); border-left: 3px solid var(--bryt-primary); border-radius: 12px; padding: 10px 12px; margin-bottom: 16px; display: none; }
+        .dynamic-notice { background: var(--bg-color); border: 1px solid var(--border-light); border-left: 3px solid var(--bryt-primary); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; display: none; }
         .dynamic-notice-title { font-size: 0.65rem; font-weight: 800; color: var(--bryt-primary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
         .dynamic-notice-text { font-size: 0.75rem; color: #64748b; line-height: 1.4; font-weight: 600; margin: 0; }
+
+        /* Retrieval Identifier Selector Pills */
+        .identifier-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+        .identifier-pill {
+            padding: 9px 6px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border-light);
+            background: var(--bg-color);
+            color: #64748b;
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            line-height: 1.2;
+        }
+        .identifier-pill.active {
+            border-color: var(--bryt-primary);
+            background: rgba(29, 94, 208, 0.1);
+            color: var(--bryt-primary);
+        }
 
         /* Custom Dropdown */
         .custom-select-wrapper { position: relative; user-select: none; margin-top: 6px; }
@@ -119,7 +142,7 @@
         .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
         .input-row { display: flex; gap: 10px; margin-bottom: 12px; }
 
-        /* 🚀 COMPACT PIN KEYPAD */
+        /* Compact PIN Keypad */
         .pin-display { display: flex; justify-content: center; gap: 12px; margin: 10px 0 16px; }
         .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1; transition: 0.2s; }
         .pin-dot.filled { background: var(--bryt-primary); border-color: var(--bryt-primary); transform: scale(1.15); }
@@ -127,7 +150,7 @@
         .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; max-width: 260px; margin: 0 auto 12px; }
         .keypad-btn { background: transparent; border: none; font-size: 1.35rem; font-weight: 800; color: var(--text-main); height: 48px; width: 48px; margin: 0 auto; cursor: pointer; border-radius: 50%; transition: background 0.15s; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: manipulation; }
         .keypad-btn:active { background: rgba(29, 94, 208, 0.12); }
-        
+
         .forgot-pin-wrap { margin: 4px 0 12px; text-align: center; }
         .forgot-pin-link { font-size: 0.75rem; font-weight: 700; color: var(--bryt-primary); text-decoration: none; }
         .forgot-pin-link:active { opacity: 0.7; }
@@ -136,11 +159,11 @@
         .success-card { background: var(--card-bg); border-radius: 20px; padding: 32px 20px; text-align: center; border: 1px solid var(--border-light); display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
         .success-icon { width: 60px; height: 60px; background: rgba(16, 185, 129, 0.1); border-radius: 50%; color: #10b981; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
         .success-breakdown { text-align: left; background: var(--bg-color); padding: 16px; border-radius: 12px; border: 1px solid var(--border-light); font-size: 0.8rem; margin: 24px 0; }
-        .success-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; }
+        .success-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: 600; gap: 12px; }
         .success-row span { color: #64748b; }
-        .success-row strong { color: var(--text-main); }
+        .success-row strong { color: var(--text-main); text-align: right; word-break: break-word; }
 
-        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 9999; transition: transform 0.4s;  }
+        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 10001; transition: transform 0.4s; }
         .bryt-toast.show { transform: translateY(0); }
         .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
         .toast-success .toast-icon { background: #16a34a; }
@@ -185,36 +208,54 @@
         <div class="global-notice">
             <svg class="global-notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
             <p class="global-notice-text">
-                Documents are delivered via Email & In-App. Estimated processing time is 15-30 minutes.
+                Documents and retrieval details are delivered via Email &amp; In-App. Estimated processing time is 15-30 minutes.
             </p>
         </div>
 
         <div id="service-selection-view">
             <div class="service-grid">
-                <div class="service-card" data-service="Admission Letter" data-price="2000" data-type="standard">
+                <div class="service-card" data-service="Admission Letter" data-price="1700" data-type="standard">
                     <div class="service-icon-container"><img src="../../assets/img/jamb-logo.png" alt="JAMB Logo" class="service-icon" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>
                     <div class="service-title">Admission Letter</div>
-                    <div class="service-price">₦2,000</div>
+                    <div class="service-price">₦1,700</div>
                 </div>
-                <div class="service-card" data-service="Original Result" data-price="2500" data-type="standard">
+
+                <div class="service-card" data-service="Original Result" data-price="2200" data-type="standard">
                     <div class="service-icon-container"><img src="../../assets/img/jamb-logo.png" alt="JAMB Logo" class="service-icon" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>
                     <div class="service-title">Original Result</div>
-                    <div class="service-price">₦2,500</div>
+                    <div class="service-price">₦2,200</div>
                 </div>
-                <div class="service-card" data-service="JAMB Reprinting" data-price="1000" data-type="reprint">
+
+                <div class="service-card" data-service="JAMB Reprinting" data-price="650" data-type="reprint">
                     <div class="service-icon-container"><img src="../../assets/img/jamb-logo.png" alt="JAMB Logo" class="service-icon" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>
                     <div class="service-title">JAMB Reprinting</div>
-                    <div class="service-price">₦1,000</div>
+                    <div class="service-price">₦650</div>
                 </div>
-                <div class="service-card" data-service="Admission Status" data-price="800" data-type="standard">
+
+                <div class="service-card" data-service="Admission Status" data-price="650" data-type="standard">
                     <div class="service-icon-container"><img src="../../assets/img/jamb-logo.png" alt="JAMB Logo" class="service-icon" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>
                     <div class="service-title">Admission Status</div>
-                    <div class="service-price">₦800</div>
+                    <div class="service-price">₦650</div>
                 </div>
-                <div class="service-card" data-service="O-Level Result Check" data-price="1000" data-type="standard" style="grid-column: 1 / -1;">
+
+                <div class="service-card" data-service="O-Level Result Check" data-price="650" data-type="standard">
                     <div class="service-icon-container"><img src="../../assets/img/jamb-logo.png" alt="JAMB Logo" class="service-icon" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>
                     <div class="service-title">O-Level Result Check</div>
-                    <div class="service-price">₦1,000</div>
+                    <div class="service-price">₦650</div>
+                </div>
+
+                <div class="service-card" data-service="Profile Code Retrieval" data-price="650" data-type="retrieval-profile">
+                    <span class="service-badge-new">New</span>
+                    <div class="service-icon-container"><img src="../../assets/img/jamb-logo.png" alt="JAMB Logo" class="service-icon" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>
+                    <div class="service-title">Profile Code Retrieval</div>
+                    <div class="service-price">₦650</div>
+                </div>
+
+                <div class="service-card" data-service="JAMB Reg Number Retrieval" data-price="650" data-type="retrieval-reg" style="grid-column: 1 / -1;">
+                    <span class="service-badge-new">New</span>
+                    <div class="service-icon-container"><img src="../../assets/img/jamb-logo.png" alt="JAMB Logo" class="service-icon" onerror="this.src='../../assets/img/brytpay-logo.png'"></div>
+                    <div class="service-title">JAMB Reg Number Retrieval</div>
+                    <div class="service-price">₦650</div>
                 </div>
             </div>
         </div>
@@ -250,7 +291,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
             </div>
-            
+
             <div class="step-indicators">
                 <div class="dot active" id="dot-1"></div>
                 <div class="dot" id="dot-2"></div>
@@ -260,7 +301,7 @@
             <form id="jamb-form">
                 <!-- PHASE 1: Details -->
                 <div id="step-1" class="modal-step active">
-                    
+
                     <div id="dynamic-service-notice" class="dynamic-notice">
                         <span class="dynamic-notice-title">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
@@ -291,8 +332,9 @@
                         <label>Candidate Full Name</label>
                         <input type="text" id="full-name" class="form-input" placeholder="Enter full name" required>
                     </div>
-                    
-                    <div class="input-row">
+
+                    <!-- Standard / Reprint Inputs -->
+                    <div class="input-row" id="standard-reg-row">
                         <div class="form-group" style="flex: 2;">
                             <label style="color: var(--bryt-primary);">JAMB Reg Number</label>
                             <input type="text" id="jamb-reg" class="form-input" placeholder="e.g. 202612345678A" style="text-transform: uppercase;" required>
@@ -303,18 +345,37 @@
                         </div>
                     </div>
 
+                    <!-- Retrieval Services Inputs (Profile Code / Reg Number Retrieval) -->
+                    <div id="retrieval-group" style="display: none;">
+                        <div class="form-group" style="margin-bottom: 8px;">
+                            <label>Choose Lookup Method (Any One)</label>
+                            <div class="identifier-pills" id="retrieval-method-pills"></div>
+                        </div>
+
+                        <div class="input-row">
+                            <div class="form-group" style="flex: 2;">
+                                <label id="retrieval-input-label" style="color: var(--bryt-primary);">Registered Phone Number</label>
+                                <input type="text" id="retrieval-identifier" class="form-input" placeholder="08012345678">
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label>Exam Year</label>
+                                <input type="number" id="retrieval-year" class="form-input" placeholder="Optional" min="2000" max="2030">
+                            </div>
+                        </div>
+                    </div>
+
                     <button type="button" onclick="validateAndGoToStep(1, 2)" style="width: 100%; padding: 12px; border-radius: 12px; background: var(--bryt-primary); color: #fff; border: none; font-weight: 800; font-size: 0.85rem; cursor: pointer; margin-top: 8px;">Next Step</button>
                 </div>
 
                 <!-- PHASE 2: Contact Info -->
                 <div id="step-2" class="modal-step">
                     <div class="form-group" style="margin-bottom: 12px;">
-                        <label>Active Phone Number</label>
+                        <label>Active Phone Number (Delivery/WhatsApp)</label>
                         <input type="tel" id="whatsapp" class="form-input" placeholder="08012345678" maxlength="11" required>
                     </div>
 
                     <div class="form-group" style="margin-bottom: 16px;">
-                        <label>Email Address</label>
+                        <label>Delivery Email Address</label>
                         <input type="email" id="email" class="form-input" placeholder="candidate@example.com" required>
                     </div>
 
@@ -324,7 +385,7 @@
                     </div>
                 </div>
 
-                <!-- 🚀 PHASE 3: PIN KEYPAD -->
+                <!-- PHASE 3: PIN KEYPAD -->
                 <div id="step-3" class="modal-step">
                     <div style="text-align: center; margin-bottom: 12px;">
                         <h4 style="margin: 0 0 4px; font-size: 1.05rem; font-weight: 800;">Authorize Payment</h4>

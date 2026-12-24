@@ -16,8 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    const { data: { session }, error: sessionError } = await window.db.auth.getSession();
-
+    const { data: { session } } = await window.db.auth.getSession();
     if (!session) {
         window.location.href = '/auth/login.html';
         return;
@@ -26,6 +25,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const user = session.user;
     let currentBalance = 0;
     let isBalanceHidden = localStorage.getItem('brytpay_balance_hidden') === 'true';
+
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     window.showToast = function(message, type = 'success') {
         const toast = document.getElementById('bryt-toast');
@@ -37,18 +43,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         toast.className = `bryt-toast toast-${type}`;
         iconWrap.textContent = '';
 
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("width", "14"); svg.setAttribute("height", "14");
-        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "3");
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', '14'); svg.setAttribute('height', '14');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '3');
 
         if (type === 'success') {
-            const poly = document.createElementNS(svgNS, "polyline");
-            poly.setAttribute("points", "20 6 9 17 4 12"); svg.appendChild(poly);
+            const poly = document.createElementNS(svgNS, 'polyline');
+            poly.setAttribute('points', '20 6 9 17 4 12'); svg.appendChild(poly);
         } else {
-            const l1 = document.createElementNS(svgNS, "line"); l1.setAttribute("x1", "18"); l1.setAttribute("y1", "6"); l1.setAttribute("x2", "6"); l1.setAttribute("y2", "18");
-            const l2 = document.createElementNS(svgNS, "line"); l2.setAttribute("x1", "6"); l2.setAttribute("y1", "6"); l2.setAttribute("x2", "18"); l2.setAttribute("y2", "18");
+            const l1 = document.createElementNS(svgNS, 'line'); l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
+            const l2 = document.createElementNS(svgNS, 'line'); l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
             svg.appendChild(l1); svg.appendChild(l2);
         }
         iconWrap.appendChild(svg);
@@ -70,9 +76,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     };
 
-    // ==========================================
-    // ⚙️ FIRST-TIME CREATE PIN SETUP (NEW USERS)
-    // ==========================================
     function initPinSetup() {
         const overlay = document.getElementById('pin-setup-overlay');
         if (!overlay) return;
@@ -102,28 +105,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         keypadBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                handleInput(btn.getAttribute('data-val'));
-            });
+            btn.addEventListener('click', () => handleInput(btn.getAttribute('data-val')));
         });
 
-        // Allow desktop keyboard entry while the Create PIN sheet is open
         const onKeyDown = (e) => {
             if (!overlay.classList.contains('active')) return;
-            if (/^\d$/.test(e.key)) {
-                handleInput(e.key);
-            } else if (e.key === 'Backspace') {
-                handleInput('back');
-            } else if (e.key === 'Enter' && currentPin.length === 4 && !saveBtn.disabled) {
-                saveBtn.click();
-            }
+            if (/^\d$/.test(e.key)) handleInput(e.key);
+            else if (e.key === 'Backspace') handleInput('back');
+            else if (e.key === 'Enter' && currentPin.length === 4 && !saveBtn.disabled) saveBtn.click();
         };
         document.addEventListener('keydown', onKeyDown);
 
         saveBtn.addEventListener('click', async () => {
             if (currentPin.length !== 4) return;
             saveBtn.disabled = true;
-            saveBtn.innerHTML = 'Saving...';
+            saveBtn.textContent = 'Saving...';
 
             const { error } = await window.db
                 .from('profiles')
@@ -133,14 +129,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (error) {
                 window.showToast('Connection error. Please try again.', 'error');
                 saveBtn.disabled = false;
-                saveBtn.innerHTML = 'Save PIN';
+                saveBtn.textContent = 'Save PIN';
             } else {
                 saveBtn.style.background = '#10b981';
-                saveBtn.innerHTML = 'PIN Saved! ✓';
+                saveBtn.textContent = 'PIN Saved! ✓';
                 document.removeEventListener('keydown', onKeyDown);
-                setTimeout(() => {
-                    overlay.classList.remove('active');
-                }, 1000);
+                setTimeout(() => { overlay.classList.remove('active'); }, 1000);
             }
         });
     }
@@ -158,7 +152,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
             if (hasUnread) notifDot.classList.add('active');
             else notifDot.classList.remove('active');
-        } catch (err) {}
+        } catch (_) {}
     }
 
     const hour = new Date().getHours();
@@ -181,7 +175,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (data) {
             if (greetingEl) {
-                greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : "User";
+                greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : 'User';
                 greetingEl.classList.remove('skeleton');
             }
 
@@ -192,58 +186,51 @@ document.addEventListener('DOMContentLoaded', async () => {
                 displayIdEl.appendChild(document.createTextNode(' ' + data.account_id));
             }
 
-            // 🚀 SMART VIRTUAL ACCOUNTS
             const vaContainer = document.getElementById('virtual-accounts-container');
             if (vaContainer) {
-                let cardsHtml = '';
                 const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
-
-                const buildCard = (bankName, accNo, displayAccName, feeText) => {
-                    return `
-                    <div class="va-card">
-                        <div class="va-info-left">
-                            <div class="va-icon-wrap">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="21" width="18" height="2"></rect><polygon points="12 3 3 9 21 9 12 3"></polygon><line x1="6" y1="12" x2="6" y2="18"></line><line x1="10" y1="12" x2="10" y2="18"></line><line x1="14" y1="12" x2="14" y2="18"></line><line x1="18" y1="12" x2="18" y2="18"></line></svg>
-                            </div>
-                            <div>
-                                <div class="va-bank-title">${bankName}</div>
-                                <div class="va-acc-number">${accNo}</div>
-                                <div class="va-acc-name">${displayAccName}</div>
-                                <div class="va-fee-text">${feeText}</div>
-                            </div>
-                        </div>
-                        <button class="btn-va-copy" onclick="copyVirtualAccount('${accNo}')">Copy</button>
-                    </div>`;
-                };
+                const accounts = [];
 
                 if (data.psb9_account_number) {
-                    cardsHtml += buildCard('9Payment Service Bank (9PSB)', data.psb9_account_number, 'PAYVESSEL/BRYT Pay', 'Fixed fee: ₦50');
+                    accounts.push({ bank: '9Payment Service Bank (9PSB)', acc: data.psb9_account_number, name: 'PAYVESSEL/BRYT Pay', fee: 'Fixed fee: ₦50' });
                 }
-
-                // Legacy Topify PalmPay
                 if (data.palmpay_account_number) {
-                    cardsHtml += buildCard('PalmPay', data.palmpay_account_number, legacyTopifyName, 'Fixed fee: 1.5%');
+                    accounts.push({ bank: 'PalmPay', acc: data.palmpay_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
                 }
-
-                // New Payvessel PalmPay
                 if (data.payvessel_palmpay_account_number) {
-                    cardsHtml += buildCard('PalmPay', data.payvessel_palmpay_account_number, 'BRYT Pay (Nexpay)', 'Fixed fee: 1.5%');
+                    accounts.push({ bank: 'PalmPay', acc: data.payvessel_palmpay_account_number, name: 'BRYT Pay (Nexpay)', fee: 'Fixed fee: 1.5%' });
                 }
-
-                // Legacy Topify Moniepoint
                 if (data.moniepoint_account_number) {
-                    cardsHtml += buildCard('Moniepoint', data.moniepoint_account_number, legacyTopifyName, 'Fixed fee: 1.5%');
+                    accounts.push({ bank: 'Moniepoint', acc: data.moniepoint_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
                 }
 
-                if (cardsHtml) {
-                    vaContainer.innerHTML = cardsHtml;
+                if (accounts.length > 0) {
+                    vaContainer.innerHTML = accounts.map(a => `
+                        <div class="va-card">
+                            <div class="va-info-left">
+                                <div class="va-icon-wrap">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="21" width="18" height="2"></rect><polygon points="12 3 3 9 21 9 12 3"></polygon><line x1="6" y1="12" x2="6" y2="18"></line><line x1="10" y1="12" x2="10" y2="18"></line><line x1="14" y1="12" x2="14" y2="18"></line><line x1="18" y1="12" x2="18" y2="18"></line></svg>
+                                </div>
+                                <div>
+                                    <div class="va-bank-title">${escapeHtml(a.bank)}</div>
+                                    <div class="va-acc-number">${escapeHtml(a.acc)}</div>
+                                    <div class="va-acc-name">${escapeHtml(a.name)}</div>
+                                    <div class="va-fee-text">${escapeHtml(a.fee)}</div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn-va-copy" data-acc="${escapeHtml(a.acc)}">Copy</button>
+                        </div>
+                    `).join('');
+
+                    vaContainer.querySelectorAll('.btn-va-copy').forEach(btn => {
+                        btn.addEventListener('click', () => window.copyVirtualAccount(btn.getAttribute('data-acc')));
+                    });
                     vaContainer.style.display = 'flex';
                 } else {
                     vaContainer.style.display = 'none';
                 }
             }
 
-            // 🚀 FORCE FIRST-TIME PIN CREATION FOR NEW USERS (NO UNLOCK SCREEN)
             if (!data.transaction_pin) {
                 const pinSetupOverlay = document.getElementById('pin-setup-overlay');
                 if (pinSetupOverlay) {
@@ -266,7 +253,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    function formatCurrency(amount) { return amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function formatCurrency(amount) { return parseFloat(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
     const toggleBtn = document.getElementById('toggle-balance');
     const balanceAmount = document.getElementById('balance-amount');
@@ -301,6 +288,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('topup');
     };
 
+    const isCivilDocTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const p = (tx.provider || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return (
+            ref.startsWith('DOC_') ||
+            p.includes('bryt documents') ||
+            s.includes('birth certificate') ||
+            s.includes('state of origin')
+        );
+    };
+
     const formatRef = (ref) => {
         if (!ref) return 'N/A';
         if (ref.length > 18) return `${ref.slice(0, 7)}...${ref.slice(-6)}`;
@@ -316,6 +315,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const notes = (tx.admin_notes || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
 
+        if (isCivilDocTx(tx)) return tx.service_type ? tx.service_type.toUpperCase() : 'OFFICIAL DOCUMENT';
         if (srvType.includes('certificate')) return srvType.toUpperCase();
         if (
             srvType.includes('education') ||
@@ -341,7 +341,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return `${examName} PIN PURCHASE`;
         }
 
-        if (ref.startsWith('JMB_') || txType === 'jamb_order' || srvType.includes('jamb') || srvType.includes('admission')) return tx.service_type ? tx.service_type.toUpperCase() : 'JAMB SERVICE';
+        if (ref.startsWith('JMB_') || ref.startsWith('JMB-') || txType === 'jamb_order' || srvType.includes('jamb') || srvType.includes('admission') || srvType.includes('profile code')) return tx.service_type ? tx.service_type.toUpperCase() : 'JAMB SERVICE';
         if (ref.startsWith('NIN_') || txType === 'nin_order' || srvType.includes('nin') || srvType.includes('slip')) return tx.service_type ? tx.service_type.toUpperCase() : 'NIN SERVICE';
 
         if (srvType.includes('airtime') || txType.includes('airtime')) {
@@ -367,7 +367,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const getTransactionIcon = (tx) => {
         const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.admin_notes || ''} ${tx.reference || ''}`.toLowerCase();
         let logoFile = null;
-        if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
+        if (isCivilDocTx(tx)) logoFile = 'brytpay-logo1.png';
+        else if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
         else if (raw.includes('dgm')) logoFile = 'brytdgm-logo.png';
         else if (raw.includes('mtn')) logoFile = 'mtn-logo.png';
         else if (raw.includes('airtel')) logoFile = 'airtel-logo.png';
@@ -381,7 +382,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (raw.includes('nabteb')) logoFile = 'nabteb-logo.png';
         else if (raw.includes('nbais')) logoFile = 'nbais-logo.png';
         else if (raw.includes('examinify')) logoFile = 'examinify-logo.png';
-        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
+        else if (raw.includes('jmb_') || raw.includes('jmb-') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result') || raw.includes('profile code')) logoFile = 'jamb-logo.png';
         else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
 
         if (logoFile) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='../assets/img/brytpay-logo.png'"></div>`;
@@ -402,12 +403,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        container.innerHTML = '';
-
+        let html = '';
         data.forEach(tx => {
             const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const brandLogo = getTransactionIcon(tx);
-            const serviceName = getCleanTitle(tx);
+            const serviceName = escapeHtml(getCleanTitle(tx));
             const isCredit = isCreditTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
 
             const st = (tx.status || '').toLowerCase();
@@ -422,28 +422,28 @@ document.addEventListener('DOMContentLoaded', async () => {
                 statusStyle = 'background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.2);';
             } else if (st === 'refunded') {
                 displayStatus = 'Refunded';
-                statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);';
             }
 
             const sign = isCredit ? '+' : '-';
             const amountColor = isCredit ? '#10b981' : 'var(--text-main)';
 
-            container.innerHTML += `
-                <div class="tx-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-light); gap: 10px; cursor: pointer;" onclick="window.location.href='/dashboard/receipt/index.html?id=${tx.id}'">
+            html += `
+                <a href="/dashboard/receipt/index.html?id=${encodeURIComponent(tx.id)}" class="tx-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-light); gap: 10px; cursor: pointer; text-decoration: none; color: inherit;">
                     <div class="tx-left" style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
                         ${brandLogo}
                         <div style="min-width: 0; flex: 1;">
                             <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${serviceName}</div>
-                            <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px;">${date} · Ref: ${formatRef(tx.reference || tx.external_reference)}</div>
+                            <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px;">${escapeHtml(date)} · Ref: ${escapeHtml(formatRef(tx.reference || tx.external_reference))}</div>
                         </div>
                     </div>
                     <div class="tx-right" style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
-                        <div style="font-weight: 800; font-size: 0.88rem; color: ${amountColor}; letter-spacing: -0.3px; white-space: nowrap;">${sign}₦${formatCurrency(parseFloat(tx.amount))}</div>
+                        <div style="font-weight: 800; font-size: 0.88rem; color: ${amountColor}; letter-spacing: -0.3px; white-space: nowrap;">${sign}₦${formatCurrency(tx.amount)}</div>
                         <span style="display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 3px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.4px; ${statusStyle}">${displayStatus}</span>
                     </div>
-                </div>
+                </a>
             `;
         });
+        container.innerHTML = html;
     }
 
     const logoutBtn = document.getElementById('logout-btn');

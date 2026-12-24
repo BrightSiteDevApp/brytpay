@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>My Orders — BRYT Pay</title>
-    
+
     <!-- Anti-Flash Dark Mode Script -->
     <script>
         if (localStorage.getItem('bryt_theme') === 'dark') {
@@ -45,13 +45,13 @@
         }
 
         /* Topbar Header */
-        .app-topbar { 
-            display: flex; align-items: center; gap: 16px; padding: 16px 20px; 
-            background: var(--card-bg); position: sticky; top: 0; z-index: 100; 
-            border-bottom: 1px solid var(--border-light); transition: background 0.3s, border 0.3s; 
+        .app-topbar {
+            display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+            background: var(--card-bg); position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-light); transition: background 0.3s, border 0.3s;
         }
-        .smart-back { 
-            color: var(--text-main); display: flex; align-items: center; 
+        .smart-back {
+            color: var(--text-main); display: flex; align-items: center;
             text-decoration: none; padding: 4px; margin-left: -4px; cursor: pointer; border: none; background: transparent;
         }
         .page-title { font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin: 0; }
@@ -64,14 +64,14 @@
         .category-card { background: var(--card-bg); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; min-height: 90px; cursor: pointer; transition: 0.3s; text-decoration: none; border: 1px solid var(--border-light); box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
         .cat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
         .cat-count { font-size: 1.35rem; font-weight: 800; color: var(--text-main); line-height: 1; }
-        .cat-icon-wrap { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: rgba(29, 94, 208, 0.05); color: var(--bryt-primary); }
+        .cat-icon-wrap { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: rgba(29, 94, 208, 0.05); color: var(--bryt-primary); overflow: hidden; }
         html.dark-theme .cat-icon-wrap { background: rgba(29, 94, 208, 0.1); }
         .cat-icon-wrap svg { width: 18px; height: 18px; }
         .cat-title { font-size: 0.75rem; font-weight: 700; line-height: 1.2; color: var(--text-main); }
 
         #orders-list-view { display: none; animation: fadeIn 0.3s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        
+
         .tx-list { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 16px; padding: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); transition: 0.3s; }
         .tx-row:last-child { border-bottom: none !important; }
 
@@ -84,7 +84,7 @@
     </style>
 </head>
 <body>
-    
+
     <!-- CATEGORY VIEW HEADER -->
     <header class="app-topbar" id="header-categories">
         <a href="/dashboard/index.html" class="smart-back">
@@ -112,7 +112,7 @@
     </header>
 
     <main class="main-content">
-        
+
         <div id="categories-view">
             <div class="category-grid">
                 <!-- Airtime -->
@@ -151,6 +151,17 @@
                     <div class="cat-title">NIN Services</div>
                 </div>
 
+                <!-- Official Documents -->
+                <div class="category-card" data-category="documents">
+                    <div class="cat-top">
+                        <span class="cat-count" id="count-documents">0</span>
+                        <div class="cat-icon-wrap" style="background: #ffffff; border: 1px solid var(--border-light); padding: 6px;">
+                            <img src="../../assets/img/brytpay-logo1.png" alt="BRYT Pay" style="width: 100%; height: 100%; object-fit: contain; display: block;" onerror="this.onerror=null;this.src='../../assets/img/brytpay-logo.png'">
+                        </div>
+                    </div>
+                    <div class="cat-title">Official Documents</div>
+                </div>
+
                 <!-- Education -->
                 <div class="category-card" data-category="education">
                     <div class="cat-top">
@@ -187,7 +198,7 @@
                     <div class="cat-title">Wallet Funding</div>
                 </div>
 
-                <!-- Transfers (9th Item) -->
+                <!-- Transfers -->
                 <div class="category-card" data-category="transfers">
                     <div class="cat-top">
                         <span class="cat-count" id="count-transfers">0</span>

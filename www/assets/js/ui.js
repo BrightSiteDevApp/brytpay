@@ -15,7 +15,6 @@
 // ==========================================
 // 🛑 2. THE CACHE & BACKGROUND BUSTERS
 // ==========================================
-// Catches BFCache (Back-Forward Cache) loading
 window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
         const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
@@ -28,7 +27,6 @@ window.addEventListener('pageshow', (event) => {
     }
 });
 
-// Catches users minimizing the app and opening it again
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
         const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
@@ -48,6 +46,28 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const unlockScreen = document.getElementById('app-unlock-screen');
     const isUnlocked = sessionStorage.getItem('bryt_unlocked') === 'true';
+    const currentPath = window.location.pathname.toLowerCase();
+    const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
+
+    // 🔒 INSTANT LOCK OVERLAY (Closes the 3-second slow-network tap-through bypass)
+    if (!isUnlocked && isIndexPage && unlockScreen) {
+        unlockScreen.style.display = 'flex';
+        for (let i = 0; i < 10; i++) {
+            history.pushState(null, '', location.href);
+        }
+        window.onpopstate = function () {
+            if (sessionStorage.getItem('bryt_unlocked') !== 'true') {
+                history.pushState(null, '', location.href);
+            }
+        };
+    }
+
+    const escapeHtml = (val) => String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 
     // Support Dropdown Logic
     const supportTrigger = document.getElementById('support-trigger');
@@ -65,7 +85,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    const { data: { session }, error: sessionError } = await window.db.auth.getSession();
+    const { data: { session } } = await window.db.auth.getSession();
 
     if (!session) {
         window.location.replace('/auth/login.html');
@@ -77,108 +97,118 @@ document.addEventListener('DOMContentLoaded', async () => {
     let userAccountId = '';
     let isBalanceHidden = localStorage.getItem('brytpay_balance_hidden') === 'true';
     let userPin = null;
+    let profileLoaded = false;
+    let unlockKeypadInitialized = false;
+
+    // Wire keypad immediately so taps don't lag while profile loads
+    if (!isUnlocked && isIndexPage && unlockScreen) {
+        initUnlockKeypad();
+    }
 
     // ==========================================
     // ⏱️ STRICT DASHBOARD UNLOCK ROUTING
     // ==========================================
     async function handleAppLaunch() {
-        const { data } = await window.db
+        const { data, error } = await window.db
             .from('profiles')
             .select('full_name, account_id, transaction_pin, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
             .eq('id', user.id)
             .single();
 
-        if (data) {
-            userPin = data.transaction_pin;
-            const greetingEl = document.getElementById('user-greeting');
-            const displayIdEl = document.getElementById('display-account-id');
-            const unlockAvatar = document.getElementById('unlock-avatar');
-            const unlockNameEl = document.getElementById('unlock-email');
+        if (error || !data) {
+            const uErr = document.getElementById('unlock-error');
+            if (uErr && !isUnlocked) {
+                uErr.textContent = 'Slow network. Tap Retry or refresh to unlock.';
+            }
+            return;
+        }
 
-            if (greetingEl) {
-                greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : "User";
-                greetingEl.classList.remove('skeleton');
+        profileLoaded = true;
+        userPin = data.transaction_pin;
+
+        const greetingEl = document.getElementById('user-greeting');
+        const displayIdEl = document.getElementById('display-account-id');
+        const unlockAvatar = document.getElementById('unlock-avatar');
+        const unlockNameEl = document.getElementById('unlock-email');
+
+        if (greetingEl) {
+            greetingEl.textContent = data.full_name ? data.full_name.split(' ')[0] : 'User';
+            greetingEl.classList.remove('skeleton');
+        }
+        if (unlockAvatar) {
+            unlockAvatar.textContent = data.full_name ? data.full_name.charAt(0).toUpperCase() : 'U';
+        }
+        if (unlockNameEl) {
+            unlockNameEl.textContent = data.full_name || 'User';
+        }
+        if (displayIdEl && data.account_id) {
+            userAccountId = data.account_id;
+            displayIdEl.textContent = userAccountId;
+        }
+
+        // Virtual Accounts Logic (XSS-safe)
+        const vaContainer = document.getElementById('virtual-accounts-container');
+        if (vaContainer) {
+            const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
+            const accounts = [];
+
+            if (data.psb9_account_number) {
+                accounts.push({ bank: '9Payment Service Bank (9PSB)', acc: data.psb9_account_number, name: 'PAYVESSEL/BRYT Pay', fee: 'Fixed fee: ₦50' });
             }
-            if (unlockAvatar) {
-                unlockAvatar.textContent = data.full_name ? data.full_name.charAt(0).toUpperCase() : "U";
+            if (data.palmpay_account_number) {
+                accounts.push({ bank: 'PalmPay', acc: data.palmpay_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
             }
-            if (unlockNameEl) {
-                unlockNameEl.textContent = data.full_name || "User";
+            if (data.payvessel_palmpay_account_number) {
+                accounts.push({ bank: 'PalmPay', acc: data.payvessel_palmpay_account_number, name: 'BRYT Pay (Nexpay)', fee: 'Fixed fee: 1.5%' });
             }
-            if (displayIdEl && data.account_id) {
-                userAccountId = data.account_id;
-                displayIdEl.textContent = userAccountId;
+            if (data.moniepoint_account_number) {
+                accounts.push({ bank: 'Moniepoint', acc: data.moniepoint_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
             }
 
-            // Virtual Accounts Logic
-            const vaContainer = document.getElementById('virtual-accounts-container');
-            if (vaContainer) {
-                let cardsHtml = '';
-                const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
-
-                const buildCard = (bankName, accNo, displayAccName, feeText) => {
-                    return `
+            if (accounts.length > 0) {
+                vaContainer.innerHTML = accounts.map(a => `
                     <div class="va-card">
                         <div class="va-info-left">
                             <div class="va-icon-wrap">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="21" width="18" height="2"></rect><polygon points="12 3 3 9 21 9 12 3"></polygon><line x1="6" y1="12" x2="6" y2="18"></line><line x1="10" y1="12" x2="10" y2="18"></line><line x1="14" y1="12" x2="14" y2="18"></line><line x1="18" y1="12" x2="18" y2="18"></line></svg>
                             </div>
                             <div>
-                                <div class="va-bank-title">${bankName}</div>
-                                <div class="va-acc-number">${accNo}</div>
-                                <div class="va-acc-name">${displayAccName}</div>
-                                <div class="va-fee-text">${feeText}</div>
+                                <div class="va-bank-title">${escapeHtml(a.bank)}</div>
+                                <div class="va-acc-number">${escapeHtml(a.acc)}</div>
+                                <div class="va-acc-name">${escapeHtml(a.name)}</div>
+                                <div class="va-fee-text">${escapeHtml(a.fee)}</div>
                             </div>
                         </div>
-                        <button class="btn-va-copy" onclick="copyVirtualAccount('${accNo}')">Copy</button>
-                    </div>`;
-                };
+                        <button type="button" class="btn-va-copy" data-acc="${escapeHtml(a.acc)}">Copy</button>
+                    </div>
+                `).join('');
 
-                if (data.psb9_account_number) { cardsHtml += buildCard('9Payment Service Bank (9PSB)', data.psb9_account_number, 'PAYVESSEL/BRYT Pay', 'Fixed fee: ₦50'); }
-                if (data.palmpay_account_number) { cardsHtml += buildCard('PalmPay', data.palmpay_account_number, legacyTopifyName, 'Fixed fee: 1.5%'); }
-                if (data.payvessel_palmpay_account_number) { cardsHtml += buildCard('PalmPay', data.payvessel_palmpay_account_number, 'BRYT Pay (Nexpay)', 'Fixed fee: 1.5%'); }
-                if (data.moniepoint_account_number) { cardsHtml += buildCard('Moniepoint', data.moniepoint_account_number, legacyTopifyName, 'Fixed fee: 1.5%'); }
-
-                if (cardsHtml) {
-                    vaContainer.innerHTML = cardsHtml;
-                    vaContainer.style.display = 'flex';
-                } else {
-                    vaContainer.style.display = 'none';
-                }
+                vaContainer.querySelectorAll('.btn-va-copy').forEach(btn => {
+                    btn.addEventListener('click', () => window.copyVirtualAccount(btn.getAttribute('data-acc')));
+                });
+                vaContainer.style.display = 'flex';
+            } else {
+                vaContainer.style.display = 'none';
             }
+        }
 
-            const currentPath = window.location.pathname.toLowerCase();
-            const isIndexPage = currentPath.endsWith('/dashboard/') || currentPath.endsWith('/dashboard/index.html');
-
-            if (!userPin) {
-                sessionStorage.setItem('bryt_unlocked', 'true');
-                if (!isIndexPage) {
-                    window.location.replace('/dashboard/index.html');
-                    return;
-                }
-                initPinSetup();
-            } else if (!isUnlocked) {
-                if (!isIndexPage) {
-                    window.location.replace('/dashboard/index.html');
-                    return;
-                } else {
-                    if (unlockScreen) unlockScreen.style.display = 'flex';
-                    initUnlockKeypad();
-
-                    // ==========================================
-                    // 🛑 3. THE DEEP BACK-BUTTON TRAP
-                    // ==========================================
-                    for (let i = 0; i < 10; i++) {
-                        history.pushState(null, '', location.href);
-                    }
-
-                    window.onpopstate = function () {
-                        if (sessionStorage.getItem('bryt_unlocked') !== 'true') {
-                            history.pushState(null, '', location.href);
-                        }
-                    };
-                }
+        if (!userPin) {
+            // Brand-new user with no PIN yet: hide unlock screen and open Create PIN sheet
+            sessionStorage.setItem('bryt_unlocked', 'true');
+            window.onpopstate = null;
+            if (unlockScreen) unlockScreen.style.display = 'none';
+            if (!isIndexPage) {
+                window.location.replace('/dashboard/index.html');
+                return;
             }
+            initPinSetup();
+        } else if (!isUnlocked) {
+            if (!isIndexPage) {
+                window.location.replace('/dashboard/index.html');
+                return;
+            }
+            if (unlockScreen) unlockScreen.style.display = 'flex';
+            initUnlockKeypad();
         }
     }
 
@@ -188,6 +218,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 🔒 UNLOCK KEYPAD LOGIC
     // ==========================================
     function initUnlockKeypad() {
+        if (unlockKeypadInitialized) return;
+        unlockKeypadInitialized = true;
+
         const uDots = document.querySelectorAll('.u-dot');
         const uBtns = document.querySelectorAll('.u-key');
         const uErr = document.getElementById('unlock-error');
@@ -205,17 +238,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         function verifyUnlock() {
+            if (!profileLoaded) {
+                if (uErr) uErr.textContent = 'Connecting... please try again in a second.';
+                enteredPin = '';
+                updateUDots();
+                return;
+            }
+
             if (enteredPin === userPin) {
-                uErr.textContent = '';
+                if (uErr) uErr.textContent = '';
                 sessionStorage.setItem('bryt_unlocked', 'true');
-                unlockScreen.style.opacity = '0';
-
-                // Release the back-button trap
+                if (unlockScreen) {
+                    unlockScreen.style.opacity = '0';
+                    setTimeout(() => { unlockScreen.remove(); }, 300);
+                }
                 window.onpopstate = null;
-
-                setTimeout(() => { unlockScreen.remove(); }, 300);
             } else {
-                uErr.textContent = 'Incorrect PIN';
+                if (uErr) uErr.textContent = 'Incorrect PIN';
                 enteredPin = '';
                 const display = document.querySelector('.pin-display');
                 if (display) {
@@ -230,12 +269,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         uBtns.forEach(btn => {
             btn.addEventListener('click', () => {
-                uErr.textContent = '';
+                if (uErr) uErr.textContent = '';
                 const val = btn.getAttribute('data-val');
                 if (val === 'back') {
                     enteredPin = enteredPin.slice(0, -1);
-                } else {
-                    if (enteredPin.length < 4) enteredPin += val;
+                } else if (/^\d$/.test(val) && enteredPin.length < 4) {
+                    enteredPin += val;
                 }
                 updateUDots();
             });
@@ -295,8 +334,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const otp = document.getElementById('unlock-recovery-otp').value;
             const newPin = document.getElementById('unlock-recovery-newpin').value;
 
-            if (otp.length !== 6) return alert("Please enter the 6-digit code from your email.");
-            if (newPin.length !== 4) return alert("Your new PIN must be exactly 4 digits.");
+            if (otp.length !== 6) return alert('Please enter the 6-digit code from your email.');
+            if (newPin.length !== 4) return alert('Your new PIN must be exactly 4 digits.');
 
             btnUnlockVerify.disabled = true; btnUnlockVerify.textContent = 'Verifying...';
 
@@ -307,9 +346,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 userPin = newPin;
                 sessionStorage.setItem('bryt_unlocked', 'true');
-                unlockScreen.style.opacity = '0';
-                window.onpopstate = null; // Release trap
-                setTimeout(() => { unlockScreen.remove(); }, 300);
+                if (unlockScreen) {
+                    unlockScreen.style.opacity = '0';
+                    setTimeout(() => { unlockScreen.remove(); }, 300);
+                }
+                window.onpopstate = null;
             } catch (err) {
                 alert(err.message || 'Could not verify code. Please check the code and try again.');
                 btnUnlockVerify.disabled = false; btnUnlockVerify.textContent = 'Verify & Reset PIN';
@@ -343,8 +384,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const val = btn.getAttribute('data-val');
                 if (val === 'back') {
                     currentPin = currentPin.slice(0, -1);
-                } else {
-                    if (currentPin.length < 4) currentPin += val;
+                } else if (/^\d$/.test(val) && currentPin.length < 4) {
+                    currentPin += val;
                 }
                 updateDots();
             });
@@ -353,17 +394,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveBtn.addEventListener('click', async () => {
             if (currentPin.length !== 4) return;
             saveBtn.disabled = true;
-            saveBtn.innerHTML = 'Saving...';
+            saveBtn.textContent = 'Saving...';
 
             const { error } = await window.db.from('profiles').update({ transaction_pin: currentPin }).eq('id', user.id);
 
             if (error) {
                 alert('Connection error. Please try again.');
                 saveBtn.disabled = false;
-                saveBtn.innerHTML = 'Save PIN';
+                saveBtn.textContent = 'Save PIN';
             } else {
                 saveBtn.style.background = '#10b981';
-                saveBtn.innerHTML = 'PIN Saved! ✓';
+                saveBtn.textContent = 'PIN Saved! ✓';
                 userPin = currentPin;
                 setTimeout(() => { overlay.classList.remove('active'); }, 1000);
             }
@@ -380,18 +421,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         toast.className = `bryt-toast toast-${type}`;
         iconWrap.textContent = '';
 
-        const svgNS = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(svgNS, "svg");
-        svg.setAttribute("width", "14"); svg.setAttribute("height", "14");
-        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor"); svg.setAttribute("stroke-width", "3");
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', '14'); svg.setAttribute('height', '14');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '3');
 
         if (type === 'success') {
-            const poly = document.createElementNS(svgNS, "polyline");
-            poly.setAttribute("points", "20 6 9 17 4 12"); svg.appendChild(poly);
+            const poly = document.createElementNS(svgNS, 'polyline');
+            poly.setAttribute('points', '20 6 9 17 4 12'); svg.appendChild(poly);
         } else {
-            const l1 = document.createElementNS(svgNS, "line"); l1.setAttribute("x1", "18"); l1.setAttribute("y1", "6"); l1.setAttribute("x2", "6"); l1.setAttribute("y2", "18");
-            const l2 = document.createElementNS(svgNS, "line"); l2.setAttribute("x1", "6"); l2.setAttribute("y1", "6"); l2.setAttribute("x2", "18"); l2.setAttribute("y2", "18");
+            const l1 = document.createElementNS(svgNS, 'line'); l1.setAttribute('x1', '18'); l1.setAttribute('y1', '6'); l1.setAttribute('x2', '6'); l1.setAttribute('y2', '18');
+            const l2 = document.createElementNS(svgNS, 'line'); l2.setAttribute('x1', '6'); l2.setAttribute('y1', '6'); l2.setAttribute('x2', '18'); l2.setAttribute('y2', '18');
             svg.appendChild(l1); svg.appendChild(l2);
         }
         iconWrap.appendChild(svg);
@@ -430,7 +471,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
             if (hasUnread) notifDot.classList.add('active');
             else notifDot.classList.remove('active');
-        } catch (err) {}
+        } catch (_) {}
     }
 
     const hour = new Date().getHours();
@@ -447,14 +488,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (data) {
                 currentBalance = parseFloat(data.balance);
             }
-        } catch (e) {} finally {
+        } catch (_) {} finally {
             updateBalanceUI(isBalanceHidden);
             const balanceAmount = document.getElementById('balance-amount');
             if (balanceAmount) balanceAmount.classList.remove('skeleton');
         }
     }
 
-    function formatCurrency(amount) { return amount.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function formatCurrency(amount) { return parseFloat(amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
     const toggleBtn = document.getElementById('toggle-balance');
     const balanceAmount = document.getElementById('balance-amount');
@@ -489,6 +530,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('topup');
     };
 
+    const isCivilDocTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const p = (tx.provider || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return (
+            ref.startsWith('DOC_') ||
+            p.includes('bryt documents') ||
+            s.includes('birth certificate') ||
+            s.includes('state of origin')
+        );
+    };
+
     const formatRef = (ref) => {
         if (!ref) return 'N/A';
         if (ref.length > 18) return `${ref.slice(0, 7)}...${ref.slice(-6)}`;
@@ -504,6 +557,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const notes = (tx.admin_notes || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
 
+        // Check Official Documents BEFORE generic 'certificate'
+        if (isCivilDocTx(tx)) return tx.service_type ? tx.service_type.toUpperCase() : 'OFFICIAL DOCUMENT';
         if (srvType.includes('certificate')) return srvType.toUpperCase();
         if (
             srvType.includes('education') ||
@@ -529,7 +584,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return `${examName} PIN PURCHASE`;
         }
 
-        if (ref.startsWith('JMB_') || txType === 'jamb_order' || srvType.includes('jamb') || srvType.includes('admission')) return tx.service_type ? tx.service_type.toUpperCase() : 'JAMB SERVICE';
+        if (ref.startsWith('JMB_') || ref.startsWith('JMB-') || txType === 'jamb_order' || srvType.includes('jamb') || srvType.includes('admission') || srvType.includes('profile code')) return tx.service_type ? tx.service_type.toUpperCase() : 'JAMB SERVICE';
         if (ref.startsWith('NIN_') || txType === 'nin_order' || srvType.includes('nin') || srvType.includes('slip')) return tx.service_type ? tx.service_type.toUpperCase() : 'NIN SERVICE';
 
         if (srvType.includes('airtime') || txType.includes('airtime')) {
@@ -555,7 +610,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const getTransactionIcon = (tx) => {
         const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.admin_notes || ''} ${tx.reference || ''}`.toLowerCase();
         let logoFile = null;
-        if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
+        if (isCivilDocTx(tx)) logoFile = 'brytpay-logo1.png';
+        else if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
         else if (raw.includes('dgm')) logoFile = 'brytdgm-logo.png';
         else if (raw.includes('mtn')) logoFile = 'mtn-logo.png';
         else if (raw.includes('airtel')) logoFile = 'airtel-logo.png';
@@ -569,10 +625,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (raw.includes('nabteb')) logoFile = 'nabteb-logo.png';
         else if (raw.includes('nbais')) logoFile = 'nbais-logo.png';
         else if (raw.includes('examinify')) logoFile = 'examinify-logo.png';
-        else if (raw.includes('jmb_') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result')) logoFile = 'jamb-logo.png';
+        else if (raw.includes('jmb_') || raw.includes('jmb-') || raw.includes('jamb') || raw.includes('admission') || raw.includes('result') || raw.includes('profile code')) logoFile = 'jamb-logo.png';
         else if (raw.includes('nin_') || raw.includes('nin') || raw.includes('slip')) logoFile = 'nimc-logo.png';
 
-        if (logoFile) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='../assets/img/brytpay-logo.png'"></div>`;
+        if (logoFile) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: #ffffff; border: 1px solid var(--border-light); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; padding: 4px;"><img src="../assets/img/${logoFile}" alt="Logo" style="width:100%;height:100%;object-fit:contain;" onerror="this.onerror=null;this.src='../assets/img/brytpay-logo1.png'"></div>`;
         if (isCreditTx(tx)) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></div>`;
         if (raw.includes('bank_transfer') || raw.includes('transfer')) return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border: 1px solid rgba(29, 94, 208, 0.2); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></div>`;
 
@@ -591,12 +647,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
 
-            container.innerHTML = '';
-
+            let html = '';
             data.forEach(tx => {
                 const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
                 const brandLogo = getTransactionIcon(tx);
-                const serviceName = getCleanTitle(tx);
+                const serviceName = escapeHtml(getCleanTitle(tx));
                 const isCredit = isCreditTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
 
                 const st = (tx.status || '').toLowerCase();
@@ -611,29 +666,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                     statusStyle = 'background: rgba(239, 68, 68, 0.1); color: #dc2626; border: 1px solid rgba(239, 68, 68, 0.2);';
                 } else if (st === 'refunded') {
                     displayStatus = 'Refunded';
-                    statusStyle = 'background: rgba(16, 185, 129, 0.1); color: #16a34a; border: 1px solid rgba(16, 185, 129, 0.2);';
                 }
 
                 const sign = isCredit ? '+' : '-';
                 const amountColor = isCredit ? '#10b981' : 'var(--text-main)';
 
-                container.innerHTML += `
-                    <div class="tx-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-light); gap: 10px; cursor: pointer;" onclick="window.location.href='/dashboard/receipt/index.html?id=${tx.id}'">
+                html += `
+                    <a href="/dashboard/receipt/index.html?id=${encodeURIComponent(tx.id)}" class="tx-row" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-light); gap: 10px; cursor: pointer; text-decoration: none; color: inherit;">
                         <div class="tx-left" style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
                             ${brandLogo}
                             <div style="min-width: 0; flex: 1;">
                                 <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${serviceName}</div>
-                                <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px;">${date} · Ref: ${formatRef(tx.reference || tx.external_reference)}</div>
+                                <div style="font-size: 0.65rem; color: #64748b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px;">${escapeHtml(date)} · Ref: ${escapeHtml(formatRef(tx.reference || tx.external_reference))}</div>
                             </div>
                         </div>
                         <div class="tx-right" style="text-align: right; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
-                            <div style="font-weight: 800; font-size: 0.88rem; color: ${amountColor}; letter-spacing: -0.3px; white-space: nowrap;">${sign}₦${formatCurrency(parseFloat(tx.amount))}</div>
+                            <div style="font-weight: 800; font-size: 0.88rem; color: ${amountColor}; letter-spacing: -0.3px; white-space: nowrap;">${sign}₦${formatCurrency(tx.amount)}</div>
                             <span style="display: inline-block; font-size: 0.62rem; font-weight: 800; padding: 3px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.4px; ${statusStyle}">${displayStatus}</span>
                         </div>
-                    </div>
+                    </a>
                 `;
             });
-        } catch (e) {} finally {
+            container.innerHTML = html;
+        } catch (_) {} finally {
             container.classList.remove('skeleton');
         }
     }
@@ -646,7 +701,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
 
         const dismissedUntil = localStorage.getItem('bryt_push_dismissed_until');
-        if (dismissedUntil && Date.now() < parseInt(dismissedUntil)) return;
+        if (dismissedUntil && Date.now() < parseInt(dismissedUntil, 10)) return;
 
         if (Notification.permission === 'granted' || Notification.permission === 'denied') return;
 
@@ -658,13 +713,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         btnAllow.addEventListener('click', async () => {
-            btnAllow.textContent = "Connecting...";
+            btnAllow.textContent = 'Connecting...';
             btnAllow.disabled = true;
             try {
                 const permission = await Notification.requestPermission();
                 if (permission !== 'granted') { consentUI.classList.remove('active'); return; }
                 const registration = await navigator.serviceWorker.ready;
-                const VAPID_PUBLIC_KEY = "BLfbGDEa2tl28dIanGQ5KffDXg9rEuSdyI49VurFSGZyef8h1Gg3B-uf6-B6BuBZfYz1bCt0VPiybjqodHC5gKk";
+                const VAPID_PUBLIC_KEY = 'BLfbGDEa2tl28dIanGQ5KffDXg9rEuSdyI49VurFSGZyef8h1Gg3B-uf6-B6BuBZfYz1bCt0VPiybjqodHC5gKk';
                 const urlBase64ToUint8Array = (base64String) => {
                     const padding = '='.repeat((4 - base64String.length % 4) % 4);
                     const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
@@ -675,10 +730,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 };
                 const subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
                 await window.db.from('push_subscriptions').insert({ user_id: user.id, subscription: subscription });
-                btnAllow.textContent = "Connected! ✓";
-                btnAllow.style.background = "#10b981";
+                btnAllow.textContent = 'Connected! ✓';
+                btnAllow.style.background = '#10b981';
                 setTimeout(() => { consentUI.classList.remove('active'); }, 1000);
-            } catch (err) {}
+            } catch (_) {}
         });
     }
 

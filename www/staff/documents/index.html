@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Documents Staff Desk — BRYT Pay</title>
+
+    <script>
+        if (localStorage.getItem('bryt_theme') === 'dark') {
+            document.documentElement.classList.add('dark-theme');
+        }
+    </script>
+
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../../assets/css/main.css?v=2.0">
+
+    <style>
+        :root {
+            --bryt-primary: #1D5ED0;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --text-main: #0B1220;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+            --input-bg: #f8fafc;
+        }
+
+        html.dark-theme {
+            --bryt-primary: #3b82f6;
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-light: #334155;
+            --input-bg: #0f172a;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            display: none;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            padding-bottom: 32px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        header.app-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 14px;
+            background: var(--card-bg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--border-light);
+            min-height: 54px;
+        }
+        .app-topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+        .smart-back { color: var(--text-main); display: inline-flex; align-items: center; justify-content: center; text-decoration: none; padding: 4px; margin-left: -4px; border-radius: 8px; flex-shrink: 0; }
+        .smart-back:hover { background: var(--input-bg); }
+        header.app-topbar h1.page-title {
+            font-size: 0.95rem !important;
+            line-height: 1.2 !important;
+            font-weight: 800 !important;
+            color: var(--text-main) !important;
+            margin: 0 !important;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .staff-badge {
+            font-size: 0.56rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            background: rgba(29, 94, 208, 0.1);
+            color: var(--bryt-primary);
+            padding: 3px 6px;
+            border-radius: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .btn-topbar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-light);
+            color: var(--text-main);
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            height: 32px;
+        }
+        .btn-topbar:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); }
+        .btn-icon-only { width: 32px; padding: 0; }
+        .btn-topbar.spinning svg { animation: spin 0.7s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .staff-container { max-width: 920px; margin: 0 auto; padding: 14px; }
+
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+        .stat-card { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px; padding: 10px 12px; }
+        .stat-label { font-size: 0.58rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.3px; }
+        .stat-val { font-size: 1.1rem; font-weight: 800; color: var(--text-main); line-height: 1.1; }
+
+        .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        .filter-pills { display: flex; gap: 6px; }
+        .filter-btn { background: var(--card-bg); border: 1px solid var(--border-light); color: var(--text-muted); padding: 6px 12px; border-radius: 8px; font-size: 0.7rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .filter-btn.active { background: var(--bryt-primary); border-color: var(--bryt-primary); color: #ffffff; }
+        .search-input { width: 100%; max-width: 240px; padding: 8px 12px; border: 1px solid var(--border-light); border-radius: 8px; font-size: 0.74rem; outline: none; background: var(--card-bg); color: var(--text-main); }
+        .search-input:focus { border-color: var(--bryt-primary); }
+
+        .table-responsive { width: 100%; overflow-x: auto; border-radius: 12px; border: 1px solid var(--border-light); background: var(--card-bg); }
+        .staff-table { width: 100%; border-collapse: collapse; }
+        .staff-table th { background: var(--input-bg); padding: 10px 12px; text-align: left; font-size: 0.58rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+        .staff-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-light); font-size: 0.72rem; color: var(--text-main); vertical-align: middle; }
+        .staff-table tr:hover { background: var(--input-bg); cursor: pointer; }
+        .staff-table tr:last-child td { border-bottom: none; }
+
+        .service-col { display: flex; align-items: center; gap: 8px; font-weight: 800; min-width: 0; }
+        .doc-badge-icon { width: 26px; height: 26px; border-radius: 7px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.65rem; font-weight: 900; }
+        .sub-meta { font-size: 0.64rem; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+        .order-ref { font-family: monospace; font-weight: 800; color: var(--bryt-primary); background: rgba(29, 94, 208, 0.1); padding: 3px 6px; border-radius: 5px; font-size: 0.64rem; white-space: nowrap; display: inline-block; }
+
+        .status-badge { font-size: 0.58rem; font-weight: 800; padding: 3px 7px; border-radius: 6px; text-transform: uppercase; white-space: nowrap; display: inline-block; }
+        .badge-paid { background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border: 1px solid rgba(29, 94, 208, 0.2); }
+        .badge-processing { background: rgba(234, 179, 8, 0.15); color: #a16207; border: 1px solid rgba(234, 179, 8, 0.3); }
+        .badge-completed { background: rgba(22, 163, 74, 0.15); color: #16a34a; border: 1px solid rgba(22, 163, 74, 0.3); }
+        .badge-failed { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 14px; }
+        .modal-content { background: var(--card-bg); width: 100%; max-width: 390px; max-height: 90vh; overflow-y: auto; border-radius: 14px; padding: 18px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25); border: 1px solid var(--border-light); }
+        .modal-title { margin: 0 0 4px 0; font-size: 0.95rem; font-weight: 800; color: var(--text-main); }
+        .modal-top-row { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+        .modal-desc { font-family: monospace; color: var(--bryt-primary); font-weight: 800; font-size: 0.7rem; margin: 0; background: rgba(29, 94, 208, 0.1); padding: 3px 7px; border-radius: 5px; }
+
+        .modal-breakdown { background: var(--input-bg); border: 1px solid var(--border-light); border-radius: 10px; padding: 6px 12px; margin-bottom: 14px; }
+        .modal-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; font-size: 0.72rem; border-bottom: 1px dashed var(--border-light); }
+        .modal-row:last-child { border-bottom: none; }
+        .modal-row span { color: var(--text-muted); font-weight: 700; font-size: 0.62rem; flex-shrink: 0; }
+        .detail-wrap { display: inline-flex; align-items: center; gap: 6px; text-align: right; min-width: 0; }
+        .detail-wrap strong { color: var(--text-main); font-weight: 800; font-size: 0.72rem; word-break: break-word; }
+
+        .btn-copy { background: transparent; border: none; color: var(--text-muted); padding: 3px; cursor: pointer; display: inline-flex; align-items: center; border-radius: 4px; flex-shrink: 0; }
+        .btn-copy:hover { color: var(--bryt-primary); background: rgba(29, 94, 208, 0.1); }
+        .btn-copy svg { width: 13px; height: 13px; }
+
+        /* Passport Viewer */
+        .passport-card { display: none; background: var(--input-bg); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; align-items: center; gap: 12px; }
+        .passport-img { width: 66px; height: 85px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-light); background: #ffffff; flex-shrink: 0; }
+        .passport-actions { flex: 1; min-width: 0; }
+        .passport-title { font-size: 0.72rem; font-weight: 800; color: var(--text-main); margin-bottom: 3px; }
+        .passport-sub { font-size: 0.62rem; color: var(--text-muted); font-weight: 600; margin-bottom: 8px; }
+        .btn-dl-passport { display: inline-flex; align-items: center; gap: 5px; background: var(--bryt-primary); color: #ffffff; border: none; padding: 6px 10px; border-radius: 7px; font-size: 0.68rem; font-weight: 800; cursor: pointer; text-decoration: none; }
+
+        .form-group { margin-bottom: 12px; }
+        .form-label { display: block; font-weight: 800; font-size: 0.6rem; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; }
+        .form-label-accent { color: var(--bryt-primary); }
+        .form-select, .form-input { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-light); font-size: 0.74rem; background: var(--input-bg); color: var(--text-main); outline: none; font-family: inherit; }
+        .form-select:focus, .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+        .field-hint { font-size: 0.6rem; color: var(--text-muted); margin-top: 4px; display: block; }
+
+        .upload-box { display: none; background: rgba(29, 94, 208, 0.05); border: 1px dashed rgba(29, 94, 208, 0.35); padding: 10px; border-radius: 8px; margin-bottom: 12px; text-align: center; }
+        .upload-box small { color: var(--text-muted); font-size: 0.6rem; margin-top: 5px; display: block; font-weight: 600; }
+
+        .finalized-note { display: none; padding: 8px 10px; border-radius: 8px; background: rgba(22, 163, 74, 0.1); color: #16a34a; font-size: 0.68rem; font-weight: 700; margin-bottom: 12px; }
+
+        .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+        .btn-modal { padding: 10px; border-radius: 8px; font-weight: 800; font-size: 0.74rem; border: none; cursor: pointer; flex: 1; }
+        .btn-cancel { background: var(--input-bg); color: var(--text-muted); border: 1px solid var(--border-light); }
+        .btn-save { background: var(--bryt-primary); color: #ffffff; flex: 1.5; }
+        .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        @media (max-width: 540px) {
+            .search-input { max-width: 100%; }
+            .staff-table th, .staff-table td { padding: 9px 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="app-topbar">
+        <div class="app-topbar-left">
+            <a href="/dashboard/index.html" class="smart-back" aria-label="Back to Dashboard">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+            </a>
+            <h1 class="page-title">Documents Desk</h1>
+            <span class="staff-badge">Staff</span>
+        </div>
+        <div class="topbar-actions">
+            <button type="button" id="btn-refresh" class="btn-topbar btn-icon-only" title="Refresh Orders" aria-label="Refresh Orders">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+            </button>
+            <a href="/dashboard/index.html" class="btn-topbar">Dashboard</a>
+        </div>
+    </header>
+
+    <main class="staff-container">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">Pending</div>
+                <div class="stat-val" id="stat-pending">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Completed</div>
+                <div class="stat-val" id="stat-completed">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Recent (50)</div>
+                <div class="stat-val" id="stat-total">0</div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <div class="filter-pills">
+                <button type="button" class="filter-btn active" data-filter="PENDING">Pending</button>
+                <button type="button" class="filter-btn" data-filter="COMPLETED">Completed</button>
+                <button type="button" class="filter-btn" data-filter="ALL">All</button>
+            </div>
+            <input type="text" id="search-orders" class="search-input" placeholder="Search Ref, Name, State or Service...">
+        </div>
+
+        <div class="table-responsive">
+            <table class="staff-table">
+                <thead>
+                    <tr>
+                        <th>Document &amp; Applicant</th>
+                        <th>Order Ref</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="staff-orders-body">
+                    <tr><td colspan="3" style="text-align: center; color: var(--text-muted); padding: 24px; font-weight: 600;">Loading orders...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Privacy-Safe Process Document Modal -->
+    <div id="staff-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="modal-title" id="modal-service-heading">Process Document Order</h3>
+
+            <div class="modal-top-row">
+                <p class="modal-desc" id="modal-order-ref">---</p>
+                <button type="button" class="btn-copy" id="btn-copy-ref" title="Copy Ref" aria-label="Copy Reference">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+            </div>
+
+            <!-- Passport Photo Preview (State of Origin only) -->
+            <div id="passport-card" class="passport-card">
+                <img id="modal-passport-img" class="passport-img" alt="Applicant Passport">
+                <div class="passport-actions">
+                    <div class="passport-title">Applicant Passport Photo</div>
+                    <div class="passport-sub">White-background 35×45mm JPEG</div>
+                    <button type="button" id="btn-download-passport" class="btn-dl-passport">Download Passport</button>
+                </div>
+            </div>
+
+            <!-- Dynamic Applicant Details -->
+            <div class="modal-breakdown" id="modal-details-list"></div>
+
+            <div id="finalized-note" class="finalized-note">
+                This order has been finalized and dispatched.
+            </div>
+
+            <div id="editable-controls">
+                <div class="form-group">
+                    <label class="form-label">Update Status</label>
+                    <select id="update-status" class="form-select">
+                        <option value="PROCESSING">PROCESSING</option>
+                        <option value="COMPLETED">COMPLETED (Upload &amp; Email)</option>
+                    </select>
+                </div>
+
+                <div class="upload-box" id="upload-section">
+                    <label class="form-label form-label-accent">Upload Processed Document (PDF / Image)</label>
+                    <input type="file" id="document-upload" class="form-input" style="background: var(--card-bg);" accept=".pdf, .jpg, .jpeg, .png">
+                    <small>Max 10 MB • Automatically emailed &amp; unlocked in-app.</small>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label form-label-accent">Note to Customer (Optional)</label>
+                    <textarea id="update-customer-note" class="form-input" placeholder="Short message shown in the customer's email and order details..." rows="2" maxlength="500" style="resize: vertical; min-height: 48px;"></textarea>
+                    <span class="field-hint">Visible to the customer once completed.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Internal Note for Admin (Optional)</label>
+                    <textarea id="update-notes" class="form-input" placeholder="Private note (e.g. Blurry passport — admin please refund)..." rows="2" maxlength="500" style="resize: vertical; min-height: 42px;"></textarea>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="modal-cancel" class="btn-modal btn-cancel">Close</button>
+                <button type="button" id="modal-save" class="btn-modal btn-save">Save &amp; Dispatch</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../assets/js/supabase-client.js?v=2.0"></script>
+    <script src="../../assets/js/staff-documents.js?v=1.0"></script>
+</body>
+</html>
