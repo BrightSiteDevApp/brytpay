@@ -15,32 +15,46 @@
         .smart-back { color: var(--text-main); display: flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
         .page-title { font-size: 1.15rem; font-weight: 800; margin: 0; }
         .main-content { padding: 20px; }
-        
+
         .balance-pill { background: var(--card-bg); border: 1px solid var(--border-light); padding: 16px 20px; border-radius: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
         .balance-label { font-size: 0.65rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
         .balance-amount { font-size: 1.4rem; font-weight: 800; line-height: 1; }
         .balance-icon { width: 42px; height: 42px; background: #eff6ff; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--bryt-primary); }
-        
+
         /* 🚀 VERTICAL VIRTUAL ACCOUNTS STACK */
         .va-list-wrapper {
             display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;
         }
         .va-card {
             width: 100%; box-sizing: border-box;
-            background: #f8fafc; border: 1px solid #e2e8f0; 
-            border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: space-between;
+            background: #f8fafc; border: 1px solid #e2e8f0;
+            border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .va-card.va-card-primary {
+            border: 1.5px solid var(--bryt-primary);
+            background: rgba(29, 94, 208, 0.04);
         }
         html.dark-theme .va-card { background: #1e293b; border-color: #334155; }
-        .va-info-left { display: flex; align-items: center; gap: 12px; flex: 1;}
+        html.dark-theme .va-card.va-card-primary { background: rgba(29, 94, 208, 0.12); border-color: #3b82f6; }
+        .va-info-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
         .va-icon-wrap {
             width: 40px; height: 40px; border-radius: 10px;
             background: #e0e7ff; color: #4f46e5;
             display: flex; align-items: center; justify-content: center; flex-shrink: 0;
         }
+        .va-card-primary .va-icon-wrap {
+            background: var(--bryt-primary); color: #ffffff;
+        }
         html.dark-theme .va-icon-wrap { background: rgba(79, 70, 229, 0.2); }
-        .va-bank-title { font-size: 0.65rem; font-weight: 800; color: var(--text-main); margin-bottom: 2px; text-transform: uppercase;}
-        .va-acc-number { font-size: 1.05rem; font-weight: 800; color: var(--text-main); letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 2px;}
-        .va-acc-name { font-size: 0.65rem; color: #64748b; font-weight: 700; line-height: 1.2; }
+        html.dark-theme .va-card-primary .va-icon-wrap { background: var(--bryt-primary); color: #ffffff; }
+        .va-bank-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+        .va-bank-title { font-size: 0.65rem; font-weight: 800; color: var(--text-main); text-transform: uppercase; }
+        .va-badge {
+            font-size: 0.55rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px;
+            padding: 2px 6px; border-radius: 999px; background: var(--bryt-primary); color: #ffffff;
+        }
+        .va-acc-number { font-size: 1.05rem; font-weight: 800; color: var(--text-main); letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 2px; }
+        .va-acc-name { font-size: 0.65rem; color: #64748b; font-weight: 700; line-height: 1.2; word-break: break-word; }
         .va-fee-text { font-size: 0.6rem; color: var(--bryt-primary); font-weight: 800; margin-top: 2px; }
         .btn-va-copy {
             background: var(--bryt-primary); color: #fff; border: none;
@@ -49,29 +63,30 @@
             transition: 0.2s;
         }
 
-        /* 🚀 SKELETON ANIMATIONS */
-        .skeleton { color: transparent !important; background: #e2e8f0; border-radius: 8px; animation: pulse 1.5s infinite; }
-        html.dark-theme .skeleton { background: #334155; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
-
-        /* Upgrade Cards */
-        .standalone-upgrade-card { background: rgba(29, 94, 208, 0.05); border: 1px solid var(--border-light); border-radius: 14px; padding: 16px; margin-bottom: 16px; display: none; }
-        html.dark-theme .standalone-upgrade-card { background: rgba(29, 94, 208, 0.1); border-color: #1e3a8a; }
+        /* Upgrade / Recommended Aella Card */
+        .standalone-upgrade-card { background: rgba(29, 94, 208, 0.05); border: 1.5px solid rgba(29, 94, 208, 0.25); border-radius: 14px; padding: 16px; margin-bottom: 16px; display: none; }
+        html.dark-theme .standalone-upgrade-card { background: rgba(29, 94, 208, 0.12); border-color: #1e40af; }
+        .upgrade-badge {
+            display: inline-block; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase;
+            background: var(--bryt-primary); color: #ffffff; padding: 3px 8px; border-radius: 999px; margin-bottom: 8px;
+        }
         .btn-upgrade-inline { width: 100%; padding: 12px; font-size: 0.85rem; font-weight: 800; border-radius: 10px; background: var(--bryt-primary); color: #fff; border: none; cursor: pointer; margin-top: 4px; transition: 0.2s; }
-        .btn-upgrade-inline:disabled { opacity: 0.7; }
-        
-        .modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(4px); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 16px; }
-        .modal-card { background: var(--card-bg); border-radius: 16px; max-width: 400px; width: 100%; padding: 20px; border: 1px solid var(--border-light); }
-        .form-input, .form-select { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; width: 100%; outline: none; margin-bottom: 12px; box-sizing: border-box; }
-        .form-label { font-size: 0.65rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; display: block; }
-        
-        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 9999; transition: transform 0.4s;  }
+        .btn-upgrade-inline:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(4px); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+        .modal-card { background: var(--card-bg); border-radius: 16px; max-width: 400px; width: 100%; padding: 20px; border: 1px solid var(--border-light); max-height: 92vh; overflow-y: auto; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .form-input, .form-select { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-light); padding: 11px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; width: 100%; outline: none; margin-bottom: 12px; box-sizing: border-box; }
+        .form-label { font-size: 0.65rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 5px; display: block; }
+        .privacy-note { font-size: 0.65rem; color: #64748b; line-height: 1.4; margin: 0 0 12px 0; }
+
+        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 10001; transition: transform 0.4s; }
         .bryt-toast.show { transform: translateY(0); }
         .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
         .toast-success .toast-icon { background: #16a34a; }
         .toast-error .toast-icon { background: #dc2626; }
         .toast-text { font-size: 0.8rem; font-weight: 600; }
-        
+
         .mobile-nav { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: var(--card-bg) !important; z-index: 9999 !important; border-top: 1px solid var(--border-light) !important; display: flex !important; justify-content: space-around !important; padding: 12px 0 10px 0 !important; transition: 0.3s; }
         .mobile-nav .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #94a3b8; text-decoration: none; }
         .mobile-nav .nav-item span { font-size: 0.65rem; font-weight: 800; }
@@ -96,14 +111,20 @@
         <div class="balance-pill">
             <div>
                 <div class="balance-label">Wallet Balance</div>
-                <!-- 🚀 ADDED SKELETON CLASS HERE -->
-                <div class="balance-amount skeleton" id="user-balance">0.00</div>
+                <div class="balance-amount" id="user-balance">₦0.00</div>
             </div>
             <div class="balance-icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
             </div>
         </div>
 
+        <!-- Loading State -->
+        <div id="state-loading" style="text-align: center; padding: 40px 20px;">
+            <div style="display: inline-block; width: 28px; height: 28px; border: 3px solid var(--border-light); border-top-color: var(--bryt-primary); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+            <p style="font-size: 0.75rem; color: #64748b; font-weight: 600; margin-top: 12px;">Loading accounts...</p>
+        </div>
+
+        <!-- 🚀 MANUAL FALLBACK STATE -->
         <div id="state-unregistered" style="display: none; text-align: center;">
             <div style="background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 14px; padding: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
                 <div style="width: 48px; height: 48px; background: rgba(234, 179, 8, 0.1); color: #ca8a04; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
@@ -115,65 +136,65 @@
             </div>
         </div>
 
-        <div id="state-active">
+        <!-- Active Accounts State -->
+        <div id="state-active" style="display: none;">
             <p style="font-size: 0.7rem; color: #64748b; margin-bottom: 16px; text-align: center; font-weight: 600;">Make a transfer to any account below and your wallet will be credited instantly.</p>
 
-            <!-- 🚀 VIRTUAL ACCOUNTS LIST CONTAINER WITH SKELETON PRELOADERS -->
-            <div id="virtual-accounts-container" class="va-list-wrapper">
-                
-                <!-- Skeleton Card 1 -->
-                <div class="va-card">
-                    <div class="va-info-left">
-                        <div class="va-icon-wrap skeleton" style="border-radius: 10px;"></div>
-                        <div style="flex: 1;">
-                            <div class="va-bank-title skeleton" style="height: 10px; width: 60px; margin-bottom: 6px;"></div>
-                            <div class="va-acc-number skeleton" style="height: 16px; width: 100px; margin-bottom: 6px;"></div>
-                            <div class="va-acc-name skeleton" style="height: 10px; width: 140px;"></div>
-                        </div>
-                    </div>
-                </div>
+            <!-- VIRTUAL ACCOUNTS LIST CONTAINER -->
+            <div id="virtual-accounts-container" class="va-list-wrapper"></div>
 
-                <!-- Skeleton Card 2 -->
-                <div class="va-card">
-                    <div class="va-info-left">
-                        <div class="va-icon-wrap skeleton" style="border-radius: 10px;"></div>
-                        <div style="flex: 1;">
-                            <div class="va-bank-title skeleton" style="height: 10px; width: 60px; margin-bottom: 6px;"></div>
-                            <div class="va-acc-number skeleton" style="height: 16px; width: 100px; margin-bottom: 6px;"></div>
-                            <div class="va-acc-name skeleton" style="height: 10px; width: 140px;"></div>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- KYC PROMPT -->
+            <!-- RECOMMENDED AELLA ACCOUNT PROMPT (For both new & existing users without Aella) -->
             <div id="inline-upgrade-box" class="standalone-upgrade-card">
-                <h4 style="margin: 0 0 6px 0; font-size: 0.95rem; color: var(--bryt-primary); font-weight: 800;">Get Unlimited Accounts</h4>
-                <p style="margin: 0 0 16px 0; font-size: 0.75rem; color: var(--text-main); font-weight: 600; line-height: 1.4;">Verify your account with NIN or BVN to remove limits and unlock PalmPay accounts.</p>
-                <button id="btn-upgrade-kyc-inline" class="btn-upgrade-inline">Verify ID Now</button>
+                <span id="upgrade-badge" class="upgrade-badge">Recommended</span>
+                <h4 id="upgrade-title" style="margin: 0 0 6px 0; font-size: 0.95rem; color: var(--bryt-primary); font-weight: 800;">Get Your Branded BRYT Pay Account</h4>
+                <p id="upgrade-desc" style="margin: 0 0 14px 0; font-size: 0.75rem; color: var(--text-main); font-weight: 600; line-height: 1.45;">Verify your BVN to lift limits and generate your dedicated Aella MFB account (1.5% fee, capped at ₦500).</p>
+                <button id="btn-upgrade-kyc-inline" class="btn-upgrade-inline">Generate Account Now</button>
             </div>
         </div>
     </main>
 
-    <!-- KYC MODAL -->
+    <!-- AELLA / BVN KYC MODAL -->
     <div id="kyc-modal" class="modal-overlay">
         <div class="modal-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <h3 style="font-size: 1rem; font-weight: 800; margin: 0;">Identity Verification</h3>
-                <button type="button" id="modal-close" style="background: none; border: none; cursor: pointer; color: #64748b; padding: 4px;">✕</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <h3 style="font-size: 1rem; font-weight: 800; margin: 0;">Generate Aella MFB Account</h3>
+                <button type="button" id="modal-close" style="background: none; border: none; cursor: pointer; color: #64748b; padding: 4px; font-size: 1rem;">✕</button>
             </div>
-            <p style="font-size: 0.7rem; color: #64748b; margin: 0 0 16px 0;">CBN regulations mandate identity confirmation.</p>
+            <p style="font-size: 0.72rem; color: #64748b; margin: 0 0 14px 0; line-height: 1.4;">Enter your BVN details exactly as registered on your bank profile. Fee is <strong>1.5% capped at ₦500</strong>.</p>
             <form id="kyc-form">
-                <label class="form-label">Document Type</label>
-                <select id="doc-type" class="form-select">
-                    <option value="nin">National Identity Number (NIN)</option>
-                    <option value="bvn">Bank Verification Number (BVN)</option>
-                </select>
-                <label class="form-label">11-Digit Number</label>
-                <input type="text" id="doc-number" class="form-input" inputmode="numeric" maxlength="11" pattern="\d{11}" required>
+                <div class="form-row">
+                    <div>
+                        <label class="form-label" for="kyc-first-name">First Name</label>
+                        <input type="text" id="kyc-first-name" class="form-input" placeholder="e.g. Joseph" maxlength="50" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="kyc-last-name">Last Name</label>
+                        <input type="text" id="kyc-last-name" class="form-input" placeholder="e.g. Ikhuoria" maxlength="50" required>
+                    </div>
+                </div>
+
+                <label class="form-label" for="kyc-bvn">11-Digit BVN</label>
+                <input type="text" id="kyc-bvn" class="form-input" inputmode="numeric" maxlength="11" pattern="\d{11}" placeholder="Enter your 11-digit BVN" required>
+
+                <div class="form-row">
+                    <div>
+                        <label class="form-label" for="kyc-dob">Date of Birth</label>
+                        <input type="date" id="kyc-dob" class="form-input" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="kyc-gender">Gender</label>
+                        <select id="kyc-gender" class="form-select" required>
+                            <option value="">Select...</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <p class="privacy-note">Used strictly for CBN-mandated bank account verification. Your BVN is never stored on BRYT Pay.</p>
+
                 <div id="modal-error" style="display: none; background: #fee2e2; color: #dc2626; font-size: 0.7rem; font-weight: 700; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;"></div>
-                <button type="submit" id="btn-submit-kyc" class="btn-upgrade-inline" style="margin-top: 0;">Verify & Upgrade</button>
+                <button type="submit" id="btn-submit-kyc" class="btn-upgrade-inline" style="margin-top: 0;">Verify & Generate Account</button>
             </form>
         </div>
     </div>

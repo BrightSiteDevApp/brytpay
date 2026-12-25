@@ -9,18 +9,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnTriggerBasic = document.getElementById('btn-trigger-basic');
 
     const btnUpgradeKycInline = document.getElementById('btn-upgrade-kyc-inline');
+    const upgradeBadge = document.getElementById('upgrade-badge');
+    const upgradeTitle = document.getElementById('upgrade-title');
+    const upgradeDesc = document.getElementById('upgrade-desc');
+
     const kycModal = document.getElementById('kyc-modal');
     const kycForm = document.getElementById('kyc-form');
     const modalError = document.getElementById('modal-error');
     const btnSubmitKyc = document.getElementById('btn-submit-kyc');
-    const docNumberInput = document.getElementById('doc-number');
+
+    const firstNameInput = document.getElementById('kyc-first-name');
+    const lastNameInput = document.getElementById('kyc-last-name');
+    const bvnInput = document.getElementById('kyc-bvn');
+    const dobInput = document.getElementById('kyc-dob');
+    const genderInput = document.getElementById('kyc-gender');
 
     let isProvisioning = false;
+    let cachedFullName = '';
 
-    if (docNumberInput) {
-        docNumberInput.addEventListener('input', () => {
-            docNumberInput.value = docNumberInput.value.replace(/\D/g, '').slice(0, 11);
+    if (bvnInput) {
+        bvnInput.addEventListener('input', () => {
+            bvnInput.value = bvnInput.value.replace(/\D/g, '').slice(0, 11);
         });
+    }
+
+    function prefillNameFields(fullName) {
+        const clean = String(fullName || '').replace(/\s+/g, ' ').trim();
+        if (!clean) return;
+        const parts = clean.split(' ');
+        if (firstNameInput && !firstNameInput.value) {
+            firstNameInput.value = parts[0] || '';
+        }
+        if (lastNameInput && !lastNameInput.value && parts.length > 1) {
+            lastNameInput.value = parts[parts.length - 1] || '';
+        }
     }
 
     function createBankSvg() {
@@ -54,11 +76,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         return svg;
     }
 
-    function buildVirtualAccountCard(bankName, accNo, displayAccName, feeText) {
+    function buildVirtualAccountCard(bankName, accNo, displayAccName, feeText, options = {}) {
         const cleanAcc = String(accNo || '').trim();
 
         const card = document.createElement('div');
-        card.className = 'va-card';
+        card.className = options.primary ? 'va-card va-card-primary' : 'va-card';
 
         const left = document.createElement('div');
         left.className = 'va-info-left';
@@ -69,9 +91,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const info = document.createElement('div');
 
+        const bankRow = document.createElement('div');
+        bankRow.className = 'va-bank-row';
+
         const bankEl = document.createElement('div');
         bankEl.className = 'va-bank-title';
         bankEl.textContent = bankName;
+        bankRow.appendChild(bankEl);
+
+        if (options.badge) {
+            const badgeEl = document.createElement('span');
+            badgeEl.className = 'va-badge';
+            badgeEl.textContent = options.badge;
+            bankRow.appendChild(badgeEl);
+        }
 
         const accEl = document.createElement('div');
         accEl.className = 'va-acc-number';
@@ -85,7 +118,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         feeEl.className = 'va-fee-text';
         feeEl.textContent = feeText;
 
-        info.appendChild(bankEl);
+        info.appendChild(bankRow);
         info.appendChild(accEl);
         info.appendChild(nameEl);
         info.appendChild(feeEl);
@@ -206,18 +239,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const { data: profile } = await window.db
                 .from('profiles')
-                .select('full_name, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
+                .select('full_name, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name, aella_account_number, aella_account_name')
                 .eq('id', userId)
                 .single();
 
             if (stateLoading) stateLoading.style.display = 'none';
 
-            if (profile && profile.psb9_account_number) {
+            if (profile && (profile.psb9_account_number || profile.aella_account_number)) {
+                cachedFullName = profile.full_name || profile.virtual_account_name || '';
                 const vaContainer = document.getElementById('virtual-accounts-container');
+
                 if (vaContainer) {
                     vaContainer.textContent = '';
                     const legacyTopifyName = profile.virtual_account_name || profile.full_name || 'BRYT Pay User';
 
+                    // 1. Primary Recommended Account: Aella MFB
+                    if (profile.aella_account_number) {
+                        const aellaDisplayName = (profile.aella_account_name || `BRYT Pay ${profile.full_name || ''}`)
+                            .replace(/\s+/g, ' ')
+                            .trim();
+                        vaContainer.appendChild(buildVirtualAccountCard(
+                            'Aella Microfinance Bank',
+                            profile.aella_account_number,
+                            aellaDisplayName,
+                            'Fee: 1.5% (capped at ₦500)',
+                            { primary: true, badge: 'Primary' }
+                        ));
+                    }
+
+                    // 2. Default Signup Account: PayVessel 9PSB
                     if (profile.psb9_account_number) {
                         vaContainer.appendChild(buildVirtualAccountCard(
                             '9Payment Service Bank (9PSB)',
@@ -226,12 +276,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                             'Fixed fee: ₦50'
                         ));
                     }
+
+                    // 3. Existing Legacy Accounts (kept active)
                     if (profile.palmpay_account_number) {
                         vaContainer.appendChild(buildVirtualAccountCard(
                             'PalmPay',
                             profile.palmpay_account_number,
                             legacyTopifyName,
-                            'Fixed fee: 1.5%'
+                            'Fee: 1.5%'
                         ));
                     }
                     if (profile.payvessel_palmpay_account_number) {
@@ -239,7 +291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             'PalmPay',
                             profile.payvessel_palmpay_account_number,
                             'BRYT Pay (Nexpay)',
-                            'Fixed fee: 1.5%'
+                            'Fee: 1.5%'
                         ));
                     }
                     if (profile.moniepoint_account_number) {
@@ -247,14 +299,43 @@ document.addEventListener('DOMContentLoaded', async () => {
                             'Moniepoint',
                             profile.moniepoint_account_number,
                             legacyTopifyName,
-                            'Fixed fee: 1.5%'
+                            'Fee: 1.5%'
                         ));
                     }
                 }
 
-                const isVerified = Boolean(profile.palmpay_account_number || profile.payvessel_palmpay_account_number);
+                const hasAella = Boolean(profile.aella_account_number);
+                const hasLegacySecondary = Boolean(
+                    profile.palmpay_account_number ||
+                    profile.payvessel_palmpay_account_number ||
+                    profile.moniepoint_account_number
+                );
                 const inlineUpgradeBox = document.getElementById('inline-upgrade-box');
-                if (inlineUpgradeBox) inlineUpgradeBox.style.display = isVerified ? 'none' : 'block';
+
+                if (inlineUpgradeBox) {
+                    if (hasAella) {
+                        inlineUpgradeBox.style.display = 'none';
+                    } else {
+                        inlineUpgradeBox.style.display = 'block';
+                        if (hasLegacySecondary) {
+                            if (upgradeBadge) upgradeBadge.textContent = 'Optional • Recommended';
+                            if (upgradeTitle) upgradeTitle.textContent = 'Generate New Branded Account (Aella MFB)';
+                            if (upgradeDesc) {
+                                upgradeDesc.textContent =
+                                    'Your existing accounts still work. Add a third account in your own name (BRYT Pay – Your Name) with a 1.5% fee capped at ₦500 — best for larger transfers.';
+                            }
+                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate Recommended Account';
+                        } else {
+                            if (upgradeBadge) upgradeBadge.textContent = 'Recommended';
+                            if (upgradeTitle) upgradeTitle.textContent = 'Get Your Branded BRYT Pay Account';
+                            if (upgradeDesc) {
+                                upgradeDesc.textContent =
+                                    'Verify your BVN to lift limits and unlock your dedicated Aella MFB account (BRYT Pay – Your Name) with a 1.5% fee capped at ₦500.';
+                            }
+                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate Account Now';
+                        }
+                    }
+                }
 
                 if (stateUnregistered) stateUnregistered.style.display = 'none';
                 if (stateActive) stateActive.style.display = 'block';
@@ -324,9 +405,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnUpgradeKycInline) {
         btnUpgradeKycInline.onclick = () => {
             if (modalError) modalError.style.display = 'none';
+            prefillNameFields(cachedFullName);
             if (kycModal) kycModal.style.display = 'flex';
         };
     }
+
     const modalCloseBtn = document.getElementById('modal-close');
     if (modalCloseBtn) {
         modalCloseBtn.onclick = () => {
@@ -340,12 +423,36 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (isProvisioning) return;
             if (modalError) modalError.style.display = 'none';
 
-            const docType = (document.getElementById('doc-type').value || '').trim();
-            const docNumber = (docNumberInput ? docNumberInput.value : '').replace(/\D/g, '').trim();
+            const firstName = (firstNameInput ? firstNameInput.value : '').replace(/\s+/g, ' ').trim();
+            const lastName = (lastNameInput ? lastNameInput.value : '').replace(/\s+/g, ' ').trim();
+            const bvn = (bvnInput ? bvnInput.value : '').replace(/\D/g, '').trim();
+            const dob = (dobInput ? dobInput.value : '').trim();
+            const gender = (genderInput ? genderInput.value : '').trim();
 
-            if (!/^\d{11}$/.test(docNumber)) {
+            if (firstName.length < 2 || lastName.length < 2) {
                 if (modalError) {
-                    modalError.textContent = 'Identity number must be exactly 11 digits.';
+                    modalError.textContent = 'Please enter both your first name and last name.';
+                    modalError.style.display = 'block';
+                }
+                return;
+            }
+            if (!/^\d{11}$/.test(bvn)) {
+                if (modalError) {
+                    modalError.textContent = 'BVN must be exactly 11 digits.';
+                    modalError.style.display = 'block';
+                }
+                return;
+            }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+                if (modalError) {
+                    modalError.textContent = 'Please select your date of birth.';
+                    modalError.style.display = 'block';
+                }
+                return;
+            }
+            if (gender !== 'Male' && gender !== 'Female') {
+                if (modalError) {
+                    modalError.textContent = 'Please select your gender.';
                     modalError.style.display = 'block';
                 }
                 return;
@@ -353,31 +460,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             isProvisioning = true;
             btnSubmitKyc.disabled = true;
-            btnSubmitKyc.textContent = 'Provisioning Accounts...';
+            btnSubmitKyc.textContent = 'Generating Account...';
 
             try {
-                await callReserveVirtualAccount({
-                    action: 'upgrade_and_expand',
-                    identityType: docType,
-                    identityNumber: docNumber
+                const res = await callReserveVirtualAccount({
+                    action: 'generate_aella',
+                    firstName,
+                    lastName,
+                    bvn,
+                    dob,
+                    gender
                 });
 
-                if (docNumberInput) docNumberInput.value = '';
+                if (bvnInput) bvnInput.value = '';
                 if (kycModal) kycModal.style.display = 'none';
                 if (stateActive) stateActive.style.display = 'none';
                 if (stateLoading) stateLoading.style.display = 'block';
 
                 await loadAccountState(user.id);
-                window.showToast('Virtual accounts verified successfully!', 'success');
+                window.showToast(res.message || 'Aella MFB account generated successfully!', 'success');
             } catch (err) {
                 if (modalError) {
-                    modalError.textContent = err?.message || 'Failed to upgrade accounts.';
+                    modalError.textContent = err?.message || 'Failed to generate account.';
                     modalError.style.display = 'block';
                 }
             } finally {
                 isProvisioning = false;
                 btnSubmitKyc.disabled = false;
-                btnSubmitKyc.textContent = 'Verify & Upgrade';
+                btnSubmitKyc.textContent = 'Verify & Generate Account';
             }
         });
     }
