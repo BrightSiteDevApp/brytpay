@@ -38,9 +38,7 @@
             --border-light: #334155;
         }
 
-        html.app-locked #app-unlock-screen {
-            display: flex !important;
-        }
+        html.app-locked #app-unlock-screen { display: flex !important; }
 
         body {
             background-color: var(--bg-color);
@@ -70,39 +68,102 @@
 
         .main-content { padding: 16px 20px; }
 
-        .wallet-card { background: linear-gradient(135deg, var(--bryt-primary) 0%, #113c88 100%); border-radius: 20px; padding: 24px 20px; color: #ffffff; box-shadow: 0 12px 24px rgba(29, 94, 208, 0.2); position: relative; overflow: hidden; margin-bottom: 24px; }
-        .wallet-card::before { content: ''; position: absolute; top: -30px; right: -30px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; }
+        /* Integrated Blue Wallet + Primary Virtual Account Card */
+        .wallet-card {
+            background: linear-gradient(135deg, var(--bryt-primary) 0%, #113c88 100%);
+            border-radius: 20px;
+            padding: 20px 20px 22px;
+            color: #ffffff;
+            box-shadow: 0 12px 24px rgba(29, 94, 208, 0.22);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .wallet-card::before { content: ''; position: absolute; top: -35px; right: -35px; width: 135px; height: 135px; background: rgba(255,255,255,0.09); border-radius: 50%; pointer-events: none; }
+        .wallet-card::after { content: ''; position: absolute; bottom: -45px; left: -25px; width: 110px; height: 110px; background: rgba(255,255,255,0.05); border-radius: 50%; pointer-events: none; }
+
+        .wallet-va-strip {
+            position: relative;
+            z-index: 1;
+            padding-bottom: 14px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .wallet-va-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 7px;
+        }
+        .wallet-va-bank {
+            font-size: 0.66rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.55px;
+            color: rgba(255, 255, 255, 0.88);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+        .btn-card-copy {
+            background: rgba(255, 255, 255, 0.18);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+            backdrop-filter: blur(4px);
+            transition: transform 0.15s, background 0.15s;
+        }
+        .btn-card-copy:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.28); }
+        .wallet-va-bottom {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .wallet-va-number {
+            font-size: 1.04rem;
+            font-weight: 800;
+            letter-spacing: 0.9px;
+            color: #ffffff;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+        .wallet-va-name {
+            font-size: 0.68rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.82);
+            text-align: right;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
         .wallet-label-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; position: relative; z-index: 1; }
-        .wallet-label { font-size: 0.75rem; font-weight: 600; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.5px; }
-        .btn-visibility { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; cursor: pointer; backdrop-filter: blur(4px); }
+        .wallet-label { font-size: 0.72rem; font-weight: 600; opacity: 0.88; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-visibility { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 4px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; cursor: pointer; backdrop-filter: blur(4px); display: inline-flex; align-items: center; }
         .wallet-balance-row { display: flex; align-items: baseline; position: relative; z-index: 1; }
         .wallet-currency { font-size: 1.2rem; font-weight: 700; opacity: 0.9; margin-right: 4px; }
-        .wallet-amount { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1; }
+        .wallet-amount { font-size: 2.15rem; font-weight: 800; letter-spacing: -0.5px; line-height: 1; }
 
         .action-row { display: flex; gap: 12px; margin-bottom: 24px; }
         .slim-action-btn { flex: 1; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 700; font-size: 0.85rem; text-decoration: none; transition: 0.2s; cursor: pointer; }
         .slim-action-btn svg { width: 18px; height: 18px; }
-
         .btn-send { background: #1e293b; color: #ffffff; border: 1px solid #334155; }
         .btn-add { background: #ffffff; color: #0B1220; border: 1px solid #cbd5e1; }
-
         html.dark-theme .btn-send { background: #1e293b; color: #f8fafc; border-color: #334155; }
         html.dark-theme .btn-add { background: var(--bryt-primary); color: #ffffff; border: none; }
-
-        .va-scroll-wrapper { display: flex; overflow-x: auto; gap: 10px; padding-bottom: 12px; margin-bottom: 20px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-        .va-scroll-wrapper::-webkit-scrollbar { display: none; }
-        .va-card { flex: 0 0 90%; max-width: 320px; scroll-snap-align: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; }
-        html.dark-theme .va-card { background: #1e293b; border-color: #334155; }
-        .va-info-left { display: flex; align-items: center; gap: 12px; }
-        .va-icon-wrap { width: 38px; height: 38px; border-radius: 10px; background: #e0e7ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        html.dark-theme .va-icon-wrap { background: rgba(79, 70, 229, 0.2); }
-        .va-bank-title { font-size: 0.65rem; font-weight: 800; color: var(--text-main); margin-bottom: 2px; text-transform: uppercase; }
-        .va-acc-number { font-size: 1rem; font-weight: 800; color: var(--text-main); letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 2px; }
-        .va-acc-name { font-size: 0.65rem; color: #64748b; font-weight: 700; line-height: 1.2; }
-        .va-fee-text { font-size: 0.6rem; color: var(--bryt-primary); font-weight: 800; }
-
-        .btn-va-copy { background: var(--bryt-primary); color: #fff; border: none; padding: 8px 14px; border-radius: 12px; font-size: 0.7rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 6px; flex-shrink: 0; transition: 0.2s; }
-        .btn-va-copy:active { transform: scale(0.95); }
 
         .section-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; }
         .section-title { font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; }
@@ -139,21 +200,95 @@
 
         .fullscreen-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 99998; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.3s ease-out; }
 
+        /* PIN Unlock Status (Brand Blue for Verifying, Green for Verified, Red for Errors) */
+        .unlock-status { font-size: 0.78rem; font-weight: 800; min-height: 18px; margin-bottom: 24px; transition: color 0.2s; color: var(--bryt-primary); }
+        .unlock-status.is-verifying { color: var(--bryt-primary); }
+        .unlock-status.is-success { color: #10b981; }
+        .unlock-status.is-error { color: #dc2626; }
+
         .pin-modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.95); backdrop-filter: blur(8px); z-index: 999999; display: none; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity 0.3s; }
         .pin-modal-overlay.active { display: flex; opacity: 1; pointer-events: all; }
-
         .pin-bottom-sheet { background: var(--card-bg); width: 100%; max-width: 480px; border-radius: 32px 32px 0 0; padding: 24px 24px 40px; text-align: center; transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
         .pin-modal-overlay.active .pin-bottom-sheet { transform: translateY(0); }
 
         .pin-display { display: flex; justify-content: center; gap: 16px; margin: 24px 0 32px; }
         .pin-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1; transition: 0.2s; }
         .pin-dot.filled { background: var(--bryt-primary); border-color: var(--bryt-primary); transform: scale(1.1); }
-
         .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 24px; max-width: 280px; margin: 0 auto 32px; }
         .keypad-btn { background: transparent; border: none; font-size: 1.6rem; font-weight: 700; color: var(--text-main); height: 60px; width: 60px; margin: 0 auto; cursor: pointer; border-radius: 50%; transition: background 0.2s; display: flex; align-items: center; justify-content: center; }
         .keypad-btn:active { background: rgba(29, 94, 208, 0.1); }
         .btn-primary { width: 100%; padding: 14px; background: var(--bryt-primary); color: #fff; font-size: 0.9rem; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; }
         .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Calm, Brand-Aligned Aella Account Prompt Modal */
+        .aella-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 18, 32, 0.55);
+            backdrop-filter: blur(4px);
+            z-index: 10050;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            transition: opacity 0.22s ease;
+        }
+        .aella-modal-overlay.active { display: flex; opacity: 1; }
+        .aella-modal-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 22px;
+            width: 100%;
+            max-width: 340px;
+            padding: 24px 20px 20px;
+            text-align: center;
+            box-shadow: 0 20px 45px rgba(11, 18, 32, 0.18);
+            transform: translateY(10px);
+            transition: transform 0.22s ease;
+        }
+        .aella-modal-overlay.active .aella-modal-card { transform: translateY(0); }
+        .aella-modal-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: rgba(29, 94, 208, 0.1);
+            color: var(--bryt-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+        }
+        .aella-modal-title { margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; color: var(--text-main); }
+        .aella-modal-desc { margin: 0 0 18px; font-size: 0.8rem; color: #64748b; line-height: 1.5; font-weight: 500; }
+        .aella-modal-actions { display: flex; flex-direction: column; gap: 8px; }
+        .btn-aella-go {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 12px;
+            background: var(--bryt-primary);
+            color: #ffffff;
+            font-size: 0.85rem;
+            font-weight: 800;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            box-sizing: border-box;
+        }
+        .btn-aella-later {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: transparent;
+            color: #64748b;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -176,7 +311,7 @@
                 <div class="pin-dot u-dot"></div><div class="pin-dot u-dot"></div><div class="pin-dot u-dot"></div><div class="pin-dot u-dot"></div>
             </div>
 
-            <div id="unlock-error" style="color: #dc2626; font-size: 0.75rem; font-weight: 800; min-height: 16px; margin-bottom: 24px; transition: 0.2s;"></div>
+            <div id="unlock-error" class="unlock-status"></div>
 
             <div class="pin-keypad" style="margin-bottom: 16px;">
                 <button type="button" class="keypad-btn u-key" data-val="1">1</button>
@@ -282,6 +417,21 @@
 
     <main class="main-content" id="pull-container">
         <section class="wallet-card">
+            <!-- Embedded Primary Virtual Account Strip -->
+            <div class="wallet-va-strip" id="wallet-va-strip" style="display: none;">
+                <div class="wallet-va-top">
+                    <span class="wallet-va-bank" id="wallet-va-bank">--</span>
+                    <button type="button" id="btn-card-copy" class="btn-card-copy" aria-label="Copy account number">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <div class="wallet-va-bottom">
+                    <span class="wallet-va-number" id="wallet-va-number">--</span>
+                    <span class="wallet-va-name" id="wallet-va-name">--</span>
+                </div>
+            </div>
+
             <div class="wallet-label-row">
                 <span class="wallet-label">Wallet Balance</span>
                 <button type="button" id="toggle-balance" class="btn-visibility">
@@ -305,8 +455,6 @@
                 Add Money
             </a>
         </section>
-
-        <div id="virtual-accounts-container" class="va-scroll-wrapper" style="display: none;"></div>
 
         <div class="section-header">
             <h2 class="section-title">Utility</h2>
@@ -370,6 +518,21 @@
             <div class="empty-state skeleton" style="border-radius: 12px; width: 100%; height: 60px;">Loading...</div>
         </section>
     </main>
+
+    <!-- CALM AELLA ACCOUNT UPGRADE PROMPT -->
+    <div id="aella-upgrade-modal" class="aella-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="aella-modal-title">
+        <div class="aella-modal-card">
+            <div class="aella-modal-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v3"/><path d="M12 14v3"/><path d="M16 14v3"/></svg>
+            </div>
+            <h3 id="aella-modal-title" class="aella-modal-title">Get Your New Account Number</h3>
+            <p class="aella-modal-desc">Generate your dedicated <strong>Aella MFB</strong> account in your own name for instant wallet funding with fees capped at ₦500.</p>
+            <div class="aella-modal-actions">
+                <a href="/dashboard/fund/index.html" id="btn-aella-generate" class="btn-aella-go">Generate Account</a>
+                <button type="button" id="btn-aella-later" class="btn-aella-later">Set up later</button>
+            </div>
+        </div>
+    </div>
 
     <nav class="mobile-nav no-print">
         <a href="/dashboard/index.html" class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>

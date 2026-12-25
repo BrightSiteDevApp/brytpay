@@ -25,6 +25,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const user = session.user;
     let currentBalance = 0;
     let isBalanceHidden = localStorage.getItem('brytpay_balance_hidden') === 'true';
+    let primaryAccountNumber = '';
+    let needsAellaAccount = false;
+    let aellaPromptScheduled = false;
 
     const escapeHtml = (val) => String(val ?? '')
         .replace(/&/g, '&amp;')
@@ -32,6 +35,104 @@ document.addEventListener('DOMContentLoaded', async () => {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+
+    function stripAccountPrefix(name, fallbackFullName) {
+        const cleaned = String(name || '')
+            .replace(/^BRYT\s*Pay\s*[-/]?\s*/i, '')
+            .replace(/^PAYVESSEL\s*[-/]?\s*(BRYT\s*Pay\s*[-/]?\s*)?/i, '')
+            .replace(/\s*\((TOPIFY|NEXPAY)\)\s*$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        return cleaned || String(fallbackFullName || 'BRYT Pay User').trim();
+    }
+
+    function pickPrimaryAccount(profile) {
+        const userFullName = String(profile.full_name || '').replace(/\s+/g, ' ').trim() || 'BRYT Pay User';
+
+        // 1. Primary: Aella MFB
+        if (profile.aella_account_number) {
+            return {
+                bank: 'Aella Microfinance Bank',
+                acc: String(profile.aella_account_number).trim(),
+                name: stripAccountPrefix(profile.aella_account_name, userFullName)
+            };
+        }
+        // 2. Fallback: Existing PalmPay or Moniepoint (Topify / PayVessel)
+        if (profile.palmpay_account_number) {
+            return {
+                bank: 'PalmPay',
+                acc: String(profile.palmpay_account_number).trim(),
+                name: userFullName
+            };
+        }
+        if (profile.payvessel_palmpay_account_number) {
+            return {
+                bank: 'PalmPay',
+                acc: String(profile.payvessel_palmpay_account_number).trim(),
+                name: userFullName
+            };
+        }
+        if (profile.moniepoint_account_number) {
+            return {
+                bank: 'Moniepoint',
+                acc: String(profile.moniepoint_account_number).trim(),
+                name: userFullName
+            };
+        }
+        // 3. Default Signup Account: 9PSB
+        if (profile.psb9_account_number) {
+            return {
+                bank: '9Payment Service Bank (9PSB)',
+                acc: String(profile.psb9_account_number).trim(),
+                name: userFullName
+            };
+        }
+        return null;
+    }
+
+    function maybeShowAellaPrompt() {
+        if (!needsAellaAccount || aellaPromptScheduled) return;
+        if (sessionStorage.getItem('bryt_aella_prompt_dismissed') === 'true') return;
+
+        const pinSetup = document.getElementById('pin-setup-overlay');
+        if (pinSetup && pinSetup.classList.contains('active')) return;
+
+        const modal = document.getElementById('aella-upgrade-modal');
+        if (!modal) return;
+
+        aellaPromptScheduled = true;
+        setTimeout(() => {
+            if (needsAellaAccount && sessionStorage.getItem('bryt_aella_prompt_dismissed') !== 'true') {
+                modal.classList.add('active');
+            }
+        }, 450);
+    }
+
+    const aellaModal = document.getElementById('aella-upgrade-modal');
+    const btnAellaLater = document.getElementById('btn-aella-later');
+    if (aellaModal && btnAellaLater) {
+        const dismissAellaForSession = () => {
+            sessionStorage.setItem('bryt_aella_prompt_dismissed', 'true');
+            aellaModal.classList.remove('active');
+        };
+        btnAellaLater.addEventListener('click', dismissAellaForSession);
+        aellaModal.addEventListener('click', (e) => {
+            if (e.target === aellaModal) dismissAellaForSession();
+        });
+    }
+
+    const btnCardCopy = document.getElementById('btn-card-copy');
+    const cardAccNumEl = document.getElementById('wallet-va-number');
+    if (btnCardCopy) {
+        btnCardCopy.addEventListener('click', () => {
+            if (primaryAccountNumber) window.copyVirtualAccount(primaryAccountNumber);
+        });
+    }
+    if (cardAccNumEl) {
+        cardAccNumEl.addEventListener('click', () => {
+            if (primaryAccountNumber) window.copyVirtualAccount(primaryAccountNumber);
+        });
+    }
 
     window.showToast = function(message, type = 'success') {
         const toast = document.getElementById('bryt-toast');
@@ -134,7 +235,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 saveBtn.style.background = '#10b981';
                 saveBtn.textContent = 'PIN Saved! ✓';
                 document.removeEventListener('keydown', onKeyDown);
-                setTimeout(() => { overlay.classList.remove('active'); }, 1000);
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                    maybeShowAellaPrompt();
+                }, 1000);
             }
         });
     }
@@ -166,7 +270,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadProfile() {
         const { data } = await window.db
             .from('profiles')
-            .select('full_name, account_id, transaction_pin, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
+            .select('full_name, account_id, transaction_pin, aella_account_number, aella_account_name, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
             .eq('id', user.id)
             .single();
 
@@ -186,50 +290,27 @@ document.addEventListener('DOMContentLoaded', async () => {
                 displayIdEl.appendChild(document.createTextNode(' ' + data.account_id));
             }
 
-            const vaContainer = document.getElementById('virtual-accounts-container');
-            if (vaContainer) {
-                const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
-                const accounts = [];
+            // Populate integrated primary account strip inside the blue wallet card
+            const primaryAcc = pickPrimaryAccount(data);
+            const vaStrip = document.getElementById('wallet-va-strip');
+            const vaBankEl = document.getElementById('wallet-va-bank');
+            const vaNumEl = document.getElementById('wallet-va-number');
+            const vaNameEl = document.getElementById('wallet-va-name');
 
-                if (data.psb9_account_number) {
-                    accounts.push({ bank: '9Payment Service Bank (9PSB)', acc: data.psb9_account_number, name: 'PAYVESSEL/BRYT Pay', fee: 'Fixed fee: ₦50' });
-                }
-                if (data.palmpay_account_number) {
-                    accounts.push({ bank: 'PalmPay', acc: data.palmpay_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
-                }
-                if (data.payvessel_palmpay_account_number) {
-                    accounts.push({ bank: 'PalmPay', acc: data.payvessel_palmpay_account_number, name: 'BRYT Pay (Nexpay)', fee: 'Fixed fee: 1.5%' });
-                }
-                if (data.moniepoint_account_number) {
-                    accounts.push({ bank: 'Moniepoint', acc: data.moniepoint_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
-                }
-
-                if (accounts.length > 0) {
-                    vaContainer.innerHTML = accounts.map(a => `
-                        <div class="va-card">
-                            <div class="va-info-left">
-                                <div class="va-icon-wrap">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="21" width="18" height="2"></rect><polygon points="12 3 3 9 21 9 12 3"></polygon><line x1="6" y1="12" x2="6" y2="18"></line><line x1="10" y1="12" x2="10" y2="18"></line><line x1="14" y1="12" x2="14" y2="18"></line><line x1="18" y1="12" x2="18" y2="18"></line></svg>
-                                </div>
-                                <div>
-                                    <div class="va-bank-title">${escapeHtml(a.bank)}</div>
-                                    <div class="va-acc-number">${escapeHtml(a.acc)}</div>
-                                    <div class="va-acc-name">${escapeHtml(a.name)}</div>
-                                    <div class="va-fee-text">${escapeHtml(a.fee)}</div>
-                                </div>
-                            </div>
-                            <button type="button" class="btn-va-copy" data-acc="${escapeHtml(a.acc)}">Copy</button>
-                        </div>
-                    `).join('');
-
-                    vaContainer.querySelectorAll('.btn-va-copy').forEach(btn => {
-                        btn.addEventListener('click', () => window.copyVirtualAccount(btn.getAttribute('data-acc')));
-                    });
-                    vaContainer.style.display = 'flex';
+            if (vaStrip && vaBankEl && vaNumEl && vaNameEl) {
+                if (primaryAcc) {
+                    primaryAccountNumber = primaryAcc.acc;
+                    vaBankEl.textContent = primaryAcc.bank;
+                    vaNumEl.textContent = primaryAcc.acc;
+                    vaNameEl.textContent = primaryAcc.name;
+                    vaStrip.style.display = 'block';
                 } else {
-                    vaContainer.style.display = 'none';
+                    primaryAccountNumber = '';
+                    vaStrip.style.display = 'none';
                 }
             }
+
+            needsAellaAccount = !data.aella_account_number;
 
             if (!data.transaction_pin) {
                 const pinSetupOverlay = document.getElementById('pin-setup-overlay');
@@ -239,6 +320,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     window.location.replace('/dashboard/index.html');
                     return;
                 }
+            } else {
+                maybeShowAellaPrompt();
             }
         }
     }
@@ -450,6 +533,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             logoutBtn.textContent = 'Logging out...';
+            sessionStorage.removeItem('bryt_aella_prompt_dismissed');
             await window.db.auth.signOut();
             window.location.href = '/auth/login.html';
         });

@@ -67,7 +67,6 @@ function dismissNativeSplashAndNotifyReady() {
 // MAIN DOM LOGIC
 // ==========================================
 document.addEventListener('DOMContentLoaded', async () => {
-    // Always hide native splash screen immediately so the app never freezes on the dark logo screen
     dismissNativeSplashAndNotifyReady();
     setTimeout(dismissNativeSplashAndNotifyReady, 800);
 
@@ -79,6 +78,52 @@ document.addEventListener('DOMContentLoaded', async () => {
         currentPath.endsWith('/dashboard/') ||
         currentPath.endsWith('/dashboard/index.html');
 
+    let needsAellaAccount = false;
+    let aellaPromptScheduled = false;
+
+    function setUnlockStatus(message, type = 'verifying') {
+        const uErr = document.getElementById('unlock-error');
+        if (!uErr) return;
+        uErr.textContent = message || '';
+        uErr.className = 'unlock-status' + (message ? ` is-${type}` : '');
+    }
+
+    function maybeShowAellaPrompt() {
+        if (!isIndexPage || !needsAellaAccount || aellaPromptScheduled) return;
+        if (sessionStorage.getItem('bryt_unlocked') !== 'true') return;
+        if (sessionStorage.getItem('bryt_aella_prompt_dismissed') === 'true') return;
+
+        const pinSetup = document.getElementById('pin-setup-overlay');
+        if (pinSetup && pinSetup.classList.contains('active')) return;
+
+        const modal = document.getElementById('aella-upgrade-modal');
+        if (!modal) return;
+
+        aellaPromptScheduled = true;
+        setTimeout(() => {
+            if (
+                needsAellaAccount &&
+                sessionStorage.getItem('bryt_unlocked') === 'true' &&
+                sessionStorage.getItem('bryt_aella_prompt_dismissed') !== 'true'
+            ) {
+                modal.classList.add('active');
+            }
+        }, 450);
+    }
+
+    const aellaModal = document.getElementById('aella-upgrade-modal');
+    const btnAellaLater = document.getElementById('btn-aella-later');
+    if (aellaModal && btnAellaLater) {
+        const dismissAellaForSession = () => {
+            sessionStorage.setItem('bryt_aella_prompt_dismissed', 'true');
+            aellaModal.classList.remove('active');
+        };
+        btnAellaLater.addEventListener('click', dismissAellaForSession);
+        aellaModal.addEventListener('click', (e) => {
+            if (e.target === aellaModal) dismissAellaForSession();
+        });
+    }
+
     function releaseUnlockScreen() {
         document.documentElement.classList.remove('app-locked');
         window.onpopstate = null;
@@ -86,7 +131,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             unlockScreen.style.opacity = '0';
             setTimeout(() => {
                 if (unlockScreen.parentNode) unlockScreen.remove();
+                maybeShowAellaPrompt();
             }, 300);
+        } else {
+            maybeShowAellaPrompt();
         }
     }
 
@@ -127,10 +175,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Guard against missing Supabase CDN / offline boot
     if (!window.db || !window.db.auth) {
-        const uErr = document.getElementById('unlock-error');
-        if (uErr) uErr.textContent = 'Connection issue. Please check your internet and reopen.';
+        setUnlockStatus('Connection issue. Please check your internet and reopen.', 'error');
         return;
     }
 
@@ -139,8 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const { data } = await window.db.auth.getSession();
         session = data ? data.session : null;
     } catch (_) {
-        const uErr = document.getElementById('unlock-error');
-        if (uErr) uErr.textContent = 'Connection issue. Please check your internet and try again.';
+        setUnlockStatus('Connection issue. Please check your internet and try again.', 'error');
         return;
     }
 
@@ -154,9 +199,77 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentBalance = 0;
     let isBalanceHidden = localStorage.getItem('brytpay_balance_hidden') === 'true';
     let unlockKeypadInitialized = false;
+    let primaryAccountNumber = '';
+
+    const btnCardCopy = document.getElementById('btn-card-copy');
+    const cardAccNumEl = document.getElementById('wallet-va-number');
+    if (btnCardCopy) {
+        btnCardCopy.addEventListener('click', () => {
+            if (primaryAccountNumber) window.copyVirtualAccount(primaryAccountNumber);
+        });
+    }
+    if (cardAccNumEl) {
+        cardAccNumEl.addEventListener('click', () => {
+            if (primaryAccountNumber) window.copyVirtualAccount(primaryAccountNumber);
+        });
+    }
 
     if (!isUnlocked && isIndexPage && unlockScreen) {
         initUnlockKeypad();
+    }
+
+    function stripAccountPrefix(name, fallbackFullName) {
+        const cleaned = String(name || '')
+            .replace(/^BRYT\s*Pay\s*[-/]?\s*/i, '')
+            .replace(/^PAYVESSEL\s*[-/]?\s*(BRYT\s*Pay\s*[-/]?\s*)?/i, '')
+            .replace(/\s*\((TOPIFY|NEXPAY)\)\s*$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        return cleaned || String(fallbackFullName || 'BRYT Pay User').trim();
+    }
+
+    function pickPrimaryAccount(profile) {
+        const userFullName = String(profile.full_name || '').replace(/\s+/g, ' ').trim() || 'BRYT Pay User';
+
+        // 1. Primary: Aella MFB
+        if (profile.aella_account_number) {
+            return {
+                bank: 'Aella Microfinance Bank',
+                acc: String(profile.aella_account_number).trim(),
+                name: stripAccountPrefix(profile.aella_account_name, userFullName)
+            };
+        }
+        // 2. Fallback: Existing PalmPay or Moniepoint (Topify / PayVessel)
+        if (profile.palmpay_account_number) {
+            return {
+                bank: 'PalmPay',
+                acc: String(profile.palmpay_account_number).trim(),
+                name: userFullName
+            };
+        }
+        if (profile.payvessel_palmpay_account_number) {
+            return {
+                bank: 'PalmPay',
+                acc: String(profile.payvessel_palmpay_account_number).trim(),
+                name: userFullName
+            };
+        }
+        if (profile.moniepoint_account_number) {
+            return {
+                bank: 'Moniepoint',
+                acc: String(profile.moniepoint_account_number).trim(),
+                name: userFullName
+            };
+        }
+        // 3. Default Signup Account: 9PSB
+        if (profile.psb9_account_number) {
+            return {
+                bank: '9Payment Service Bank (9PSB)',
+                acc: String(profile.psb9_account_number).trim(),
+                name: userFullName
+            };
+        }
+        return null;
     }
 
     async function handleAppLaunch() {
@@ -164,7 +277,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const [profileRes, hasPinRes] = await Promise.all([
                 window.db
                     .from('profiles')
-                    .select('full_name, account_id, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
+                    .select('full_name, account_id, aella_account_number, aella_account_name, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
                     .eq('id', user.id)
                     .single(),
                 window.db.rpc('has_user_pin')
@@ -174,9 +287,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const hasPin = hasPinRes.data;
 
             if (profileRes.error || !data) {
-                const uErr = document.getElementById('unlock-error');
-                if (uErr && !isUnlocked) {
-                    uErr.textContent = 'Slow network. Please enter your PIN or refresh.';
+                if (!isUnlocked) {
+                    setUnlockStatus('Slow network. Please enter your PIN or refresh.', 'error');
                 }
                 return;
             }
@@ -200,50 +312,27 @@ document.addEventListener('DOMContentLoaded', async () => {
                 displayIdEl.textContent = data.account_id;
             }
 
-            const vaContainer = document.getElementById('virtual-accounts-container');
-            if (vaContainer) {
-                const legacyTopifyName = data.virtual_account_name || data.full_name || 'BRYT Pay User';
-                const accounts = [];
+            // Populate integrated primary account strip inside the blue wallet card
+            const primaryAcc = pickPrimaryAccount(data);
+            const vaStrip = document.getElementById('wallet-va-strip');
+            const vaBankEl = document.getElementById('wallet-va-bank');
+            const vaNumEl = document.getElementById('wallet-va-number');
+            const vaNameEl = document.getElementById('wallet-va-name');
 
-                if (data.psb9_account_number) {
-                    accounts.push({ bank: '9Payment Service Bank (9PSB)', acc: data.psb9_account_number, name: 'PAYVESSEL/BRYT Pay', fee: 'Fixed fee: ₦50' });
-                }
-                if (data.palmpay_account_number) {
-                    accounts.push({ bank: 'PalmPay', acc: data.palmpay_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
-                }
-                if (data.payvessel_palmpay_account_number) {
-                    accounts.push({ bank: 'PalmPay', acc: data.payvessel_palmpay_account_number, name: 'BRYT Pay (Nexpay)', fee: 'Fixed fee: 1.5%' });
-                }
-                if (data.moniepoint_account_number) {
-                    accounts.push({ bank: 'Moniepoint', acc: data.moniepoint_account_number, name: legacyTopifyName, fee: 'Fixed fee: 1.5%' });
-                }
-
-                if (accounts.length > 0) {
-                    vaContainer.innerHTML = accounts.map(a => `
-                        <div class="va-card">
-                            <div class="va-info-left">
-                                <div class="va-icon-wrap">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="21" width="18" height="2"></rect><polygon points="12 3 3 9 21 9 12 3"></polygon><line x1="6" y1="12" x2="6" y2="18"></line><line x1="10" y1="12" x2="10" y2="18"></line><line x1="14" y1="12" x2="14" y2="18"></line><line x1="18" y1="12" x2="18" y2="18"></line></svg>
-                                </div>
-                                <div>
-                                    <div class="va-bank-title">${escapeHtml(a.bank)}</div>
-                                    <div class="va-acc-number">${escapeHtml(a.acc)}</div>
-                                    <div class="va-acc-name">${escapeHtml(a.name)}</div>
-                                    <div class="va-fee-text">${escapeHtml(a.fee)}</div>
-                                </div>
-                            </div>
-                            <button type="button" class="btn-va-copy" data-acc="${escapeHtml(a.acc)}">Copy</button>
-                        </div>
-                    `).join('');
-
-                    vaContainer.querySelectorAll('.btn-va-copy').forEach(btn => {
-                        btn.addEventListener('click', () => window.copyVirtualAccount(btn.getAttribute('data-acc')));
-                    });
-                    vaContainer.style.display = 'flex';
+            if (vaStrip && vaBankEl && vaNumEl && vaNameEl) {
+                if (primaryAcc) {
+                    primaryAccountNumber = primaryAcc.acc;
+                    vaBankEl.textContent = primaryAcc.bank;
+                    vaNumEl.textContent = primaryAcc.acc;
+                    vaNameEl.textContent = primaryAcc.name;
+                    vaStrip.style.display = 'block';
                 } else {
-                    vaContainer.style.display = 'none';
+                    primaryAccountNumber = '';
+                    vaStrip.style.display = 'none';
                 }
             }
+
+            needsAellaAccount = !data.aella_account_number;
 
             if (hasPin === false) {
                 sessionStorage.setItem('bryt_unlocked', 'true');
@@ -262,11 +351,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
                 if (unlockScreen) unlockScreen.style.display = 'flex';
                 initUnlockKeypad();
+            } else {
+                maybeShowAellaPrompt();
             }
         } catch (_) {
-            const uErr = document.getElementById('unlock-error');
-            if (uErr && !isUnlocked) {
-                uErr.textContent = 'Slow network. Please enter your PIN to continue.';
+            if (!isUnlocked) {
+                setUnlockStatus('Slow network. Please enter your PIN to continue.', 'error');
             }
         }
     }
@@ -282,7 +372,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const uDots = document.querySelectorAll('.u-dot');
         const uBtns = document.querySelectorAll('.u-key');
-        const uErr = document.getElementById('unlock-error');
         let enteredPin = '';
         let isVerifying = false;
 
@@ -299,20 +388,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         async function verifyUnlock() {
             isVerifying = true;
-            if (uErr) uErr.textContent = 'Verifying...';
+            setUnlockStatus('Verifying...', 'verifying');
 
             try {
                 const { data, error } = await window.db.rpc('verify_user_pin', { p_pin: enteredPin });
                 if (error) throw error;
 
                 if (data && data.success) {
-                    if (uErr) uErr.textContent = '';
+                    setUnlockStatus('Verified ✓', 'success');
                     sessionStorage.setItem('bryt_unlocked', 'true');
-                    releaseUnlockScreen();
+                    setTimeout(() => { releaseUnlockScreen(); }, 180);
                     return;
                 }
 
-                if (uErr) uErr.textContent = data?.message || 'Incorrect PIN';
+                setUnlockStatus(data?.message || 'Incorrect PIN', 'error');
                 enteredPin = '';
                 const display = unlockScreen ? unlockScreen.querySelector('.pin-display') : document.querySelector('.pin-display');
                 if (display) {
@@ -322,7 +411,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     setTimeout(() => { display.style.transform = 'translateX(0)'; }, 150);
                 }
             } catch (_) {
-                if (uErr) uErr.textContent = 'Connection issue. Please try again.';
+                setUnlockStatus('Connection issue. Please try again.', 'error');
                 enteredPin = '';
             } finally {
                 isVerifying = false;
@@ -333,7 +422,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         uBtns.forEach(btn => {
             btn.addEventListener('click', () => {
                 if (isVerifying) return;
-                if (uErr) uErr.textContent = '';
+                setUnlockStatus('');
                 const val = btn.getAttribute('data-val');
                 if (val === 'back') enteredPin = enteredPin.slice(0, -1);
                 else if (/^\d$/.test(val) && enteredPin.length < 4) enteredPin += val;
@@ -465,7 +554,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             } else {
                 saveBtn.style.background = '#10b981';
                 saveBtn.textContent = 'PIN Saved! ✓';
-                setTimeout(() => { overlay.classList.remove('active'); }, 1000);
+                setTimeout(() => {
+                    overlay.classList.remove('active');
+                    maybeShowAellaPrompt();
+                }, 1000);
             }
         });
     }

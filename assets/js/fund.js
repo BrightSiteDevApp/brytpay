@@ -45,96 +45,265 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    function createBankSvg() {
+    function stripAccountPrefix(name, fallbackFullName) {
+        const cleaned = String(name || '')
+            .replace(/^BRYT\s*Pay\s*[-/]?\s*/i, '')
+            .replace(/^PAYVESSEL\s*[-/]?\s*(BRYT\s*Pay\s*[-/]?\s*)?/i, '')
+            .replace(/\s*\((TOPIFY|NEXPAY)\)\s*$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim();
+        return cleaned || String(fallbackFullName || 'BRYT Pay User').trim();
+    }
+
+    function createSvgIcon(type) {
         const svgNS = 'http://www.w3.org/2000/svg';
         const svg = document.createElementNS(svgNS, 'svg');
-        svg.setAttribute('width', '18');
-        svg.setAttribute('height', '18');
         svg.setAttribute('viewBox', '0 0 24 24');
         svg.setAttribute('fill', 'none');
         svg.setAttribute('stroke', 'currentColor');
-        svg.setAttribute('stroke-width', '2.5');
         svg.setAttribute('stroke-linecap', 'round');
         svg.setAttribute('stroke-linejoin', 'round');
 
-        const rect = document.createElementNS(svgNS, 'rect');
-        rect.setAttribute('x', '3'); rect.setAttribute('y', '21');
-        rect.setAttribute('width', '18'); rect.setAttribute('height', '2');
-
-        const poly = document.createElementNS(svgNS, 'polygon');
-        poly.setAttribute('points', '12 3 3 9 21 9 12 3');
-
-        svg.appendChild(rect);
-        svg.appendChild(poly);
-
-        [6, 10, 14, 18].forEach((x) => {
-            const line = document.createElementNS(svgNS, 'line');
-            line.setAttribute('x1', String(x)); line.setAttribute('y1', '12');
-            line.setAttribute('x2', String(x)); line.setAttribute('y2', '18');
-            svg.appendChild(line);
-        });
+        if (type === 'bank') {
+            svg.setAttribute('width', '18');
+            svg.setAttribute('height', '18');
+            svg.setAttribute('stroke-width', '2.2');
+            const paths = ['M3 21h18', 'M3 10h18', 'M5 6l7-3 7 3', 'M4 10v11', 'M20 10v11', 'M8 14v3', 'M12 14v3', 'M16 14v3'];
+            paths.forEach((d) => {
+                const p = document.createElementNS(svgNS, 'path');
+                p.setAttribute('d', d);
+                svg.appendChild(p);
+            });
+        } else if (type === 'copy') {
+            svg.setAttribute('width', '14');
+            svg.setAttribute('height', '14');
+            svg.setAttribute('stroke-width', '2.4');
+            const rect = document.createElementNS(svgNS, 'rect');
+            rect.setAttribute('x', '9'); rect.setAttribute('y', '9');
+            rect.setAttribute('width', '13'); rect.setAttribute('height', '13');
+            rect.setAttribute('rx', '2'); rect.setAttribute('ry', '2');
+            const path = document.createElementNS(svgNS, 'path');
+            path.setAttribute('d', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1');
+            svg.appendChild(rect);
+            svg.appendChild(path);
+        } else if (type === 'share') {
+            svg.setAttribute('width', '14');
+            svg.setAttribute('height', '14');
+            svg.setAttribute('stroke-width', '2.4');
+            [
+                { cx: '18', cy: '5', r: '3' },
+                { cx: '6', cy: '12', r: '3' },
+                { cx: '18', cy: '19', r: '3' }
+            ].forEach((c) => {
+                const circle = document.createElementNS(svgNS, 'circle');
+                circle.setAttribute('cx', c.cx);
+                circle.setAttribute('cy', c.cy);
+                circle.setAttribute('r', c.r);
+                svg.appendChild(circle);
+            });
+            [
+                ['8.59', '13.51', '15.42', '17.49'],
+                ['15.41', '6.51', '8.59', '10.49']
+            ].forEach(([x1, y1, x2, y2]) => {
+                const line = document.createElementNS(svgNS, 'line');
+                line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2); line.setAttribute('y2', y2);
+                svg.appendChild(line);
+            });
+        }
         return svg;
     }
 
-    function buildVirtualAccountCard(bankName, accNo, displayAccName, feeText, options = {}) {
-        const cleanAcc = String(accNo || '').trim();
+    async function shareAccountDetails(acc) {
+        const text = `Bank: ${acc.bank}\nAccount Number: ${acc.acc}\nAccount Name: ${acc.shareName || acc.name}`;
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: 'My BRYT Pay Account Details', text });
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+        window.copyTextToClipboard(text, 'Account details copied to share!');
+    }
 
+    function buildFintechAccountCard(acc) {
         const card = document.createElement('div');
-        card.className = options.primary ? 'va-card va-card-primary' : 'va-card';
+        card.className = `fintech-card ${acc.primary ? 'fintech-card--primary' : 'fintech-card--secondary'}`;
 
-        const left = document.createElement('div');
-        left.className = 'va-info-left';
+        // 1. Header: Bank Icon + Bank Name + Badge
+        const header = document.createElement('div');
+        header.className = 'fc-header';
 
-        const iconWrap = document.createElement('div');
-        iconWrap.className = 'va-icon-wrap';
-        iconWrap.appendChild(createBankSvg());
+        const bankWrap = document.createElement('div');
+        bankWrap.className = 'fc-bank-wrap';
 
-        const info = document.createElement('div');
+        const iconBox = document.createElement('div');
+        iconBox.className = 'fc-bank-icon';
+        iconBox.appendChild(createSvgIcon('bank'));
 
-        const bankRow = document.createElement('div');
-        bankRow.className = 'va-bank-row';
+        const bankNameEl = document.createElement('div');
+        bankNameEl.className = 'fc-bank-name';
+        bankNameEl.textContent = acc.bank;
 
-        const bankEl = document.createElement('div');
-        bankEl.className = 'va-bank-title';
-        bankEl.textContent = bankName;
-        bankRow.appendChild(bankEl);
+        bankWrap.appendChild(iconBox);
+        bankWrap.appendChild(bankNameEl);
+        header.appendChild(bankWrap);
 
-        if (options.badge) {
+        if (acc.badge) {
             const badgeEl = document.createElement('span');
-            badgeEl.className = 'va-badge';
-            badgeEl.textContent = options.badge;
-            bankRow.appendChild(badgeEl);
+            badgeEl.className = 'fc-badge';
+            badgeEl.textContent = acc.badge;
+            header.appendChild(badgeEl);
         }
 
-        const accEl = document.createElement('div');
-        accEl.className = 'va-acc-number';
-        accEl.textContent = cleanAcc;
+        // 2. Account Number Section
+        const numSec = document.createElement('div');
+        numSec.className = 'fc-number-section';
 
-        const nameEl = document.createElement('div');
-        nameEl.className = 'va-acc-name';
-        nameEl.textContent = displayAccName;
+        const numLabel = document.createElement('div');
+        numLabel.className = 'fc-micro-label';
+        numLabel.textContent = 'Account Number';
 
-        const feeEl = document.createElement('div');
-        feeEl.className = 'va-fee-text';
-        feeEl.textContent = feeText;
+        const numVal = document.createElement('div');
+        numVal.className = 'fc-acc-number';
+        numVal.textContent = acc.acc;
+        numVal.title = 'Tap to copy account number';
+        numVal.addEventListener('click', () => window.copyVirtualAccount(acc.acc));
 
-        info.appendChild(bankRow);
-        info.appendChild(accEl);
-        info.appendChild(nameEl);
-        info.appendChild(feeEl);
+        numSec.appendChild(numLabel);
+        numSec.appendChild(numVal);
 
-        left.appendChild(iconWrap);
-        left.appendChild(info);
+        // 3. Holder Name + Fee Pill Row
+        const metaRow = document.createElement('div');
+        metaRow.className = 'fc-meta-row';
+
+        const holderWrap = document.createElement('div');
+        holderWrap.className = 'fc-holder-wrap';
+
+        const holderLabel = document.createElement('div');
+        holderLabel.className = 'fc-micro-label';
+        holderLabel.textContent = 'Account Name';
+
+        const holderVal = document.createElement('div');
+        holderVal.className = 'fc-holder-name';
+        holderVal.textContent = acc.name;
+
+        holderWrap.appendChild(holderLabel);
+        holderWrap.appendChild(holderVal);
+
+        const feePill = document.createElement('span');
+        feePill.className = 'fc-fee-pill';
+        feePill.textContent = acc.fee;
+
+        metaRow.appendChild(holderWrap);
+        metaRow.appendChild(feePill);
+
+        // 4. Action Buttons: Copy Number + Share
+        const actions = document.createElement('div');
+        actions.className = 'fc-actions';
 
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
-        copyBtn.className = 'btn-va-copy';
-        copyBtn.textContent = 'Copy';
-        copyBtn.addEventListener('click', () => window.copyVirtualAccount(cleanAcc));
+        copyBtn.className = 'fc-btn fc-btn-copy';
+        copyBtn.appendChild(createSvgIcon('copy'));
+        const copySpan = document.createElement('span');
+        copySpan.textContent = 'Copy Number';
+        copyBtn.appendChild(copySpan);
+        copyBtn.addEventListener('click', () => window.copyVirtualAccount(acc.acc));
 
-        card.appendChild(left);
-        card.appendChild(copyBtn);
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'fc-btn fc-btn-share';
+        shareBtn.appendChild(createSvgIcon('share'));
+        const shareSpan = document.createElement('span');
+        shareSpan.textContent = 'Share';
+        shareBtn.appendChild(shareSpan);
+        shareBtn.addEventListener('click', () => shareAccountDetails(acc));
+
+        actions.appendChild(copyBtn);
+        actions.appendChild(shareBtn);
+
+        card.appendChild(header);
+        card.appendChild(numSec);
+        card.appendChild(metaRow);
+        card.appendChild(actions);
         return card;
+    }
+
+    /**
+     * Strict display rules (max 2 accounts shown):
+     * - If Aella exists: Aella MFB (#1 Primary) + PalmPay/Moniepoint (#2). 9PSB is hidden if user has PalmPay/Moniepoint.
+     * - If Aella does NOT exist: PalmPay/Moniepoint (#1) + 9PSB (#2).
+     * - Brand-new user (no PalmPay/Moniepoint): Aella (#1 Primary) + 9PSB (#2), or just 9PSB (#1) until Aella is generated.
+     */
+    function selectAccountsToDisplay(profile) {
+        const userFullName = String(profile.full_name || '').replace(/\s+/g, ' ').trim() || 'BRYT Pay User';
+        const accounts = [];
+        const hasAella = Boolean(profile.aella_account_number);
+
+        // 1. Aella MFB (Always First & Primary when available)
+        if (hasAella) {
+            const cleanName = stripAccountPrefix(profile.aella_account_name, userFullName);
+            const rawBankName = String(profile.aella_account_name || `BRYT Pay ${cleanName}`).replace(/\s+/g, ' ').trim();
+            accounts.push({
+                bank: 'Aella Microfinance Bank',
+                acc: String(profile.aella_account_number).trim(),
+                name: cleanName,
+                shareName: rawBankName,
+                fee: '1.5% • Max ₦500',
+                primary: true,
+                badge: 'Primary'
+            });
+        }
+
+        // 2. Existing PalmPay or Moniepoint (First if no Aella; Second if Aella exists)
+        if (profile.palmpay_account_number) {
+            accounts.push({
+                bank: 'PalmPay',
+                acc: String(profile.palmpay_account_number).trim(),
+                name: userFullName,
+                shareName: profile.virtual_account_name || userFullName,
+                fee: 'Fee: 1.5%',
+                primary: false,
+                badge: hasAella ? 'Secondary' : 'Active'
+            });
+        } else if (profile.payvessel_palmpay_account_number) {
+            accounts.push({
+                bank: 'PalmPay',
+                acc: String(profile.payvessel_palmpay_account_number).trim(),
+                name: userFullName,
+                shareName: 'BRYT Pay (Nexpay)',
+                fee: 'Fee: 1.5%',
+                primary: false,
+                badge: hasAella ? 'Secondary' : 'Active'
+            });
+        } else if (profile.moniepoint_account_number) {
+            accounts.push({
+                bank: 'Moniepoint MFB',
+                acc: String(profile.moniepoint_account_number).trim(),
+                name: userFullName,
+                shareName: profile.virtual_account_name || userFullName,
+                fee: 'Fee: 1.5%',
+                primary: false,
+                badge: hasAella ? 'Secondary' : 'Active'
+            });
+        }
+
+        // 3. Default Signup 9PSB (Only shown if fewer than 2 accounts exist; silently hidden otherwise)
+        if (profile.psb9_account_number && accounts.length < 2) {
+            accounts.push({
+                bank: '9Payment Service Bank (9PSB)',
+                acc: String(profile.psb9_account_number).trim(),
+                name: userFullName,
+                shareName: 'PAYVESSEL/BRYT Pay',
+                fee: 'Flat ₦50',
+                primary: false,
+                badge: accounts.length === 0 ? 'Default' : 'Secondary'
+            });
+        }
+
+        return accounts.slice(0, 2);
     }
 
     window.showToast = function (message, type = 'success') {
@@ -165,26 +334,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         iconWrap.appendChild(svg);
         toastText.textContent = message;
         toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 4000);
+        setTimeout(() => toast.classList.remove('show'), 3800);
+    };
+
+    window.copyTextToClipboard = function (text, successMsg) {
+        if (!text) return;
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => {
+                window.showToast(successMsg, 'success');
+            });
+        } else {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            window.showToast(successMsg, 'success');
+        }
     };
 
     window.copyVirtualAccount = function (accNo) {
         const clean = String(accNo || '').trim();
         if (!clean || clean === '0000000000') return;
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(clean).then(() => {
-                window.showToast(`Copied ${clean} to clipboard!`, 'success');
-            });
-        } else {
-            const temp = document.createElement('textarea');
-            temp.value = clean;
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand('copy');
-            document.body.removeChild(temp);
-            window.showToast(`Copied ${clean} to clipboard!`, 'success');
-        }
+        window.copyTextToClipboard(clean, `Copied ${clean} to clipboard!`);
     };
 
     await Promise.all([loadWalletBalance(user.id), loadAccountState(user.id)]);
@@ -245,67 +418,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (stateLoading) stateLoading.style.display = 'none';
 
-            if (profile && (profile.psb9_account_number || profile.aella_account_number)) {
+            const displayAccounts = profile ? selectAccountsToDisplay(profile) : [];
+
+            if (profile && displayAccounts.length > 0) {
                 cachedFullName = profile.full_name || profile.virtual_account_name || '';
                 const vaContainer = document.getElementById('virtual-accounts-container');
 
                 if (vaContainer) {
                     vaContainer.textContent = '';
-                    const legacyTopifyName = profile.virtual_account_name || profile.full_name || 'BRYT Pay User';
-
-                    // 1. Primary Recommended Account: Aella MFB
-                    if (profile.aella_account_number) {
-                        const aellaDisplayName = (profile.aella_account_name || `BRYT Pay ${profile.full_name || ''}`)
-                            .replace(/\s+/g, ' ')
-                            .trim();
-                        vaContainer.appendChild(buildVirtualAccountCard(
-                            'Aella Microfinance Bank',
-                            profile.aella_account_number,
-                            aellaDisplayName,
-                            'Fee: 1.5% (capped at ₦500)',
-                            { primary: true, badge: 'Primary' }
-                        ));
-                    }
-
-                    // 2. Default Signup Account: PayVessel 9PSB
-                    if (profile.psb9_account_number) {
-                        vaContainer.appendChild(buildVirtualAccountCard(
-                            '9Payment Service Bank (9PSB)',
-                            profile.psb9_account_number,
-                            'PAYVESSEL/BRYT Pay',
-                            'Fixed fee: ₦50'
-                        ));
-                    }
-
-                    // 3. Existing Legacy Accounts (kept active)
-                    if (profile.palmpay_account_number) {
-                        vaContainer.appendChild(buildVirtualAccountCard(
-                            'PalmPay',
-                            profile.palmpay_account_number,
-                            legacyTopifyName,
-                            'Fee: 1.5%'
-                        ));
-                    }
-                    if (profile.payvessel_palmpay_account_number) {
-                        vaContainer.appendChild(buildVirtualAccountCard(
-                            'PalmPay',
-                            profile.payvessel_palmpay_account_number,
-                            'BRYT Pay (Nexpay)',
-                            'Fee: 1.5%'
-                        ));
-                    }
-                    if (profile.moniepoint_account_number) {
-                        vaContainer.appendChild(buildVirtualAccountCard(
-                            'Moniepoint',
-                            profile.moniepoint_account_number,
-                            legacyTopifyName,
-                            'Fee: 1.5%'
-                        ));
-                    }
+                    displayAccounts.forEach((acc) => {
+                        vaContainer.appendChild(buildFintechAccountCard(acc));
+                    });
                 }
 
                 const hasAella = Boolean(profile.aella_account_number);
-                const hasLegacySecondary = Boolean(
+                const hasLegacyKyc = Boolean(
                     profile.palmpay_account_number ||
                     profile.payvessel_palmpay_account_number ||
                     profile.moniepoint_account_number
@@ -317,20 +444,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                         inlineUpgradeBox.style.display = 'none';
                     } else {
                         inlineUpgradeBox.style.display = 'block';
-                        if (hasLegacySecondary) {
-                            if (upgradeBadge) upgradeBadge.textContent = 'Optional • Recommended';
-                            if (upgradeTitle) upgradeTitle.textContent = 'Generate New Branded Account (Aella MFB)';
+                        if (hasLegacyKyc) {
+                            if (upgradeBadge) upgradeBadge.textContent = 'Recommended';
+                            if (upgradeTitle) upgradeTitle.textContent = 'Upgrade to Aella MFB Account';
                             if (upgradeDesc) {
                                 upgradeDesc.textContent =
-                                    'Your existing accounts still work. Add a third account in your own name (BRYT Pay – Your Name) with a 1.5% fee capped at ₦500 — best for larger transfers.';
+                                    'Generate your primary Aella MFB account in your own name with deposit fees capped at ₦500 — ideal for larger transfers.';
                             }
-                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate Recommended Account';
+                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate Aella Account';
                         } else {
                             if (upgradeBadge) upgradeBadge.textContent = 'Recommended';
-                            if (upgradeTitle) upgradeTitle.textContent = 'Get Your Branded BRYT Pay Account';
+                            if (upgradeTitle) upgradeTitle.textContent = 'Get Your Dedicated Aella Account';
                             if (upgradeDesc) {
                                 upgradeDesc.textContent =
-                                    'Verify your BVN to lift limits and unlock your dedicated Aella MFB account (BRYT Pay – Your Name) with a 1.5% fee capped at ₦500.';
+                                    'Verify your BVN to remove transfer limits and unlock your personal Aella MFB account (1.5% fee, capped at ₦500).';
                             }
                             if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate Account Now';
                         }
@@ -381,7 +508,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (isProvisioning) return;
             isProvisioning = true;
             btnTriggerBasic.disabled = true;
-            const originalHTML = btnTriggerBasic.innerHTML;
+            const originalText = btnTriggerBasic.textContent;
             btnTriggerBasic.textContent = 'Generating...';
 
             try {
@@ -395,7 +522,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             } catch (err) {
                 window.showToast(err?.message || 'Failed to generate account.', 'error');
                 btnTriggerBasic.disabled = false;
-                btnTriggerBasic.innerHTML = originalHTML;
+                btnTriggerBasic.textContent = originalText;
             } finally {
                 isProvisioning = false;
             }
@@ -415,6 +542,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         modalCloseBtn.onclick = () => {
             if (!isProvisioning && kycModal) kycModal.style.display = 'none';
         };
+    }
+    if (kycModal) {
+        kycModal.addEventListener('click', (e) => {
+            if (e.target === kycModal && !isProvisioning) kycModal.style.display = 'none';
+        });
     }
 
     if (kycForm) {

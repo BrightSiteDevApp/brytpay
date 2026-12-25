@@ -8,86 +8,592 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="../../assets/css/main.css">
     <style>
-        :root { --bryt-primary: #1D5ED0; --bg-color: #f4f6f9; --card-bg: #ffffff; --text-main: #0B1220; --border-light: #f1f5f9; }
-        html.dark-theme { --bg-color: #0f172a; --card-bg: #1e293b; --text-main: #f8fafc; --border-light: #334155; }
-        body { background-color: var(--bg-color); color: var(--text-main); padding-bottom: 80px !important; font-family: system-ui, -apple-system, sans-serif; margin: 0; transition: 0.3s; }
-        .app-topbar { display: flex; align-items: center; gap: 16px; padding: 16px 20px; background: var(--card-bg); position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border-light); }
-        .smart-back { color: var(--text-main); display: flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
-        .page-title { font-size: 1.15rem; font-weight: 800; margin: 0; }
-        .main-content { padding: 20px; }
+        :root {
+            --bryt-primary: #1D5ED0;
+            --bryt-primary-dark: #0F3A8A;
+            --bg-color: #f4f6fa;
+            --card-bg: #ffffff;
+            --surface-soft: #f8fafc;
+            --text-main: #0B1220;
+            --text-muted: #64748b;
+            --border-light: #e8edf5;
+        }
+        html.dark-theme {
+            --bg-color: #0b1120;
+            --card-bg: #151f32;
+            --surface-soft: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-light: #26344a;
+        }
 
-        .balance-pill { background: var(--card-bg); border: 1px solid var(--border-light); padding: 16px 20px; border-radius: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
-        .balance-label { font-size: 0.65rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 4px; }
-        .balance-amount { font-size: 1.4rem; font-weight: 800; line-height: 1; }
-        .balance-icon { width: 42px; height: 42px; background: #eff6ff; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--bryt-primary); }
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding-bottom: 92px !important;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            transition: background-color 0.25s, color 0.25s;
+        }
 
-        /* 🚀 VERTICAL VIRTUAL ACCOUNTS STACK */
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Top Bar */
+        .app-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            background: var(--card-bg);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 14px; }
+        .smart-back {
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            margin-left: -6px;
+        }
+        .smart-back:active { background: var(--surface-soft); }
+        .page-title { font-size: 1.1rem; font-weight: 800; margin: 0; letter-spacing: -0.2px; }
+        .live-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            color: #059669;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+        }
+        html.dark-theme .live-chip { color: #34d399; background: rgba(16, 185, 129, 0.16); }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
+
+        .main-content { padding: 18px 20px; max-width: 520px; margin: 0 auto; }
+
+        /* Compact Balance Strip */
+        .balance-strip {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 10px rgba(11, 18, 32, 0.03);
+        }
+        .balance-label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+        .balance-amount {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+        .balance-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(29, 94, 208, 0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bryt-primary);
+            flex-shrink: 0;
+        }
+
+        .section-caption {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .section-caption-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+        }
+        .section-caption-sub {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        /* Fintech Virtual Account Cards */
         .va-list-wrapper {
-            display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px;
-        }
-        .va-card {
-            width: 100%; box-sizing: border-box;
-            background: #f8fafc; border: 1px solid #e2e8f0;
-            border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-        }
-        .va-card.va-card-primary {
-            border: 1.5px solid var(--bryt-primary);
-            background: rgba(29, 94, 208, 0.04);
-        }
-        html.dark-theme .va-card { background: #1e293b; border-color: #334155; }
-        html.dark-theme .va-card.va-card-primary { background: rgba(29, 94, 208, 0.12); border-color: #3b82f6; }
-        .va-info-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-        .va-icon-wrap {
-            width: 40px; height: 40px; border-radius: 10px;
-            background: #e0e7ff; color: #4f46e5;
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        }
-        .va-card-primary .va-icon-wrap {
-            background: var(--bryt-primary); color: #ffffff;
-        }
-        html.dark-theme .va-icon-wrap { background: rgba(79, 70, 229, 0.2); }
-        html.dark-theme .va-card-primary .va-icon-wrap { background: var(--bryt-primary); color: #ffffff; }
-        .va-bank-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
-        .va-bank-title { font-size: 0.65rem; font-weight: 800; color: var(--text-main); text-transform: uppercase; }
-        .va-badge {
-            font-size: 0.55rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px;
-            padding: 2px 6px; border-radius: 999px; background: var(--bryt-primary); color: #ffffff;
-        }
-        .va-acc-number { font-size: 1.05rem; font-weight: 800; color: var(--text-main); letter-spacing: 0.5px; line-height: 1.1; margin-bottom: 2px; }
-        .va-acc-name { font-size: 0.65rem; color: #64748b; font-weight: 700; line-height: 1.2; word-break: break-word; }
-        .va-fee-text { font-size: 0.6rem; color: var(--bryt-primary); font-weight: 800; margin-top: 2px; }
-        .btn-va-copy {
-            background: var(--bryt-primary); color: #fff; border: none;
-            padding: 8px 14px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;
-            cursor: pointer; display: flex; align-items: center; gap: 6px; flex-shrink: 0;
-            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 18px;
         }
 
-        /* Upgrade / Recommended Aella Card */
-        .standalone-upgrade-card { background: rgba(29, 94, 208, 0.05); border: 1.5px solid rgba(29, 94, 208, 0.25); border-radius: 14px; padding: 16px; margin-bottom: 16px; display: none; }
-        html.dark-theme .standalone-upgrade-card { background: rgba(29, 94, 208, 0.12); border-color: #1e40af; }
+        .fintech-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            padding: 18px;
+            transition: transform 0.15s ease;
+        }
+
+        /* Primary Hero Card (Aella MFB) */
+        .fintech-card--primary {
+            background: linear-gradient(135deg, #1D5ED0 0%, #103A8C 100%);
+            color: #ffffff;
+            box-shadow: 0 14px 28px rgba(29, 94, 208, 0.24);
+        }
+        .fintech-card--primary::before {
+            content: '';
+            position: absolute;
+            top: -42px;
+            right: -36px;
+            width: 148px;
+            height: 148px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.09);
+            pointer-events: none;
+        }
+        .fintech-card--primary::after {
+            content: '';
+            position: absolute;
+            bottom: -55px;
+            left: -30px;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            pointer-events: none;
+        }
+
+        /* Secondary Clean Fintech Card */
+        .fintech-card--secondary {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-light);
+            box-shadow: 0 4px 14px rgba(11, 18, 32, 0.04);
+        }
+
+        .fc-header {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .fc-bank-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .fc-bank-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .fintech-card--primary .fc-bank-icon {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            backdrop-filter: blur(4px);
+        }
+        .fintech-card--secondary .fc-bank-icon {
+            background: rgba(29, 94, 208, 0.1);
+            color: var(--bryt-primary);
+        }
+
+        .fc-bank-name {
+            font-size: 0.78rem;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .fintech-card--primary .fc-bank-name { color: #ffffff; }
+        .fintech-card--secondary .fc-bank-name { color: var(--text-main); }
+
+        .fc-badge {
+            font-size: 0.6rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+        .fintech-card--primary .fc-badge {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+        .fintech-card--secondary .fc-badge {
+            background: var(--surface-soft);
+            color: var(--text-muted);
+            border: 1px solid var(--border-light);
+        }
+
+        /* Account Number Block */
+        .fc-number-section {
+            position: relative;
+            z-index: 1;
+            margin-bottom: 16px;
+        }
+        .fc-micro-label {
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            margin-bottom: 4px;
+        }
+        .fintech-card--primary .fc-micro-label { color: rgba(255, 255, 255, 0.72); }
+        .fintech-card--secondary .fc-micro-label { color: var(--text-muted); }
+
+        .fc-acc-number {
+            font-size: 1.48rem;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+            line-height: 1.15;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            user-select: all;
+        }
+        .fintech-card--secondary .fc-acc-number { font-size: 1.35rem; }
+
+        /* Account Metadata Row (Holder Name + Fee) */
+        .fc-meta-row {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 12px;
+            margin-bottom: 14px;
+        }
+        .fintech-card--primary .fc-meta-row { border-top: 1px solid rgba(255, 255, 255, 0.16); }
+        .fintech-card--secondary .fc-meta-row { border-top: 1px solid var(--border-light); }
+
+        .fc-holder-wrap { min-width: 0; flex: 1; }
+        .fc-holder-name {
+            font-size: 0.82rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .fintech-card--primary .fc-holder-name { color: #ffffff; }
+        .fintech-card--secondary .fc-holder-name { color: var(--text-main); }
+
+        .fc-fee-pill {
+            font-size: 0.66rem;
+            font-weight: 800;
+            padding: 5px 9px;
+            border-radius: 8px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .fintech-card--primary .fc-fee-pill {
+            background: rgba(255, 255, 255, 0.15);
+            color: #ffffff;
+        }
+        .fintech-card--secondary .fc-fee-pill {
+            background: rgba(29, 94, 208, 0.08);
+            color: var(--bryt-primary);
+        }
+        html.dark-theme .fintech-card--secondary .fc-fee-pill {
+            background: rgba(59, 130, 246, 0.16);
+            color: #60a5fa;
+        }
+
+        /* Card Action Buttons (Copy + Share) */
+        .fc-actions {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 10px;
+        }
+        .fc-btn {
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.15s, opacity 0.15s;
+            border: none;
+        }
+        .fc-btn:active { transform: scale(0.97); }
+
+        .fintech-card--primary .fc-btn-copy {
+            background: #ffffff;
+            color: var(--bryt-primary);
+        }
+        .fintech-card--primary .fc-btn-share {
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.24);
+        }
+
+        .fintech-card--secondary .fc-btn-copy {
+            background: var(--bryt-primary);
+            color: #ffffff;
+        }
+        .fintech-card--secondary .fc-btn-share {
+            background: var(--surface-soft);
+            color: var(--text-main);
+            border: 1px solid var(--border-light);
+        }
+
+        /* Calm Upgrade / Generate Aella Card */
+        .upgrade-card {
+            background: var(--card-bg);
+            border: 1.5px solid rgba(29, 94, 208, 0.22);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 18px;
+            display: none;
+            box-shadow: 0 4px 14px rgba(29, 94, 208, 0.06);
+        }
+        .upgrade-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .upgrade-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: rgba(29, 94, 208, 0.1);
+            color: var(--bryt-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
         .upgrade-badge {
-            display: inline-block; font-size: 0.58rem; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase;
-            background: var(--bryt-primary); color: #ffffff; padding: 3px 8px; border-radius: 999px; margin-bottom: 8px;
+            display: inline-block;
+            font-size: 0.58rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            color: var(--bryt-primary);
+            margin-bottom: 2px;
         }
-        .btn-upgrade-inline { width: 100%; padding: 12px; font-size: 0.85rem; font-weight: 800; border-radius: 10px; background: var(--bryt-primary); color: #fff; border: none; cursor: pointer; margin-top: 4px; transition: 0.2s; }
-        .btn-upgrade-inline:disabled { opacity: 0.7; cursor: not-allowed; }
+        .upgrade-title {
+            margin: 0;
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.25;
+        }
+        .upgrade-desc {
+            margin: 0 0 14px;
+            font-size: 0.77rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            line-height: 1.48;
+        }
+        .btn-primary-action {
+            width: 100%;
+            padding: 13px 16px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            border-radius: 12px;
+            background: var(--bryt-primary);
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        .btn-primary-action:active { transform: scale(0.98); }
+        .btn-primary-action:disabled { opacity: 0.65; cursor: not-allowed; }
 
-        .modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(4px); z-index: 10000; display: none; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-        .modal-card { background: var(--card-bg); border-radius: 16px; max-width: 400px; width: 100%; padding: 20px; border: 1px solid var(--border-light); max-height: 92vh; overflow-y: auto; }
+        /* Info Footnote */
+        .info-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 13px 14px;
+            border-radius: 14px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+            font-weight: 500;
+        }
+        .info-note svg { flex-shrink: 0; color: var(--bryt-primary); margin-top: 1px; }
+
+        /* Unregistered Fallback */
+        .empty-state-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-light);
+            border-radius: 18px;
+            padding: 26px 20px;
+            text-align: center;
+        }
+
+        /* KYC Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 18, 32, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .modal-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            max-width: 400px;
+            width: 100%;
+            padding: 22px 20px;
+            border: 1px solid var(--border-light);
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+        }
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .modal-close-btn {
+            background: var(--surface-soft);
+            border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .form-input, .form-select { background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border-light); padding: 11px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 700; width: 100%; outline: none; margin-bottom: 12px; box-sizing: border-box; }
-        .form-label { font-size: 0.65rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 5px; display: block; }
-        .privacy-note { font-size: 0.65rem; color: #64748b; line-height: 1.4; margin: 0 0 12px 0; }
+        .form-input, .form-select {
+            background: var(--surface-soft);
+            color: var(--text-main);
+            border: 1px solid var(--border-light);
+            padding: 11px 12px;
+            border-radius: 11px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            width: 100%;
+            outline: none;
+            margin-bottom: 12px;
+        }
+        .form-input:focus, .form-select:focus { border-color: var(--bryt-primary); }
+        .form-label {
+            font-size: 0.64rem;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 5px;
+            display: block;
+        }
+        .privacy-note { font-size: 0.67rem; color: var(--text-muted); line-height: 1.45; margin: 0 0 12px 0; }
+        .modal-error {
+            display: none;
+            background: rgba(220, 38, 38, 0.1);
+            color: #dc2626;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 9px 11px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
 
-        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 10001; transition: transform 0.4s; }
+        /* Toast */
+        .bryt-toast {
+            position: fixed;
+            top: 20px;
+            left: 0;
+            right: 0;
+            margin: 0 auto;
+            width: max-content;
+            max-width: 90%;
+            transform: translateY(-150px);
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-light);
+            padding: 12px 16px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 10001;
+            transition: transform 0.35s ease;
+        }
         .bryt-toast.show { transform: translateY(0); }
-        .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+        .toast-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            flex-shrink: 0;
+        }
         .toast-success .toast-icon { background: #16a34a; }
         .toast-error .toast-icon { background: #dc2626; }
         .toast-text { font-size: 0.8rem; font-weight: 600; }
 
-        .mobile-nav { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: var(--card-bg) !important; z-index: 9999 !important; border-top: 1px solid var(--border-light) !important; display: flex !important; justify-content: space-around !important; padding: 12px 0 10px 0 !important; transition: 0.3s; }
+        /* Bottom Nav */
+        .mobile-nav {
+            position: fixed !important;
+            bottom: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            background: var(--card-bg) !important;
+            z-index: 9999 !important;
+            border-top: 1px solid var(--border-light) !important;
+            display: flex !important;
+            justify-content: space-around !important;
+            padding: 12px 0 10px 0 !important;
+            transition: background-color 0.25s;
+        }
         .mobile-nav .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #94a3b8; text-decoration: none; }
         .mobile-nav .nav-item span { font-size: 0.65rem; font-weight: 800; }
         .mobile-nav .nav-item svg { width: 22px; height: 22px; }
@@ -101,66 +607,83 @@
     </div>
 
     <header class="app-topbar">
-        <a href="/dashboard/index.html" class="smart-back">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-        </a>
-        <h1 class="page-title">Add Money</h1>
+        <div class="topbar-left">
+            <a href="/dashboard/index.html" class="smart-back" aria-label="Back to dashboard">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </a>
+            <h1 class="page-title">Add Money</h1>
+        </div>
+        <span class="live-chip"><span class="live-dot"></span>Instant Credit</span>
     </header>
 
     <main class="main-content">
-        <div class="balance-pill">
+        <div class="balance-strip">
             <div>
                 <div class="balance-label">Wallet Balance</div>
                 <div class="balance-amount" id="user-balance">₦0.00</div>
             </div>
             <div class="balance-icon">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
             </div>
         </div>
 
         <!-- Loading State -->
-        <div id="state-loading" style="text-align: center; padding: 40px 20px;">
+        <div id="state-loading" style="text-align: center; padding: 44px 20px;">
             <div style="display: inline-block; width: 28px; height: 28px; border: 3px solid var(--border-light); border-top-color: var(--bryt-primary); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
-            <p style="font-size: 0.75rem; color: #64748b; font-weight: 600; margin-top: 12px;">Loading accounts...</p>
+            <p style="font-size: 0.76rem; color: var(--text-muted); font-weight: 600; margin-top: 12px;">Loading your funding accounts...</p>
         </div>
 
-        <!-- 🚀 MANUAL FALLBACK STATE -->
-        <div id="state-unregistered" style="display: none; text-align: center;">
-            <div style="background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 14px; padding: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);">
-                <div style="width: 48px; height: 48px; background: rgba(234, 179, 8, 0.1); color: #ca8a04; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+        <!-- Fallback Unregistered State -->
+        <div id="state-unregistered" style="display: none;">
+            <div class="empty-state-card">
+                <div style="width: 48px; height: 48px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/></svg>
                 </div>
-                <h3 style="margin: 0 0 8px; font-size: 1.1rem; font-weight: 800; color: var(--text-main);">Account Pending</h3>
-                <p style="font-size: 0.8rem; color: #64748b; margin: 0 0 20px; line-height: 1.4;">Your virtual account is ready to be generated. Please tap the button below to retrieve your account details.</p>
-                <button id="btn-trigger-basic" class="btn-upgrade-inline" style="margin: 0; background: var(--text-main);">Generate My Account</button>
+                <h3 style="margin: 0 0 8px; font-size: 1.05rem; font-weight: 800; color: var(--text-main);">Set Up Your Funding Account</h3>
+                <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0 0 18px; line-height: 1.45;">Generate your personal bank transfer account to fund your BRYT Pay wallet anytime.</p>
+                <button id="btn-trigger-basic" class="btn-primary-action">Generate My Account</button>
             </div>
         </div>
 
         <!-- Active Accounts State -->
         <div id="state-active" style="display: none;">
-            <p style="font-size: 0.7rem; color: #64748b; margin-bottom: 16px; text-align: center; font-weight: 600;">Make a transfer to any account below and your wallet will be credited instantly.</p>
+            <div class="section-caption">
+                <span class="section-caption-title">Bank Transfer Accounts</span>
+                <span class="section-caption-sub">Tap number to copy</span>
+            </div>
 
-            <!-- VIRTUAL ACCOUNTS LIST CONTAINER -->
             <div id="virtual-accounts-container" class="va-list-wrapper"></div>
 
-            <!-- RECOMMENDED AELLA ACCOUNT PROMPT (For both new & existing users without Aella) -->
-            <div id="inline-upgrade-box" class="standalone-upgrade-card">
-                <span id="upgrade-badge" class="upgrade-badge">Recommended</span>
-                <h4 id="upgrade-title" style="margin: 0 0 6px 0; font-size: 0.95rem; color: var(--bryt-primary); font-weight: 800;">Get Your Branded BRYT Pay Account</h4>
-                <p id="upgrade-desc" style="margin: 0 0 14px 0; font-size: 0.75rem; color: var(--text-main); font-weight: 600; line-height: 1.45;">Verify your BVN to lift limits and generate your dedicated Aella MFB account (1.5% fee, capped at ₦500).</p>
-                <button id="btn-upgrade-kyc-inline" class="btn-upgrade-inline">Generate Account Now</button>
+            <!-- Calm Aella Account Upgrade Card (Hidden once Aella exists) -->
+            <div id="inline-upgrade-box" class="upgrade-card">
+                <div class="upgrade-top">
+                    <div class="upgrade-icon">
+                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v3"/><path d="M12 14v3"/><path d="M16 14v3"/></svg>
+                    </div>
+                    <div>
+                        <span id="upgrade-badge" class="upgrade-badge">Recommended</span>
+                        <h4 id="upgrade-title" class="upgrade-title">Get Your Aella MFB Account</h4>
+                    </div>
+                </div>
+                <p id="upgrade-desc" class="upgrade-desc">Generate your dedicated Aella MFB account in your own name with a 1.5% deposit fee capped at ₦500.</p>
+                <button id="btn-upgrade-kyc-inline" class="btn-primary-action">Generate Aella Account</button>
+            </div>
+
+            <div class="info-note">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>Transfer from any Nigerian bank app or USSD to either account above. Your wallet is credited automatically within seconds.</span>
             </div>
         </div>
     </main>
 
     <!-- AELLA / BVN KYC MODAL -->
-    <div id="kyc-modal" class="modal-overlay">
+    <div id="kyc-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="kyc-modal-title">
         <div class="modal-card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                <h3 style="font-size: 1rem; font-weight: 800; margin: 0;">Generate Aella MFB Account</h3>
-                <button type="button" id="modal-close" style="background: none; border: none; cursor: pointer; color: #64748b; padding: 4px; font-size: 1rem;">✕</button>
+            <div class="modal-head">
+                <h3 id="kyc-modal-title" style="font-size: 1rem; font-weight: 800; margin: 0;">Generate Aella MFB Account</h3>
+                <button type="button" id="modal-close" class="modal-close-btn" aria-label="Close">✕</button>
             </div>
-            <p style="font-size: 0.72rem; color: #64748b; margin: 0 0 14px 0; line-height: 1.4;">Enter your BVN details exactly as registered on your bank profile. Fee is <strong>1.5% capped at ₦500</strong>.</p>
+            <p style="font-size: 0.74rem; color: var(--text-muted); margin: 0 0 14px 0; line-height: 1.45;">Enter your BVN details exactly as registered on your bank profile. Deposit fee is <strong>1.5% capped at ₦500</strong>.</p>
             <form id="kyc-form">
                 <div class="form-row">
                     <div>
@@ -191,10 +714,10 @@
                     </div>
                 </div>
 
-                <p class="privacy-note">Used strictly for CBN-mandated bank account verification. Your BVN is never stored on BRYT Pay.</p>
+                <p class="privacy-note">Used strictly for CBN-mandated account verification. Your BVN is never stored on BRYT Pay.</p>
 
-                <div id="modal-error" style="display: none; background: #fee2e2; color: #dc2626; font-size: 0.7rem; font-weight: 700; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px;"></div>
-                <button type="submit" id="btn-submit-kyc" class="btn-upgrade-inline" style="margin-top: 0;">Verify & Generate Account</button>
+                <div id="modal-error" class="modal-error"></div>
+                <button type="submit" id="btn-submit-kyc" class="btn-primary-action">Verify &amp; Generate Account</button>
             </form>
         </div>
     </div>
