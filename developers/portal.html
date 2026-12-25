@@ -48,6 +48,7 @@
 
     .hidden { display: none !important; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.8rem; }
+    .ref-wrap { word-break: break-word; overflow-wrap: anywhere; max-width: 240px; }
     .text-muted { color: var(--text-muted); font-size: 0.82rem; }
     .flex { display: flex; align-items: center; gap: 10px; }
     .flex-wrap { flex-wrap: wrap; }
@@ -85,6 +86,7 @@
     .badge-pending { background: var(--pending-bg); color: var(--pending-text); }
     .badge-failed { background: var(--failed-bg); color: var(--failed-text); }
     .badge-primary { background: #F0F6FF; color: var(--bryt-primary); }
+    .badge-navy { background: var(--bryt-navy); color: #FFFFFF; }
     .badge-muted { background: #E2E8F0; color: #475569; }
 
     .form-label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--bryt-navy); margin-bottom: 6px; }
@@ -96,7 +98,7 @@
     .form-input[readonly] { background: var(--bg-light); color: var(--text-muted); cursor: not-allowed; }
     .form-input.verified-input { background: #ECFDF5; border-color: #6EE7B7; color: var(--success-text); font-weight: 700; }
     .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(29, 94, 208, 0.12); }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
     .field-hint { font-size: 0.73rem; color: var(--text-muted); margin-top: 5px; }
 
     .auth-shell {
@@ -185,11 +187,16 @@
       width: 100%; text-align: left; padding: 11px 14px; border-radius: var(--radius-sm);
       border: none; background: transparent; color: var(--text-muted);
       font-size: 0.86rem; font-weight: 600; cursor: pointer;
-      display: flex; align-items: center; gap: 10px; transition: var(--transition);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; transition: var(--transition);
     }
+    .nav-btn-left { display: flex; align-items: center; gap: 10px; }
     .nav-btn:hover { background: var(--bg-light); color: var(--bryt-navy); }
     .nav-btn.active { background: #F0F6FF; color: var(--bryt-primary); font-weight: 700; }
     .nav-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .nav-pill-count {
+      background: #EBF3FF; color: var(--bryt-primary); font-size: 0.68rem; font-weight: 800;
+      padding: 2px 7px; border-radius: 999px;
+    }
 
     .sidebar-footer {
       margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-color);
@@ -236,7 +243,7 @@
     }
     .settlement-hero-grid {
       position: relative; z-index: 2; display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; align-items: end;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 20px; align-items: end;
     }
     .hero-kicker { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--bryt-accent); font-weight: 700; }
     .hero-amount { font-size: 2rem; font-weight: 800; margin-top: 6px; letter-spacing: -0.5px; }
@@ -271,6 +278,14 @@
       background: var(--bg-light); border: 1px solid var(--border-color); color: var(--bryt-navy);
     }
 
+    .snippet-tabs { display: inline-flex; gap: 6px; margin-top: 14px; }
+    .snippet-tab {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+      background: var(--bg-light); color: var(--text-muted); font-size: 0.75rem;
+      font-weight: 700; cursor: pointer; transition: var(--transition);
+    }
+    .snippet-tab.active { background: var(--bryt-navy); color: #FFFFFF; border-color: var(--bryt-navy); }
+
     .payout-breakdown {
       background: var(--bg-light); border: 1px solid var(--border-color); border-radius: var(--radius-sm);
       padding: 12px 14px; margin-top: 12px; max-width: 560px; font-size: 0.82rem;
@@ -290,7 +305,7 @@
     .code-block {
       background: #080D18; color: #E2E8F0; border-radius: var(--radius-md);
       padding: 14px 16px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem; line-height: 1.6; margin-top: 12px;
+      font-size: 0.78rem; line-height: 1.6; margin-top: 10px;
     }
     .alert { padding: 12px 14px; border-radius: var(--radius-sm); font-size: 0.83rem; margin-bottom: 14px; }
     .alert-danger { background: var(--failed-bg); color: var(--failed-text); border: 1px solid #FECACA; }
@@ -362,7 +377,7 @@
     </div>
 
     <h1 style="font-size:1.35rem;font-weight:800;color:var(--bryt-navy);margin-top:20px;">Sign In to Partner Portal</h1>
-    <p class="text-muted mt-12">Sign in with your BRYT Pay account to request API access or manage your API keys, webhooks, and settlements.</p>
+    <p class="text-muted mt-12">Sign in with your BRYT Pay account to request API access or manage your API keys, virtual accounts, webhooks, and settlements.</p>
 
     <div class="account-notice">
       <strong>BRYT Pay Account Required:</strong> You must use an existing BRYT Pay account to request API access. Don't have one yet?
@@ -504,7 +519,7 @@
             <label class="form-label" for="req-description" style="margin-bottom:0;">Business Description &amp; Intended API Use *</label>
             <span id="req-desc-counter" class="text-muted" style="font-size:0.72rem;">0 / 1000</span>
           </div>
-          <textarea id="req-description" class="form-textarea mt-12" style="margin-top:6px;" rows="4" required minlength="20" maxlength="1000" placeholder="Briefly explain what your business does, who pays you, and how you will integrate BRYT Pay bank transfer payments..."></textarea>
+          <textarea id="req-description" class="form-textarea mt-12" style="margin-top:6px;" rows="4" required minlength="20" maxlength="1000" placeholder="Briefly explain what your business does, who pays you, and how you will integrate BRYT Pay dynamic or static virtual accounts..."></textarea>
         </div>
 
         <div class="policy-box">
@@ -562,28 +577,47 @@
 
     <nav class="nav-list" aria-label="Developer Portal Navigation">
       <button class="nav-btn active" type="button" data-tab="overview">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-        Overview
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          Overview
+        </span>
       </button>
       <button class="nav-btn" type="button" data-tab="payments">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        Payments
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Payments
+        </span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="virtual-accounts">
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v3"/><path d="M12 14v3"/><path d="M16 14v3"/></svg>
+          Virtual Accounts
+        </span>
+        <span id="nav-va-count" class="nav-pill-count hidden">0</span>
       </button>
       <button class="nav-btn" type="button" data-tab="keys">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-        API Keys
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          API Keys
+        </span>
       </button>
       <button class="nav-btn" type="button" data-tab="webhooks">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></svg>
-        Webhooks
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></svg>
+          Webhooks
+        </span>
       </button>
       <button class="nav-btn" type="button" data-tab="settlements">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-        Settlements
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          Settlements
+        </span>
       </button>
       <button class="nav-btn" type="button" data-tab="settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        Settings
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </span>
       </button>
     </nav>
 
@@ -597,7 +631,7 @@
 
   <div class="main-area">
     <header class="topbar">
-      <div class="flex">
+      <div class="flex flex-wrap">
         <button id="mobile-menu-btn" class="btn btn-outline btn-sm mobile-menu-btn" type="button">Menu</button>
         <div class="flex">
           <strong id="topbar-title" style="font-size:1.05rem;color:var(--bryt-navy);">Overview</strong>
@@ -605,7 +639,7 @@
         </div>
       </div>
 
-      <div class="flex">
+      <div class="flex flex-wrap">
         <div class="env-toggle" role="group" aria-label="Environment Switch">
           <button id="btn-env-test" class="env-btn active-test" type="button">Test Mode</button>
           <button id="btn-env-live" class="env-btn" type="button">Live Mode</button>
@@ -641,7 +675,7 @@
               <div class="hero-metric-val" id="stat-collected">₦0.00</div>
             </div>
             <div>
-              <div class="hero-metric-label" id="stat-fee-rate">Platform Fees (1.5%)</div>
+              <div class="hero-metric-label" id="stat-fee-rate">Platform Fees</div>
               <div class="hero-metric-val" id="stat-fees">₦0.00</div>
             </div>
           </div>
@@ -661,8 +695,16 @@
               <div class="mono" id="cfg-slug" style="font-weight:700;color:var(--bryt-navy);">—</div>
             </div>
             <div>
-              <div class="text-muted">Transaction Fee</div>
+              <div class="text-muted">Dynamic Checkout Fee</div>
               <div id="cfg-fee" style="font-weight:700;color:var(--bryt-navy);">—</div>
+            </div>
+            <div>
+              <div class="text-muted">Static VA Fee</div>
+              <div id="cfg-static-fee" style="font-weight:700;color:var(--bryt-navy);">—</div>
+            </div>
+            <div>
+              <div class="text-muted">Active Static Accounts</div>
+              <div id="cfg-static-count" style="font-weight:700;color:var(--bryt-navy);">0</div>
             </div>
             <div>
               <div class="text-muted">Default Fee Bearer</div>
@@ -674,19 +716,19 @@
             </div>
           </div>
 
-          <pre class="code-block" id="quick-curl-snippet">POST https://brytpay.name.ng/api/v1/payments/initialize
-Authorization: Bearer bryt_test_sk_YOUR_SECRET_KEY
-Idempotency-Key: order_1001_unique
-Content-Type: application/json
+          <div class="snippet-tabs" role="tablist">
+            <button id="snip-tab-dynamic" class="snippet-tab active" type="button">Dynamic Checkout</button>
+            <button id="snip-tab-static" class="snippet-tab" type="button">Static Virtual Account</button>
+          </div>
 
-{ "amount": 5000, "customer_email": "student@example.com", "customer_name": "Amina Musa" }</pre>
+          <pre class="code-block" id="quick-curl-snippet"></pre>
         </div>
 
         <div class="card">
           <div class="flex-between">
             <div>
               <div class="card-title">Recent Payments</div>
-              <div class="text-muted">Latest dynamic bank transfer payments</div>
+              <div class="text-muted">Latest dynamic checkouts &amp; static virtual account deposits</div>
             </div>
             <button class="btn btn-outline btn-sm" type="button" data-goto="payments">View All</button>
           </div>
@@ -694,9 +736,9 @@ Content-Type: application/json
             <table>
               <thead>
                 <tr>
-                  <th>Reference</th>
+                  <th>Reference &amp; Type</th>
                   <th>Customer</th>
-                  <th>Expected</th>
+                  <th>Expected / Paid</th>
                   <th>Fee / Net</th>
                   <th>Status</th>
                   <th>Date</th>
@@ -736,11 +778,11 @@ Content-Type: application/json
       <section id="tab-payments" class="tab-panel hidden">
         <div class="card">
           <div class="card-title">Payment Transactions</div>
-          <div class="text-muted">Search and filter Flow B bank transfer collections</div>
+          <div class="text-muted">Search and filter dynamic bank transfer checkouts and static virtual account deposits</div>
 
           <div class="form-grid mt-12">
             <div>
-              <input id="pay-search" class="form-input" type="text" placeholder="Search BRYT ref, partner ref, or email..." />
+              <input id="pay-search" class="form-input" type="text" placeholder="Search ref, partner ref, email, or account no..." />
             </div>
             <div>
               <select id="pay-status" class="form-select">
@@ -762,7 +804,7 @@ Content-Type: application/json
             <table>
               <thead>
                 <tr>
-                  <th>Reference</th>
+                  <th>Reference &amp; Type</th>
                   <th>Virtual Account</th>
                   <th>Customer</th>
                   <th>Expected / Received</th>
@@ -787,6 +829,66 @@ Content-Type: application/json
         </div>
       </section>
 
+      <!-- ==================== TAB: STATIC VIRTUAL ACCOUNTS ==================== -->
+      <section id="tab-virtual-accounts" class="tab-panel hidden">
+        <div class="alert alert-info">
+          <strong>Permanent Static Virtual Accounts (<span id="va-env-label">TEST</span>):</strong> Provision reusable customer wallet accounts via <span class="mono">POST /api/v1/virtual-accounts/static</span> (powered by <strong>Aella MFB</strong> in Live Mode). Every incoming deposit settles automatically into your partner wallet at <strong id="va-pricing-summary">1.3% (capped at ₦1,000)</strong> and dispatches a signed <span class="mono">virtual_account.credited</span> webhook.
+        </div>
+
+        <div class="card">
+          <div class="flex-between">
+            <div>
+              <div class="card-title">Customer Static Virtual Accounts</div>
+              <div class="text-muted">Search, copy, or pause permanent bank accounts issued to your platform users</div>
+            </div>
+            <a href="/docs#static-accounts" class="btn btn-outline btn-sm">Static VA API Guide &rarr;</a>
+          </div>
+
+          <div class="form-grid mt-12">
+            <div>
+              <input id="va-search" class="form-input" type="text" placeholder="Search account no, account name, ref, or email..." />
+            </div>
+            <div>
+              <select id="va-status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </div>
+            <div class="flex">
+              <button id="va-filter-btn" class="btn btn-primary" type="button">Filter</button>
+              <button id="va-reset-btn" class="btn btn-outline" type="button">Reset</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Bank Account</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="va-table-body">
+                <tr><td colspan="6" class="empty-state">Loading static virtual accounts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex-between mt-16">
+            <span id="va-page-info" class="text-muted">Page 1 of 1</span>
+            <div class="flex">
+              <button id="va-prev-btn" class="btn btn-outline btn-sm" type="button">Previous</button>
+              <button id="va-next-btn" class="btn btn-outline btn-sm" type="button">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== TAB: API KEYS ==================== -->
       <section id="tab-keys" class="tab-panel hidden">
         <div class="alert alert-info">
@@ -801,7 +903,7 @@ Content-Type: application/json
             <div class="form-grid">
               <div>
                 <label class="form-label" for="key-name">Key Label</label>
-                <input id="key-name" class="form-input" type="text" required placeholder="e.g. Campus Pulse Production Edge" maxlength="80" />
+                <input id="key-name" class="form-input" type="text" required placeholder="e.g. Production Backend Edge" maxlength="80" />
               </div>
               <div>
                 <label class="form-label" for="key-env">Environment</label>
@@ -872,7 +974,7 @@ Content-Type: application/json
               </div>
               <div>
                 <label class="form-label" for="wh-desc">Description</label>
-                <input id="wh-desc" class="form-input" type="text" placeholder="e.g. Order Fulfilment Webhook" maxlength="120" />
+                <input id="wh-desc" class="form-input" type="text" placeholder="e.g. Order &amp; Wallet Credit Webhook" maxlength="120" />
               </div>
             </div>
 
@@ -880,6 +982,7 @@ Content-Type: application/json
               <label class="form-label">Subscribed Events</label>
               <div class="checkbox-group">
                 <label class="check-pill"><input type="checkbox" name="wh-event" value="payment.successful" checked /> payment.successful</label>
+                <label class="check-pill"><input type="checkbox" name="wh-event" value="virtual_account.credited" checked /> virtual_account.credited</label>
                 <label class="check-pill"><input type="checkbox" name="wh-event" value="payment.failed" checked /> payment.failed</label>
                 <label class="check-pill"><input type="checkbox" name="wh-event" value="payment.expired" checked /> payment.expired</label>
                 <label class="check-pill"><input type="checkbox" name="wh-event" value="withdrawal.paid" checked /> withdrawal.paid</label>
@@ -896,7 +999,7 @@ Content-Type: application/json
             <table>
               <thead>
                 <tr>
-                  <th>Endpoint URL</th>
+                  <th>Endpoint URL &amp; Events</th>
                   <th>Secret Prefix</th>
                   <th>Failures</th>
                   <th>Status</th>
@@ -1023,12 +1126,12 @@ Content-Type: application/json
       <section id="tab-settings" class="tab-panel hidden">
         <div class="card">
           <div class="card-title">Fee Bearer Preferences</div>
-          <div class="text-muted">Choose whether your business absorbs the BRYT Pay fee or passes it to the paying customer.</div>
+          <div class="text-muted">Applies to Dynamic Checkouts (choose whether your business absorbs the fee or passes it to the payer). Static Virtual Account deposits settle automatically net of your static fee rate.</div>
 
           <form id="fee-settings-form" class="mt-16">
             <div class="form-grid" style="max-width:580px;">
               <div>
-                <label class="form-label" for="set-fee-bearer">Default Fee Bearer</label>
+                <label class="form-label" for="set-fee-bearer">Default Dynamic Fee Bearer</label>
                 <select id="set-fee-bearer" class="form-select">
                   <option value="merchant">Merchant bears fee (Deducted from settlement)</option>
                   <option value="customer">Customer bears fee (Added to transfer amount)</option>
@@ -1129,6 +1232,34 @@ Content-Type: application/json
     const MAX_PENDING_WITHDRAWALS = 2;
     const COOLDOWN_MS = 60 * 60 * 1000;
 
+    // Persistent UI preferences (preserved across page refresh AND logout/login)
+    const PREF_ENV_KEY = "bryt_dev_portal_env";
+    const PREF_TAB_KEY = "bryt_dev_portal_tab";
+    const PREF_WS_KEY = "bryt_dev_portal_workspace";
+    const VALID_TABS = new Set([
+      "overview", "payments", "virtual-accounts", "keys", "webhooks", "settlements", "settings"
+    ]);
+
+    function readPref(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null && val !== "" ? val : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function writePref(key, val) {
+      try {
+        localStorage.setItem(key, String(val));
+      } catch {
+        // Ignore storage quota / private mode errors
+      }
+    }
+
+    const savedEnv = readPref(PREF_ENV_KEY, "test");
+    const savedTab = readPref(PREF_TAB_KEY, "overview");
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
         storageKey: "bryt-dev-portal-auth",
@@ -1143,12 +1274,16 @@ Content-Type: application/json
       workspaces: [],
       accessRequest: null,
       partnerId: null,
-      environment: "test",
-      activeTab: "overview",
+      partnerRole: null,
+      environment: savedEnv === "live" ? "live" : "test",
+      activeTab: VALID_TABS.has(savedTab) ? savedTab : "overview",
+      activeSnippet: "dynamic",
       overviewData: null,
       hideBalances: false,
       paymentsPage: 1,
       paymentsTotalPages: 1,
+      vaPage: 1,
+      vaTotalPages: 1,
       supportedBanks: [],
       banksLoaded: false,
       verifiedBank: null,
@@ -1250,6 +1385,13 @@ Content-Type: application/json
       return `<span class="badge badge-muted">${esc(s)}</span>`;
     }
 
+    function paymentTypeBadge(tx) {
+      const isStatic = tx?.metadata && typeof tx.metadata === "object" && tx.metadata.payment_type === "static_virtual_account";
+      return isStatic
+        ? `<span class="badge badge-primary" style="font-size:0.62rem;padding:2px 7px;">Static VA</span>`
+        : `<span class="badge badge-muted" style="font-size:0.62rem;padding:2px 7px;">Dynamic</span>`;
+    }
+
     let toastTimer;
     function showToast(msg, type = "") {
       const el = document.getElementById("toast");
@@ -1306,7 +1448,6 @@ Content-Type: application/json
       if (descCounter) descCounter.textContent = "0 / 1000";
     }
 
-    // Wall-clock idle enforcement (survives laptop sleep / tab throttling)
     let idleTimer;
     function checkIdleExpiry() {
       if (!state.user) return false;
@@ -1333,7 +1474,6 @@ Content-Type: application/json
     });
     window.addEventListener("focus", () => { checkIdleExpiry(); });
 
-    // Cross-tab logout sync
     sb.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT" && state.user && !state.loggingOut) {
         handleLogout(false);
@@ -1633,11 +1773,13 @@ Content-Type: application/json
       state.user = null;
       state.workspaces = [];
       state.partnerId = null;
+      state.partnerRole = null;
       state.overviewData = null;
       state.accessRequest = null;
       state.banksLoaded = false;
       state.supportedBanks = [];
       state.verifiedBank = null;
+      // PREF_ENV_KEY / PREF_TAB_KEY stay in localStorage so Live Mode persists across logouts
       document.getElementById("auth-view").classList.remove("hidden");
       document.getElementById("portal-view").classList.add("hidden");
       document.getElementById("empty-workspace-view").classList.add("hidden");
@@ -1655,8 +1797,11 @@ Content-Type: application/json
       state.loggingOut = true;
       clearTimeout(idleTimer);
       closeAndScrubSecretModal();
-      ["overview-payments-body", "overview-ledger-body", "payments-table-body", "keys-table-body", "webhooks-endpoints-body", "webhooks-deliveries-body", "withdrawals-table-body"]
-        .forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ""; });
+      [
+        "overview-payments-body", "overview-ledger-body", "payments-table-body",
+        "va-table-body", "keys-table-body", "webhooks-endpoints-body",
+        "webhooks-deliveries-body", "withdrawals-table-body"
+      ].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ""; });
       try {
         await sb.auth.signOut().catch(() => {});
       } finally {
@@ -1701,7 +1846,77 @@ Content-Type: application/json
       if (!accWaEl.value && state.user.phone_number) accWaEl.value = state.user.phone_number;
     }
 
+    function renderQuickSnippet() {
+      const isLive = state.environment === "live";
+      const prefixSample = isLive ? "bryt_live_sk_YOUR_SECRET_KEY" : "bryt_test_sk_YOUR_SECRET_KEY";
+      document.getElementById("snip-tab-dynamic").classList.toggle("active", state.activeSnippet === "dynamic");
+      document.getElementById("snip-tab-static").classList.toggle("active", state.activeSnippet === "static");
+
+      const el = document.getElementById("quick-curl-snippet");
+      if (state.activeSnippet === "static") {
+        el.textContent =
+`POST https://brytpay.name.ng/api/v1/virtual-accounts/static
+Authorization: Bearer ${prefixSample}
+Idempotency-Key: user_va_1001_unique
+Content-Type: application/json
+
+{
+  "first_name": "Amina",
+  "last_name": "Musa",
+  "email": "amina@example.com",
+  "phone": "08012345678",
+  "bvn": "22200000000",
+  "dob": "2000-02-01",
+  "gender": "Female",
+  "partner_reference": "USER_1001"
+}`;
+      } else {
+        el.textContent =
+`POST https://brytpay.name.ng/api/v1/payments/initialize
+Authorization: Bearer ${prefixSample}
+Idempotency-Key: order_1001_unique
+Content-Type: application/json
+
+{ "amount": 5000, "customer_email": "student@example.com", "customer_name": "Amina Musa" }`;
+      }
+    }
+
+    function updateEnvUI() {
+      const isLive = state.environment === "live";
+      document.getElementById("btn-env-test").className = "env-btn" + (!isLive ? " active-test" : "");
+      document.getElementById("btn-env-live").className = "env-btn" + (isLive ? " active-live" : "");
+      const banner = document.getElementById("env-banner");
+      banner.className = "env-banner " + (isLive ? "live" : "test");
+      document.getElementById("env-banner-text").textContent = isLive
+        ? "LIVE PRODUCTION MODE — Real NGN transfers and partner settlement balances."
+        : "SANDBOX MODE — Simulated transfers & test balances only. No real NGN is moved.";
+      document.getElementById("hero-env-kicker").textContent = isLive ? "Live Settlement Balance" : "Test Settlement Balance";
+      document.getElementById("wh-env-label").textContent = isLive ? "LIVE" : "TEST";
+      document.getElementById("va-env-label").textContent = isLive ? "LIVE" : "TEST";
+      document.getElementById("key-env").value = state.environment;
+      renderQuickSnippet();
+    }
+
+    function applyTabUI(tab) {
+      const titles = {
+        overview: "Overview",
+        payments: "Payments",
+        "virtual-accounts": "Virtual Accounts",
+        keys: "API Keys",
+        webhooks: "Webhooks",
+        settlements: "Settlements",
+        settings: "Settings"
+      };
+      document.getElementById("topbar-title").textContent = titles[tab] || "Overview";
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
+    }
+
     async function bootPortal() {
+      // Restore saved Live/Test & Tab visuals immediately to prevent flash
+      updateEnvUI();
+      applyTabUI(state.activeTab);
+
       const { data: { session } } = await sb.auth.getSession();
       if (!session) { showAuthView(); return; }
 
@@ -1732,33 +1947,16 @@ Content-Type: application/json
           .map(w => `<option value="${esc(w.id)}">${esc(w.name)} (${esc(w.member_role)})</option>`)
           .join("");
 
-        state.partnerId = state.workspaces[0].id;
+        const savedWsId = readPref(PREF_WS_KEY, "");
+        const matchedWs = state.workspaces.find(w => w.id === savedWsId) || state.workspaces[0];
+        state.partnerId = matchedWs.id;
+        state.partnerRole = ctx.user.is_admin ? "bryt_admin" : matchedWs.member_role;
+        wsSelect.value = state.partnerId;
+
         await loadActiveTab();
       } catch (err) {
         showAuthView(err.message);
       }
-    }
-
-    function updateEnvUI() {
-      const isLive = state.environment === "live";
-      document.getElementById("btn-env-test").className = "env-btn" + (!isLive ? " active-test" : "");
-      document.getElementById("btn-env-live").className = "env-btn" + (isLive ? " active-live" : "");
-      const banner = document.getElementById("env-banner");
-      banner.className = "env-banner " + (isLive ? "live" : "test");
-      document.getElementById("env-banner-text").textContent = isLive
-        ? "LIVE PRODUCTION MODE — Real NGN transfers and partner settlement balances."
-        : "SANDBOX MODE — Simulated transfers & test balances only. No real NGN is moved.";
-      document.getElementById("hero-env-kicker").textContent = isLive ? "Live Settlement Balance" : "Test Settlement Balance";
-      document.getElementById("wh-env-label").textContent = isLive ? "LIVE" : "TEST";
-      document.getElementById("key-env").value = state.environment;
-      const prefixSample = isLive ? "bryt_live_sk_YOUR_SECRET_KEY" : "bryt_test_sk_YOUR_SECRET_KEY";
-      document.getElementById("quick-curl-snippet").textContent =
-`POST https://brytpay.name.ng/api/v1/payments/initialize
-Authorization: Bearer ${prefixSample}
-Idempotency-Key: order_1001_unique
-Content-Type: application/json
-
-{ "amount": 5000, "customer_email": "student@example.com", "customer_name": "Amina Musa" }`;
     }
 
     function setMobileDrawer(open) {
@@ -1767,15 +1965,21 @@ Content-Type: application/json
     }
 
     function switchTab(tab) {
+      if (!VALID_TABS.has(tab)) tab = "overview";
       state.activeTab = tab;
-      const titles = {
-        overview: "Overview", payments: "Payments", keys: "API Keys",
-        webhooks: "Webhooks", settlements: "Settlements", settings: "Settings"
-      };
-      document.getElementById("topbar-title").textContent = titles[tab] || "Overview";
-      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
+      writePref(PREF_TAB_KEY, tab);
+      applyTabUI(tab);
       setMobileDrawer(false);
+      loadActiveTab();
+    }
+
+    function setEnvironment(env) {
+      const next = env === "live" ? "live" : "test";
+      if (state.environment === next) return;
+      state.environment = next;
+      writePref(PREF_ENV_KEY, next);
+      state.paymentsPage = 1;
+      state.vaPage = 1;
       loadActiveTab();
     }
 
@@ -1784,11 +1988,14 @@ Content-Type: application/json
       const seq = ++state.loadSeq;
       updateEnvUI();
       try {
-        if (["overview", "settlements", "settings"].includes(state.activeTab)) await loadOverview(seq);
+        if (["overview", "settlements", "settings"].includes(state.activeTab) || !state.overviewData) {
+          await loadOverview(seq);
+        }
         if (seq !== state.loadSeq) return;
         if (state.activeTab === "settings") await loadSupportedBanks(false);
         if (seq !== state.loadSeq) return;
         if (state.activeTab === "payments") await loadPayments(seq);
+        if (state.activeTab === "virtual-accounts") await loadVirtualAccounts(seq);
         if (state.activeTab === "keys") await loadKeys(seq);
         if (state.activeTab === "webhooks") await loadWebhooks(seq);
       } catch (err) {
@@ -1820,18 +2027,35 @@ Content-Type: application/json
       if (seq !== state.loadSeq || reqPartnerId !== state.partnerId || reqEnv !== state.environment) return;
 
       state.overviewData = data;
+      state.partnerRole = data.role || state.partnerRole;
       const p = data.partner;
 
       const badge = document.getElementById("partner-status-badge");
       badge.textContent = String(p.status || "").toUpperCase();
       badge.className = "badge " + (p.status === "active" ? "badge-success" : p.status === "suspended" ? "badge-failed" : "badge-pending");
 
-      document.getElementById("stat-fee-rate").textContent = `Platform Fees (${Number(p.fee_percent || 0)}%)`;
+      const dynFeePct = Number(p.fee_percent ?? 1.5);
+      const dynFeeCap = p.fee_cap != null ? Number(p.fee_cap) : null;
+      const statFeePct = Number(p.static_fee_percent ?? 1.3);
+      const statFeeCap = p.static_fee_cap != null ? Number(p.static_fee_cap) : null;
+      const staticVaCount = Number(data.static_va_count ?? 0);
+
+      document.getElementById("stat-fee-rate").textContent = `Platform Fees (${dynFeePct}% / ${statFeePct}%)`;
       document.getElementById("cfg-partner-name").textContent = p.name;
       document.getElementById("cfg-slug").textContent = p.slug;
-      document.getElementById("cfg-fee").textContent = `${Number(p.fee_percent || 0)}%${p.fee_cap != null ? ` (cap ${fmtNaira(p.fee_cap)})` : ""}`;
+      document.getElementById("cfg-fee").textContent = `${dynFeePct}%${dynFeeCap != null ? ` (cap ${fmtNaira(dynFeeCap)})` : ""}`;
+      document.getElementById("cfg-static-fee").textContent = `${statFeePct}%${statFeeCap != null ? ` (cap ${fmtNaira(statFeeCap)})` : ""}`;
+      document.getElementById("cfg-static-count").textContent = String(staticVaCount);
       document.getElementById("cfg-bearer").textContent = p.default_fee_bearer === "customer" ? "Customer (added on top)" : "Merchant (deducted)";
       document.getElementById("cfg-rpm").textContent = `${Number(p.rate_limit_rpm || 0)} req/min`;
+
+      const vaBadge = document.getElementById("nav-va-count");
+      vaBadge.textContent = String(staticVaCount);
+      vaBadge.classList.toggle("hidden", staticVaCount === 0);
+
+      document.getElementById("va-pricing-summary").textContent =
+        `${statFeePct}%${statFeeCap != null ? ` (capped at ${fmtNaira(statFeeCap)})` : ""}`;
+
       renderBalances();
 
       const pBody = document.getElementById("overview-payments-body");
@@ -1840,7 +2064,10 @@ Content-Type: application/json
       } else {
         pBody.innerHTML = data.recent_payments.slice(0, 8).map(tx => `
           <tr>
-            <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(tx.reference)}</div><div class="text-muted">${esc(tx.partner_reference || "")}</div></td>
+            <td>
+              <div class="mono ref-wrap" style="font-weight:700;color:var(--bryt-navy);">${esc(tx.reference)}</div>
+              <div class="flex" style="gap:6px;margin-top:4px;">${paymentTypeBadge(tx)}<span class="text-muted">${esc(tx.partner_reference || "")}</span></div>
+            </td>
             <td><div style="font-weight:600;">${esc(tx.customer_name)}</div><div class="text-muted">${esc(tx.customer_email)}</div></td>
             <td><strong>${fmtNaira(tx.expected_amount)}</strong></td>
             <td><div class="text-muted">Fee: ${fmtNaira(tx.fee_amount)}</div><div style="font-weight:700;color:var(--bryt-navy);">Net: ${fmtNaira(tx.net_amount)}</div></td>
@@ -1857,7 +2084,7 @@ Content-Type: application/json
         lBody.innerHTML = data.ledger.map(l => `
           <tr>
             <td><span class="badge badge-primary">${esc(l.entry_type)}</span></td>
-            <td class="mono">${esc(l.reference)}</td>
+            <td class="mono ref-wrap">${esc(l.reference)}</td>
             <td><strong>${fmtNaira(l.amount)}</strong></td>
             <td>${fmtNaira(l.balance_after)}</td>
             <td class="text-muted">${esc(l.description || "—")}</td>
@@ -1904,7 +2131,7 @@ Content-Type: application/json
           const netAmt = wd.net_amount != null ? Number(wd.net_amount) : Math.max(0, Number(wd.amount) - feeAmt);
           return `
             <tr>
-              <td class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(wd.reference)}</td>
+              <td class="mono ref-wrap" style="font-weight:700;color:var(--bryt-navy);">${esc(wd.reference)}</td>
               <td>
                 <strong>${fmtNaira(wd.amount)}</strong>
                 <div class="text-muted">Net: <strong style="color:var(--success-text);">${fmtNaira(netAmt)}</strong> (${fmtNaira(feeAmt)} fee)</div>
@@ -1926,18 +2153,24 @@ Content-Type: application/json
     }
 
     function updateFeePreview() {
-      const rate = Number(state.overviewData?.partner?.fee_percent ?? 1.5);
+      const p = state.overviewData?.partner;
+      const rate = Number(p?.fee_percent ?? 1.5);
+      const cap = p?.fee_cap != null ? Number(p.fee_cap) : 2000;
+      const staticRate = Number(p?.static_fee_percent ?? 1.3);
+      const staticCap = p?.static_fee_cap != null ? Number(p.static_fee_cap) : 1000;
       const bearer = document.getElementById("set-fee-bearer").value;
-      const fee = Math.round((1000 * rate) / 100 * 100) / 100;
+      const rawFee = Math.round((10000 * rate) / 100 * 100) / 100;
+      const fee = cap != null ? Math.min(rawFee, cap) : rawFee;
       const box = document.getElementById("fee-preview-box");
       box.textContent = "";
       const strong = document.createElement("strong");
-      strong.textContent = `Example on ₦1,000.00 (${rate}%): `;
+      strong.textContent = `Dynamic Checkout (${rate}%${cap != null ? `, cap ${fmtNaira(cap)}` : ""}) on ₦10,000.00: `;
       box.appendChild(strong);
       box.appendChild(document.createTextNode(
-        bearer === "customer"
-          ? `Customer transfers ${fmtNaira(1000 + fee)} → You settle ₦1,000.00.`
-          : `Customer transfers ₦1,000.00 → BRYT fee is ${fmtNaira(fee)} → You settle ${fmtNaira(1000 - fee)}.`
+        (bearer === "customer"
+          ? `Customer transfers ${fmtNaira(10000 + fee)} → You settle ₦10,000.00. `
+          : `Customer transfers ₦10,000.00 → BRYT fee is ${fmtNaira(fee)} → You settle ${fmtNaira(10000 - fee)}. `) +
+        `Static VAs settle automatically at ${staticRate}%${staticCap != null ? ` (cap ${fmtNaira(staticCap)})` : ""}.`
       ));
     }
 
@@ -1968,8 +2201,15 @@ Content-Type: application/json
 
       body.innerHTML = data.items.map(tx => `
         <tr>
-          <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(tx.reference)}</div><div class="text-muted mono">${esc(tx.partner_reference || "—")}</div></td>
-          <td><div>${esc(tx.virtual_account_bank)}</div><div class="mono text-muted">${esc(tx.virtual_account_number)}</div></td>
+          <td>
+            <div class="mono ref-wrap" style="font-weight:700;color:var(--bryt-navy);">${esc(tx.reference)}</div>
+            <div class="flex" style="gap:6px;margin-top:4px;">${paymentTypeBadge(tx)}<span class="text-muted mono">${esc(tx.partner_reference || tx.metadata?.virtual_account_partner_reference || "—")}</span></div>
+          </td>
+          <td>
+            <div>${esc(tx.virtual_account_bank)}</div>
+            <div class="mono text-muted">${esc(tx.virtual_account_number)}</div>
+            ${tx.virtual_account_name ? `<div class="text-muted" style="font-size:0.72rem;">${esc(tx.virtual_account_name)}</div>` : ""}
+          </td>
           <td><div>${esc(tx.customer_name)}</div><div class="text-muted">${esc(tx.customer_email)}</div></td>
           <td><div>Exp: ${fmtNaira(tx.expected_amount)}</div><div class="text-muted">Rcvd: ${fmtNaira(tx.amount_received)}</div></td>
           <td><div>Net: <strong>${fmtNaira(tx.net_amount)}</strong></div><div class="text-muted">Fee (${esc(tx.fee_bearer)}): ${fmtNaira(tx.fee_amount)}</div></td>
@@ -1977,6 +2217,66 @@ Content-Type: application/json
           <td class="text-muted">${fmtDate(tx.created_at)}</td>
         </tr>
       `).join("");
+    }
+
+    async function loadVirtualAccounts(seq = state.loadSeq) {
+      const reqPartnerId = state.partnerId;
+      const reqEnv = state.environment;
+      const data = await apiCall({
+        action: "partner_virtual_accounts",
+        partner_id: reqPartnerId,
+        environment: reqEnv,
+        page: state.vaPage,
+        limit: 15,
+        status: document.getElementById("va-status").value,
+        search: document.getElementById("va-search").value.trim()
+      });
+      if (seq !== state.loadSeq || reqPartnerId !== state.partnerId || reqEnv !== state.environment) return;
+
+      state.vaTotalPages = Math.max(1, Number(data.pagination.total_pages) || 1);
+      document.getElementById("va-page-info").textContent = `Page ${Number(data.pagination.page || 1)} of ${state.vaTotalPages} (${Number(data.pagination.total || 0)} total)`;
+      document.getElementById("va-prev-btn").disabled = state.vaPage <= 1;
+      document.getElementById("va-next-btn").disabled = state.vaPage >= state.vaTotalPages;
+
+      const canManageVa = ["owner", "developer", "bryt_admin"].includes(state.partnerRole);
+      const body = document.getElementById("va-table-body");
+      if (!data.items.length) {
+        body.innerHTML = `<tr><td colspan="6" class="empty-state">No static virtual accounts created in ${esc(state.environment)} mode yet.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = data.items.map(va => {
+        const isActive = va.status === "active";
+        const fullName = `${va.customer_first_name || ""} ${va.customer_last_name || ""}`.trim();
+        return `
+          <tr>
+            <td>
+              <div class="mono ref-wrap" style="font-weight:700;color:var(--bryt-navy);">${esc(va.reference)}</div>
+              <div class="text-muted mono">${esc(va.partner_reference || "—")}</div>
+            </td>
+            <td>
+              <div style="font-weight:700;color:var(--bryt-navy);">${esc(va.bank_name)}</div>
+              <div class="mono" style="font-weight:800;font-size:0.86rem;">${esc(va.account_number)}</div>
+              <div class="text-muted" style="font-size:0.74rem;">${esc(va.account_name)}</div>
+            </td>
+            <td>
+              <div style="font-weight:600;">${esc(fullName)}</div>
+              <div class="text-muted">${esc(va.customer_email)}</div>
+              ${va.customer_phone ? `<div class="text-muted mono">${esc(va.customer_phone)}</div>` : ""}
+            </td>
+            <td>${statusBadge(va.status)}</td>
+            <td class="text-muted">${fmtDate(va.created_at)}</td>
+            <td>
+              <div class="flex flex-wrap">
+                <button class="btn btn-outline btn-sm" type="button" data-copy="${esc(va.account_number)}">Copy No.</button>
+                ${canManageVa
+                  ? `<button class="btn ${isActive ? "btn-danger" : "btn-outline"} btn-sm" type="button" data-action="toggle-va" data-id="${esc(va.id)}" data-next="${isActive ? "disabled" : "active"}">${isActive ? "Disable" : "Enable"}</button>`
+                  : ""}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     async function loadKeys(seq = state.loadSeq) {
@@ -2023,14 +2323,19 @@ Content-Type: application/json
       } else {
         epBody.innerHTML = data.endpoints.map(ep => {
           const fails = Number(ep.consecutive_failures || 0);
+          const evList = Array.isArray(ep.subscribed_events) ? ep.subscribed_events.join(", ") : "";
           return `
             <tr>
-              <td><div class="mono" style="word-break:break-all;font-weight:700;color:var(--bryt-navy);">${esc(ep.url)}</div><div class="text-muted">${esc(ep.description || "")}</div></td>
+              <td>
+                <div class="mono" style="word-break:break-all;font-weight:700;color:var(--bryt-navy);">${esc(ep.url)}</div>
+                ${ep.description ? `<div class="text-muted">${esc(ep.description)}</div>` : ""}
+                ${evList ? `<div class="text-muted mono" style="font-size:0.7rem;margin-top:3px;">${esc(evList)}</div>` : ""}
+              </td>
               <td class="mono">${esc(ep.secret_prefix)}</td>
               <td>${fails > 0 ? `<span class="badge badge-failed">${fails}</span>` : "0"}</td>
               <td>${ep.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-muted">Paused</span>'}</td>
               <td>
-                <div class="flex">
+                <div class="flex flex-wrap">
                   <button class="btn btn-outline btn-sm" type="button" data-action="rotate-wh" data-id="${esc(ep.id)}">Rotate Secret</button>
                   <button class="btn btn-outline btn-sm" type="button" data-action="toggle-wh" data-id="${esc(ep.id)}" data-next="${ep.is_active ? "false" : "true"}">${ep.is_active ? "Pause" : "Enable"}</button>
                 </div>
@@ -2046,7 +2351,7 @@ Content-Type: application/json
       } else {
         delBody.innerHTML = data.deliveries.map(d => `
           <tr>
-            <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(d.event_type)}</div><div class="text-muted mono">${esc(d.event_id)}</div></td>
+            <td><div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(d.event_type)}</div><div class="text-muted mono ref-wrap">${esc(d.event_id)}</div></td>
             <td>${statusBadge(d.status)}</td>
             <td class="mono">${esc(d.last_http_status ?? "—")}</td>
             <td>${Number(d.attempt_count || 0)} / ${Number(d.max_attempts || 0)}</td>
@@ -2212,7 +2517,7 @@ Content-Type: application/json
       }
     });
 
-    // ===================== EXISTING PORTAL HANDLERS =====================
+    // ===================== GLOBAL BUTTON DELEGATION =====================
     document.addEventListener("click", async (e) => {
       const btn = e.target.closest("button");
       if (!btn) return;
@@ -2246,6 +2551,17 @@ Content-Type: application/json
           const st = res.results?.[0]?.status || "replayed";
           showToast(`Replay status: ${st}`, st === "delivered" ? "success" : "error");
           await loadWebhooks();
+        } else if (action === "toggle-va") {
+          const nextStatus = btn.dataset.next === "disabled" ? "disabled" : "active";
+          if (nextStatus === "disabled" && !confirm("Disable this static virtual account? Incoming deposits will no longer auto-credit your wallet until re-enabled.")) return;
+          await apiCall({
+            action: "partner_toggle_virtual_account",
+            partner_id: state.partnerId,
+            virtual_account_id: id,
+            status: nextStatus
+          });
+          showToast(nextStatus === "active" ? "Virtual account enabled" : "Virtual account disabled", "success");
+          await Promise.all([loadVirtualAccounts(), loadOverview()]);
         }
       } catch (err) {
         showToast(err.message, "error");
@@ -2289,34 +2605,39 @@ Content-Type: application/json
       renderBalances();
     });
 
+    document.getElementById("snip-tab-dynamic").addEventListener("click", () => {
+      state.activeSnippet = "dynamic";
+      renderQuickSnippet();
+    });
+    document.getElementById("snip-tab-static").addEventListener("click", () => {
+      state.activeSnippet = "static";
+      renderQuickSnippet();
+    });
+
     document.getElementById("workspace-select").addEventListener("change", (e) => {
       closeAndScrubSecretModal();
       state.verifySeq++;
       state.partnerId = e.target.value;
+      const ws = state.workspaces.find(w => w.id === state.partnerId);
+      state.partnerRole = state.user?.is_admin ? "bryt_admin" : (ws?.member_role || null);
+      writePref(PREF_WS_KEY, state.partnerId);
+      state.overviewData = null;
       state.paymentsPage = 1;
+      state.vaPage = 1;
       resetBankVerification(true);
       setBankStatus("", "");
       loadActiveTab();
     });
 
-    document.getElementById("btn-env-test").addEventListener("click", () => {
-      state.environment = "test";
-      state.paymentsPage = 1;
-      loadActiveTab();
-    });
-
-    document.getElementById("btn-env-live").addEventListener("click", () => {
-      state.environment = "live";
-      state.paymentsPage = 1;
-      loadActiveTab();
-    });
-
+    document.getElementById("btn-env-test").addEventListener("click", () => setEnvironment("test"));
+    document.getElementById("btn-env-live").addEventListener("click", () => setEnvironment("live"));
     document.getElementById("refresh-btn").addEventListener("click", () => loadActiveTab());
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    // Payments filter & pagination
     document.getElementById("pay-filter-btn").addEventListener("click", () => { state.paymentsPage = 1; loadPayments(); });
     document.getElementById("pay-reset-btn").addEventListener("click", () => {
       document.getElementById("pay-search").value = "";
@@ -2329,6 +2650,21 @@ Content-Type: application/json
     });
     document.getElementById("pay-next-btn").addEventListener("click", () => {
       if (state.paymentsPage < state.paymentsTotalPages) { state.paymentsPage++; loadPayments(); }
+    });
+
+    // Virtual Accounts filter & pagination
+    document.getElementById("va-filter-btn").addEventListener("click", () => { state.vaPage = 1; loadVirtualAccounts(); });
+    document.getElementById("va-reset-btn").addEventListener("click", () => {
+      document.getElementById("va-search").value = "";
+      document.getElementById("va-status").value = "";
+      state.vaPage = 1;
+      loadVirtualAccounts();
+    });
+    document.getElementById("va-prev-btn").addEventListener("click", () => {
+      if (state.vaPage > 1) { state.vaPage--; loadVirtualAccounts(); }
+    });
+    document.getElementById("va-next-btn").addEventListener("click", () => {
+      if (state.vaPage < state.vaTotalPages) { state.vaPage++; loadVirtualAccounts(); }
     });
 
     document.getElementById("create-key-form").addEventListener("submit", async (e) => {
