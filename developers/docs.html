@@ -7,8 +7,8 @@
   <!-- Primary Search Engine Optimization (SEO) -->
   <title>BRYT Pay API v1 Documentation | Partner Integration Manual</title>
   <meta name="title" content="BRYT Pay API v1 Documentation | Partner Integration Manual" />
-  <meta name="description" content="Complete technical reference for BRYT Pay API v1: server-to-server Nigerian bank transfer collections, Bearer &amp; inbound HMAC authentication, signed HMAC-SHA256 webhooks, sandbox testing, settlements, and error codes." />
-  <meta name="keywords" content="BRYT Pay API documentation, BRYT Pay API v1 docs, Nigeria payment API reference, dynamic virtual account REST API, HMAC-SHA256 webhook verification Node.js Python, NGN bank transfer API guide, BRYT Technologies API manual" />
+  <meta name="description" content="Complete technical reference for BRYT Pay API v1: dynamic Nigerian bank transfer checkouts (1.5%, cap ₦2,000), permanent static virtual accounts (1.3%, cap ₦1,000), HMAC-SHA256 webhooks, sandbox testing, settlements, and error codes." />
+  <meta name="keywords" content="BRYT Pay API documentation, BRYT Pay API v1 docs, Nigeria payment API reference, dynamic virtual account REST API, static virtual account API Nigeria, HMAC-SHA256 webhook verification Node.js Python, NGN bank transfer API guide, BRYT Technologies API manual" />
   <meta name="author" content="BRYT Technologies" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://developer.brytpay.name.ng/docs" />
@@ -23,7 +23,7 @@
   <meta property="og:type" content="article" />
   <meta property="og:url" content="https://developer.brytpay.name.ng/docs" />
   <meta property="og:title" content="BRYT Pay API v1 Documentation | Partner Integration Manual" />
-  <meta property="og:description" content="REST endpoints, scopes, rate limits, Node.js &amp; Python HMAC-SHA256 webhook verification, settlement payout rules, and HTTP error codes for BRYT Pay API v1." />
+  <meta property="og:description" content="REST endpoints for Dynamic Checkouts and Permanent Static Virtual Accounts, scopes, rate limits, Node.js &amp; Python HMAC-SHA256 webhook verification, settlement payout rules, and HTTP error codes." />
   <meta property="og:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
   <meta property="og:image:alt" content="BRYT Pay API v1 Documentation" />
   <meta property="og:site_name" content="BRYT Pay Developers" />
@@ -33,7 +33,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://developer.brytpay.name.ng/docs" />
   <meta name="twitter:title" content="BRYT Pay API v1 Documentation | Partner Integration Manual" />
-  <meta name="twitter:description" content="Complete technical reference for integrating BRYT Pay API v1 dynamic bank transfers, signed webhooks, and verified NUBAN settlements." />
+  <meta name="twitter:description" content="Complete technical reference for integrating BRYT Pay API v1 dynamic bank transfers, permanent static virtual accounts, signed webhooks, and verified NUBAN settlements." />
   <meta name="twitter:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
   <meta name="twitter:image:alt" content="BRYT Pay API v1 Technical Reference" />
 
@@ -46,8 +46,8 @@
         "@type": "TechArticle",
         "@id": "https://developer.brytpay.name.ng/docs#article",
         "headline": "BRYT Pay API v1 — Partner Integration Manual",
-        "alternativeHeadline": "Server-to-Server Dynamic Bank Transfer Collections, Signed Webhooks & Settlement Architecture",
-        "description": "Complete REST API documentation for BRYT Pay API v1 covering dynamic Nigerian virtual accounts, Bearer and inbound HMAC request signing, outbound HMAC-SHA256 webhook verification, reconciliation, settlement withdrawals, and error codes.",
+        "alternativeHeadline": "Server-to-Server Dynamic Bank Transfers, Permanent Static Virtual Accounts, Signed Webhooks & Settlement Architecture",
+        "description": "Complete REST API documentation for BRYT Pay API v1 covering dynamic Nigerian virtual accounts, permanent static virtual accounts, Bearer and inbound HMAC request signing, outbound HMAC-SHA256 webhook verification, reconciliation, settlement withdrawals, and error codes.",
         "url": "https://developer.brytpay.name.ng/docs",
         "mainEntityOfPage": {
           "@type": "WebPage",
@@ -58,7 +58,7 @@
         "dependencies": "HTTPS, JSON, REST API, HMAC-SHA256",
         "inLanguage": "en-NG",
         "datePublished": "2026-11-30",
-        "dateModified": "2026-12-22",
+        "dateModified": "2026-12-25",
         "author": {
           "@id": "https://brytpay.name.ng/#organization"
         },
@@ -195,7 +195,7 @@
     .method-get { background: #DBEAFE; color: #1D4ED8; }
     .method-post { background: #D1FAE5; color: #047857; }
 
-    /* Adaptive Transparent Fixed Navbar (White over Dark Hero -> Frosted Light on Scroll) */
+    /* Adaptive Transparent Fixed Navbar */
     .navbar {
       position: fixed; top: 0; left: 0; right: 0; width: 100%; z-index: 1000;
       background: transparent; border-bottom: 1px solid transparent;
@@ -258,7 +258,6 @@
       transition: var(--transition);
     }
 
-    /* Scrolled / Open-Menu Light Navbar Overrides */
     .navbar.scrolled .brand-link img,
     .navbar.menu-open .brand-link img { filter: none; }
     .navbar.scrolled .brand-pill,
@@ -282,7 +281,6 @@
       background: var(--bg-light); border-color: var(--border-color); color: var(--bryt-navy);
     }
 
-    /* Flush Mobile Drawer (Zero Scroll Gap) */
     .mobile-drawer {
       position: absolute; top: 100%; left: 0; right: 0;
       display: none; background: #FFFFFF;
@@ -296,7 +294,7 @@
       border-bottom: 1px solid #F1F5F9;
     }
 
-    /* Docs Banner (Extra Top Padding for Fixed Transparent Navbar) */
+    /* Docs Banner */
     .docs-hero {
       background:
         radial-gradient(circle at 85% 15%, rgba(21, 159, 227, 0.22) 0%, transparent 45%),
@@ -305,7 +303,7 @@
     }
     .docs-hero-inner { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
     .docs-hero h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 800; margin-top: 12px; line-height: 1.2; }
-    .docs-hero p { color: #CBD5E1; font-size: 0.92rem; max-width: 650px; margin-top: 10px; }
+    .docs-hero p { color: #CBD5E1; font-size: 0.92rem; max-width: 680px; margin-top: 10px; }
 
     /* Docs Shell */
     .docs-main { padding: 24px 0 64px; }
@@ -348,7 +346,7 @@
 
     .endpoint-item {
       border: 1px solid var(--border-color); border-radius: var(--radius-md);
-      background: #FCFDFE; padding: 18px; margin-bottom: 14px;
+      background: #FCFDFE; padding: 18px; margin-bottom: 14px; scroll-margin-top: 146px;
     }
     .endpoint-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -402,7 +400,7 @@
       font-size: 0.7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
     }
 
-    /* Unified Main BRYT Pay Footer + Watermark Regulatory Section */
+    /* Footer */
     .bryt-footer { background: var(--bryt-navy); color: #FFFFFF; padding: 64px 0 0; }
     .footer-grid {
       max-width: 1140px; margin: 0 auto; display: grid;
@@ -451,7 +449,7 @@
 </head>
 <body>
 
-  <!-- ===================== NAVBAR (TRANSPARENT OVER HERO) ===================== -->
+  <!-- ===================== NAVBAR ===================== -->
   <header class="navbar" id="navbar">
     <div class="container nav-inner">
       <a href="/" class="brand-link" title="BRYT Pay Developers">
@@ -463,6 +461,7 @@
         <a href="/">Overview</a>
         <a href="/#pricing">Pricing</a>
         <a href="/docs" class="active">API Docs</a>
+        <a href="#static-accounts">Static VAs</a>
         <a href="#webhooks">Webhooks</a>
         <a href="#errors">Error Codes</a>
       </nav>
@@ -481,6 +480,7 @@
       <a href="/" class="drawer-link">Developer Home</a>
       <a href="/#pricing" class="drawer-link">Pricing &amp; Calculator</a>
       <a href="#endpoints" class="drawer-link">REST Endpoints</a>
+      <a href="#static-accounts" class="drawer-link">Static Virtual Accounts</a>
       <a href="#webhooks" class="drawer-link">Webhooks &amp; HMAC</a>
       <a href="#errors" class="drawer-link">Error Codes</a>
       <div style="display:flex;gap:10px;margin-top:6px;">
@@ -496,7 +496,7 @@
       <div>
         <span class="pill pill-dark">BRYT Technologies &bull; Technical Reference v1</span>
         <h1>BRYT Pay API v1 &mdash; Partner Integration Manual</h1>
-        <p>Server-to-Server Dynamic Bank Transfer Collections, Signed HMAC-SHA256 Webhooks, Reconciliation &amp; Settlement Architecture.</p>
+        <p>Server-to-Server Dynamic Bank Transfer Checkouts, Permanent Static Virtual Accounts, Signed HMAC-SHA256 Webhooks, Reconciliation &amp; Settlement Architecture.</p>
       </div>
       <div class="docs-hero-actions" style="display:flex;gap:10px;flex-wrap:wrap;">
         <button type="button" id="btn-print-docs" class="btn btn-ghost-dark btn-sm">Print / Save PDF</button>
@@ -512,6 +512,7 @@
       <a href="#auth" class="docs-chip">2. Auth &amp; Security</a>
       <a href="#fees" class="docs-chip">3. Fees</a>
       <a href="#endpoints" class="docs-chip">4. REST Endpoints</a>
+      <a href="#static-accounts" class="docs-chip">4B. Static Virtual Accounts</a>
       <a href="#webhooks" class="docs-chip">5. Webhooks</a>
       <a href="#exceptions" class="docs-chip">6. Exceptions</a>
       <a href="#settlements" class="docs-chip">7. Settlements</a>
@@ -519,10 +520,14 @@
       <a href="#checklist" class="docs-chip">9. Go-Live Checklist</a>
     </nav>
 
-    <!-- CORE SPECS & SECTION 1 -->
+    <!-- SECTION 1 -->
     <section id="overview" class="card doc-block">
-      <h2>1. Architecture Overview &amp; Payment Flow</h2>
-      <p>BRYT Pay API v1 provides a server-to-server bank transfer collection gateway (Flow B). Rather than redirecting customers away from your checkout experience, your backend initializes a payment with BRYT Pay, receives a dedicated single-use Nigerian virtual account number, and displays those transfer instructions directly inside your application.</p>
+      <h2>1. Architecture Overview &amp; Collection Modes</h2>
+      <p>BRYT Pay API v1 provides two server-to-server Nigerian bank transfer collection rails inside one unified API, wallet, and webhook pipeline:</p>
+      <ul class="flow-list" style="margin-bottom:14px;">
+        <li><strong>Dynamic Checkouts (<code class="inline">POST /payments/initialize</code>):</strong> Single-use, expiring bank accounts ideal for e-commerce, school portals, ticketing, and one-off invoices (<strong>1.5% capped at ₦2,000</strong>; merchant or customer fee bearer).</li>
+        <li><strong>Permanent Static Virtual Accounts (<code class="inline">POST /virtual-accounts/static</code>):</strong> Reusable, permanent Aella MFB bank accounts branded <code class="inline">BRYT Pay {YourPlatform} {CustomerFirstName}</code> &mdash; built for VTU platforms, wallets, and recurring customer funding (<strong>1.3% capped at ₦1,000</strong>; BVN required per CBN rules).</li>
+      </ul>
 
       <div class="table-wrap">
         <table>
@@ -531,14 +536,14 @@
             <tr><td><strong>API Base URL</strong></td><td><code class="inline">https://brytpay.name.ng/api/v1</code></td></tr>
             <tr><td><strong>Developer Portal</strong></td><td><code class="inline">https://developer.brytpay.name.ng/portal</code></td></tr>
             <tr><td><strong>Protocol &amp; Format</strong></td><td>HTTPS (TLS) only; JSON request and response bodies (<code class="inline">application/json; charset=utf-8</code>)</td></tr>
-            <tr><td><strong>Supported Currency</strong></td><td>Nigerian Naira (<code class="inline">NGN</code>) &mdash; Min ₦100.00, Max ₦5,000,000.00 (up to 2 decimal places)</td></tr>
+            <tr><td><strong>Supported Currency</strong></td><td>Nigerian Naira (<code class="inline">NGN</code>) &mdash; Dynamic: ₦100.00 to ₦5,000,000.00 &bull; Static VA deposits: &ge; ₦10.00</td></tr>
             <tr><td><strong>Authentication</strong></td><td>Bearer Secret API Key (<code class="inline">bryt_test_sk_...</code> / <code class="inline">bryt_live_sk_...</code>) + Optional/Enforced Inbound HMAC</td></tr>
             <tr><td><strong>Payload Limits</strong></td><td>Max request body: 64 KB (65,536 bytes) &bull; Max <code class="inline">metadata</code> object: 4 KB (4,096 bytes)</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h3>6-Step Flow B Lifecycle</h3>
+      <h3>6-Step Dynamic Checkout Lifecycle</h3>
       <ol class="flow-list">
         <li><strong>Initialize Payment:</strong> Your backend sends <code class="inline">POST /payments/initialize</code> with an <code class="inline">Idempotency-Key</code> and your trusted order amount. Never accept prices directly from client browsers.</li>
         <li><strong>Display Instructions:</strong> Present the returned <code class="inline">bank_name</code>, <code class="inline">account_number</code>, <code class="inline">account_name</code>, exact <code class="inline">amount_to_pay</code>, and <code class="inline">expires_at</code> countdown to the customer.</li>
@@ -563,16 +568,16 @@
       </div>
 
       <h3>Environment Isolation</h3>
-      <p>Test keys (<code class="inline">bryt_test_sk_...</code>) operate exclusively in Sandbox mode with simulated virtual accounts, sandbox wallets, and sandbox webhooks. Live keys (<code class="inline">bryt_live_sk_...</code>) process real NGN transfers and require your partner account to be in <code class="inline">active</code> status. Cross-environment payment lookups return <code class="inline">404 PAYMENT_NOT_FOUND</code>.</p>
+      <p>Test keys (<code class="inline">bryt_test_sk_...</code>) operate exclusively in Sandbox mode with simulated dynamic &amp; static virtual accounts, sandbox wallets, and sandbox webhooks. Live keys (<code class="inline">bryt_live_sk_...</code>) process real NGN transfers and require your partner account to be in <code class="inline">active</code> status. Cross-environment lookups return <code class="inline">404</code>.</p>
 
       <h3>Least-Privilege Scopes</h3>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Scope</th><th>Authorized Endpoints</th><th>Purpose</th></tr></thead>
           <tbody>
-            <tr><td><code class="inline">payments:write</code></td><td><code class="inline">POST /payments/initialize</code>, <code class="inline">POST /sandbox/payments/{ref}/simulate</code></td><td>Create dynamic bank transfers and run sandbox simulations</td></tr>
-            <tr><td><code class="inline">payments:read</code></td><td><code class="inline">GET /payments/verify/{reference}</code></td><td>Verify authoritative payment state</td></tr>
-            <tr><td><code class="inline">transactions:read</code></td><td><code class="inline">GET /transactions</code>, <code class="inline">GET /transactions/{reference}</code></td><td>List and inspect historical collections</td></tr>
+            <tr><td><code class="inline">payments:write</code></td><td><code class="inline">POST /payments/initialize</code>, <code class="inline">POST /virtual-accounts/static</code>, <code class="inline">POST /sandbox/.../simulate</code></td><td>Create dynamic checkouts, provision permanent static virtual accounts, and run sandbox simulations</td></tr>
+            <tr><td><code class="inline">payments:read</code></td><td><code class="inline">GET /payments/verify/{ref}</code>, <code class="inline">GET /virtual-accounts</code>, <code class="inline">GET /virtual-accounts/{ref}</code></td><td>Verify payment state and list or inspect partner static virtual accounts</td></tr>
+            <tr><td><code class="inline">transactions:read</code></td><td><code class="inline">GET /transactions</code>, <code class="inline">GET /transactions/{reference}</code></td><td>List and inspect historical dynamic &amp; static collections</td></tr>
             <tr><td><code class="inline">balance:read</code></td><td><code class="inline">GET /balance</code></td><td>Read available and pending settlement balances</td></tr>
             <tr><td><code class="inline">webhooks:write</code></td><td><code class="inline">POST /webhooks/test</code></td><td>Trigger signed test webhook deliveries</td></tr>
           </tbody>
@@ -587,7 +592,8 @@
           <tbody>
             <tr><td>Pre-Auth IP Burst</td><td>120 req / 60s</td><td><code class="inline">429 IP_RATE_LIMIT_EXCEEDED</code></td></tr>
             <tr><td>Partner / API Key Quota</td><td>60 req / 60s (default; configurable)</td><td><code class="inline">429 RATE_LIMIT_EXCEEDED</code></td></tr>
-            <tr><td>Payment Initialization</td><td>30 req / 60s per environment</td><td><code class="inline">429 PAYMENT_INIT_RATE_LIMIT</code></td></tr>
+            <tr><td>Dynamic Payment Initialization</td><td>30 req / 60s per environment</td><td><code class="inline">429 PAYMENT_INIT_RATE_LIMIT</code></td></tr>
+            <tr><td>Static Virtual Account Creation</td><td>20 req / 60s per environment</td><td><code class="inline">429 VIRTUAL_ACCOUNT_RATE_LIMIT</code></td></tr>
             <tr><td>Test Webhook Dispatch</td><td>5 req / 60s per environment</td><td><code class="inline">429 WEBHOOK_TEST_RATE_LIMIT</code></td></tr>
             <tr><td>Failed Auth Lockout</td><td>15 failures / 900s (15 min)</td><td><code class="inline">429 AUTH_LOCKED_OUT</code></td></tr>
           </tbody>
@@ -610,15 +616,34 @@
 
     <!-- SECTION 3 -->
     <section id="fees" class="card doc-block">
-      <h2>3. Fee Calculation &amp; Fee Bearer Rules</h2>
-      <p>BRYT Pay applies your partner account's configured percentage fee (default <strong>1.5%</strong>, subject to any configured fee cap) to each settled collection. Your partner workspace defines a <code class="inline">default_fee_bearer</code> (<code class="inline">merchant</code> or <code class="inline">customer</code>) in <strong>Developer Portal &rarr; Settings</strong>. If per-payment override governance is enabled on your partner account, you may pass <code class="inline">fee_bearer</code> in <code class="inline">POST /payments/initialize</code>; otherwise passing a non-default value returns <code class="inline">403 FEE_BEARER_OVERRIDE_NOT_ALLOWED</code>.</p>
+      <h2>3. Fee Tiers, Caps &amp; Fee Bearer Rules</h2>
+      <p>BRYT Pay applies transparent, capped percentage fees depending on the collection rail. For <strong>Dynamic Checkouts</strong>, your workspace defines a <code class="inline">default_fee_bearer</code> (<code class="inline">merchant</code> or <code class="inline">customer</code>) in <strong>Developer Portal &rarr; Settings</strong>. For <strong>Static Virtual Accounts</strong>, fees are automatically deducted from each incoming transfer before crediting your partner settlement wallet.</p>
 
       <div class="table-wrap" style="margin-bottom:0;">
         <table>
-          <thead><tr><th>Fee Bearer</th><th>Formula (1.5% Rate)</th><th>Requested</th><th>Customer Pays</th><th>Partner Settles</th></tr></thead>
+          <thead><tr><th>Collection Rail</th><th>Default Rate &amp; Cap</th><th>Fee Bearer</th><th>Example on ₦10,000</th><th>Example on ₦200,000</th></tr></thead>
           <tbody>
-            <tr><td><code class="inline">merchant</code></td><td>Deducted from order amount</td><td>₦1,000.00</td><td>₦1,000.00</td><td><strong>₦985.00</strong></td></tr>
-            <tr><td><code class="inline">customer</code></td><td>Added on top of order amount</td><td>₦1,000.00</td><td>₦1,015.00</td><td><strong>₦1,000.00</strong></td></tr>
+            <tr>
+              <td><strong>Dynamic Checkout</strong></td>
+              <td><strong>1.5%</strong> capped at <strong>₦2,000</strong></td>
+              <td><code class="inline">merchant</code></td>
+              <td>Fee: ₦150.00 &rarr; Settle: <strong>₦9,850.00</strong></td>
+              <td>Fee: ₦2,000.00 (cap) &rarr; Settle: <strong>₦198,000.00</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Dynamic Checkout</strong></td>
+              <td><strong>1.5%</strong> capped at <strong>₦2,000</strong></td>
+              <td><code class="inline">customer</code></td>
+              <td>Customer pays ₦10,150.00 &rarr; Settle: <strong>₦10,000.00</strong></td>
+              <td>Customer pays ₦202,000.00 &rarr; Settle: <strong>₦200,000.00</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Static Virtual Account</strong></td>
+              <td><strong>1.3%</strong> capped at <strong>₦1,000</strong></td>
+              <td><code class="inline">merchant</code> (auto-deducted)</td>
+              <td>Fee: ₦130.00 &rarr; Settle: <strong>₦9,870.00</strong></td>
+              <td>Fee: ₦1,000.00 (cap) &rarr; Settle: <strong>₦199,000.00</strong></td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -643,7 +668,7 @@
             <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/auth/me</span></div>
             <span class="pill pill-blue">4.2 Bearer Key</span>
           </div>
-          <p style="margin-bottom:0;">Validates your API key and returns partner configuration (<code class="inline">id</code>, <code class="inline">name</code>, <code class="inline">slug</code>, <code class="inline">status</code>, <code class="inline">fee_percent</code>, <code class="inline">fee_cap</code>, <code class="inline">default_fee_bearer</code>, <code class="inline">allow_fee_bearer_override</code>), effective scopes, and <code class="inline">hmac_verified</code>.</p>
+          <p style="margin-bottom:0;">Validates your API key and returns partner configuration (<code class="inline">fee_percent</code>, <code class="inline">fee_cap</code>, <code class="inline">static_fee_percent</code>, <code class="inline">static_fee_cap</code>, <code class="inline">default_fee_bearer</code>, <code class="inline">allow_fee_bearer_override</code>), effective scopes, and <code class="inline">hmac_verified</code>.</p>
         </div>
       </div>
 
@@ -651,9 +676,9 @@
       <div class="endpoint-item">
         <div class="endpoint-head">
           <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/payments/initialize</span></div>
-          <span class="pill pill-blue">4.3 Scope: payments:write</span>
+          <span class="pill pill-blue">4.3 Dynamic Checkout &bull; payments:write</span>
         </div>
-        <p>Provisions a dedicated temporary bank transfer account for a customer checkout. Requires the <code class="inline">Idempotency-Key</code> header (8&ndash;128 chars matching <code class="inline">[A-Za-z0-9._:-]</code>). Retrying an identical request with the same key returns the cached response with header <code class="inline">X-Idempotency-Replayed: true</code>; reusing a key with modified parameters returns <code class="inline">409 IDEMPOTENCY_CONFLICT</code>.</p>
+        <p>Provisions a dedicated temporary bank transfer account (powered by Aella MFB primary with automatic fallback) for a single checkout. Requires the <code class="inline">Idempotency-Key</code> header (8&ndash;128 chars matching <code class="inline">[A-Za-z0-9._:-]</code>). Retrying an identical request with the same key returns the cached response with header <code class="inline">X-Idempotency-Replayed: true</code>.</p>
 
         <div class="table-wrap">
           <table>
@@ -683,12 +708,11 @@ Idempotency-Key: order_1001_attempt_1
 Content-Type: application/json
 
 {
-  "amount": 1000,
+  "amount": 5000,
   "currency": "NGN",
   "customer_email": "amina@campus.edu.ng",
   "customer_name": "Amina Musa",
   "partner_reference": "ORD_2026_1001",
-  "fee_bearer": "merchant",
   "metadata": { "item_id": "ticket_basic" }
 }
 
@@ -697,56 +721,136 @@ Content-Type: application/json
   "success": true,
   "message": "Payment initialized successfully.",
   "data": {
-    "reference": "BRYT_TEST_1795780624609_F03E2AB2",
+    "reference": "BRYT_LIVE_1795780624609_F03E2AB2",
     "partner_reference": "ORD_2026_1001",
-    "environment": "test",
+    "payment_type": "dynamic_checkout",
+    "environment": "live",
     "status": "pending",
     "currency": "NGN",
-    "requested_amount": 1000,
+    "requested_amount": 5000,
     "fee_bearer": "merchant",
     "fee_percent": 1.5,
-    "fee_amount": 15,
-    "expected_amount": 1000,
-    "net_amount": 985,
+    "fee_amount": 75,
+    "expected_amount": 5000,
+    "net_amount": 4925,
     "amount_received": 0,
-    "is_overpaid": false,
-    "overpaid_amount": 0,
     "payment_instructions": {
       "method": "bank_transfer",
-      "bank_name": "BRYT Sandbox Bank",
-      "account_number": "9948102934",
-      "account_name": "BRYT TEST/AMINA MUSA",
-      "amount_to_pay": 1000,
-      "expires_at": "2026-11-27T13:28:00.000Z"
-    },
-    "customer": {
-      "email": "amina@campus.edu.ng",
-      "name": "Amina Musa",
-      "phone": null
-    },
-    "metadata": { "item_id": "ticket_basic" },
-    "paid_at": null,
-    "created_at": "2026-11-27T12:58:00.000Z"
+      "bank_name": "Aella Microfinance Bank",
+      "account_number": "0328098716",
+      "account_name": "BRYT Pay Checkout",
+      "amount_to_pay": 5000,
+      "expires_at": "2026-12-25T13:28:00.000Z"
+    }
   },
   "request_id": "req_7f53c5082bec4da785cc8bde05bf48ce"
 }</pre>
         </div>
       </div>
 
-      <!-- 4.4 - 4.6 -->
+      <!-- 4B: STATIC VIRTUAL ACCOUNTS -->
+      <div id="static-accounts" class="endpoint-item" style="border-color:#BFDBFE;background:#F8FBFF;">
+        <div class="endpoint-head">
+          <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/virtual-accounts/static</span></div>
+          <span class="pill pill-green">4.4 Permanent Static VA &bull; 1.3% (Cap ₦1,000) &bull; payments:write</span>
+        </div>
+        <p>Creates a permanent, reusable Nigerian bank account (Aella Microfinance Bank in Live Mode) branded <code class="inline">BRYT Pay {YourPlatformName} {CustomerFirstName}</code>. Ideal for VTU platforms and customer wallets. Requires the <code class="inline">Idempotency-Key</code> header. <strong>Privacy guarantee:</strong> Your customer's BVN is forwarded strictly to the regulated bank for CBN KYC verification and is <em>never</em> stored in BRYT Pay databases or logs.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Field</th><th>Type</th><th>Required</th><th>Validation &amp; Description</th></tr></thead>
+            <tbody>
+              <tr><td><code class="inline">first_name</code></td><td>string</td><td>Yes</td><td>Customer's legal first name (letters only, 2&ndash;50 chars)</td></tr>
+              <tr><td><code class="inline">last_name</code></td><td>string</td><td>Yes</td><td>Customer's legal last name (letters only, 2&ndash;50 chars)</td></tr>
+              <tr><td><code class="inline">email</code></td><td>string</td><td>Yes</td><td>Valid customer email address (max 120 chars; alias <code class="inline">customer_email</code> accepted)</td></tr>
+              <tr><td><code class="inline">bvn</code></td><td>string</td><td>Yes</td><td>Customer's 11-digit Bank Verification Number (real BVN required in Live Mode; any 11 digits in Sandbox)</td></tr>
+              <tr><td><code class="inline">dob</code></td><td>string</td><td>Yes</td><td>Date of birth in <code class="inline">YYYY-MM-DD</code> format (alias <code class="inline">date_of_birth</code> accepted)</td></tr>
+              <tr><td><code class="inline">gender</code></td><td>string</td><td>Yes</td><td><code class="inline">"Male"</code> or <code class="inline">"Female"</code></td></tr>
+              <tr><td><code class="inline">phone</code></td><td>string</td><td>No</td><td>Customer phone number (digits and +, max 20 chars)</td></tr>
+              <tr><td><code class="inline">partner_reference</code></td><td>string</td><td>No</td><td>Your unique user/wallet ID (3&ndash;80 chars). Prevents creating duplicate accounts for the same user.</td></tr>
+              <tr><td><code class="inline">metadata</code></td><td>object</td><td>No</td><td>Arbitrary JSON object echoed back on every <code class="inline">virtual_account.credited</code> webhook (max 4 KB)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-window">
+          <div class="code-window-bar">
+            <span class="mono">Create Static VA Request &amp; Response (HTTP 201 Created)</span>
+            <button type="button" class="btn-copy-code" data-copy-target="static-va-sample-code">Copy</button>
+          </div>
+          <pre id="static-va-sample-code" class="code-pre">// Sample Request
+POST https://brytpay.name.ng/api/v1/virtual-accounts/static
+Authorization: Bearer bryt_live_sk_YOUR_SECRET_KEY
+Idempotency-Key: va_user_8821_attempt_1
+Content-Type: application/json
+
+{
+  "first_name": "Joseph",
+  "last_name": "Ikhuoria",
+  "email": "joseph@example.com",
+  "phone": "08012345678",
+  "bvn": "22200000000",
+  "dob": "2000-02-01",
+  "gender": "Male",
+  "partner_reference": "USER_8821",
+  "metadata": { "user_id": "8821" }
+}
+
+// Sample Response (HTTP 201 Created)
+{
+  "success": true,
+  "message": "Static virtual account created successfully.",
+  "data": {
+    "reference": "BRYT_VA_LIVE_1795780624609_A1B2C3D4",
+    "partner_reference": "USER_8821",
+    "environment": "live",
+    "status": "active",
+    "currency": "NGN",
+    "bank_name": "Aella Microfinance Bank",
+    "bank_code": "090614",
+    "account_number": "0327519650",
+    "account_name": "BRYT Pay CampusPlus Joseph",
+    "pricing": { "fee_percent": 1.3, "fee_cap": 1000 },
+    "customer": {
+      "first_name": "Joseph",
+      "last_name": "Ikhuoria",
+      "name": "Joseph Ikhuoria",
+      "email": "joseph@example.com",
+      "phone": "08012345678"
+    },
+    "metadata": { "user_id": "8821" },
+    "created_at": "2026-12-25T20:44:31.833Z"
+  },
+  "request_id": "req_4b89c1d2e3f445a6b7c8d9e0f1a2b3c4"
+}</pre>
+        </div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div style="background:#FFFFFF;border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:14px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/virtual-accounts</span></div>
+            <p style="margin-bottom:0;font-size:0.8rem;">Scope: <code class="inline">payments:read</code>. Paginated list of your static virtual accounts. Query params: <code class="inline">page</code>, <code class="inline">limit</code> (1&ndash;100), optional <code class="inline">status</code> (<code class="inline">active</code> | <code class="inline">disabled</code>). Single lookup: <code class="inline">GET /virtual-accounts/{reference}</code> (accepts BRYT ref, <code class="inline">partner_reference</code>, or 10-digit <code class="inline">account_number</code>).</p>
+          </div>
+          <div style="background:#FFFFFF;border:1px solid var(--border-color);border-radius:var(--radius-sm);padding:14px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/sandbox/virtual-accounts/{ref}/simulate</span></div>
+            <p style="margin-bottom:0;font-size:0.8rem;"><strong>Test Keys Only</strong> (<code class="inline">payments:write</code>). Simulates a repeat customer bank transfer into a sandbox static VA (<code class="inline">{ "amount": 50000 }</code>), settles at 1.3% (cap ₦1,000), and dispatches a signed <code class="inline">virtual_account.credited</code> webhook.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4.5 - 4.8 -->
       <div class="grid-2" style="margin-bottom:14px;">
         <div class="endpoint-item" style="margin-bottom:0;">
           <div class="endpoint-head">
             <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/payments/verify/{reference}</span></div>
-            <span class="pill pill-blue">4.4 payments:read</span>
+            <span class="pill pill-blue">4.5 payments:read</span>
           </div>
-          <p style="margin-bottom:0;">Retrieves the authoritative payment object by either BRYT Pay's reference or your <code class="inline">partner_reference</code> within the active key's environment. Pending payments past <code class="inline">expires_at</code> automatically transition to <code class="inline">"expired"</code>.</p>
+          <p style="margin-bottom:0;">Retrieves the authoritative payment object by either BRYT Pay's reference or your <code class="inline">partner_reference</code> within the active key's environment. Pending dynamic payments past <code class="inline">expires_at</code> automatically transition to <code class="inline">"expired"</code>.</p>
         </div>
 
         <div class="endpoint-item" style="margin-bottom:0;">
           <div class="endpoint-head">
             <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/balance</span></div>
-            <span class="pill pill-blue">4.6 balance:read</span>
+            <span class="pill pill-blue">4.7 balance:read</span>
           </div>
           <p style="margin-bottom:0;">Returns the partner wallet summary for the active environment: <code class="inline">environment</code>, <code class="inline">currency ("NGN")</code>, <code class="inline">available_balance</code>, <code class="inline">pending_withdrawal_balance</code>, <code class="inline">total_collected</code>, <code class="inline">total_fees</code>, and <code class="inline">updated_at</code>.</p>
         </div>
@@ -756,27 +860,27 @@ Content-Type: application/json
         <div class="endpoint-item" style="margin-bottom:0;">
           <div class="endpoint-head">
             <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-get">GET</span><span class="endpoint-path">/transactions</span></div>
-            <span class="pill pill-blue">4.5 transactions:read</span>
+            <span class="pill pill-blue">4.6 transactions:read</span>
           </div>
-          <p style="margin-bottom:0;">Paginated list sorted newest first. Query params: <code class="inline">page</code> (default 1), <code class="inline">limit</code> (1&ndash;100, default 20), optional <code class="inline">status</code> (<code class="inline">pending</code>, <code class="inline">paid</code>, <code class="inline">underpaid</code>, <code class="inline">failed</code>, <code class="inline">expired</code>). Single lookup: <code class="inline">GET /transactions/{reference}</code> (returns <code class="inline">404 TRANSACTION_NOT_FOUND</code> if out of workspace/environment).</p>
+          <p style="margin-bottom:0;">Paginated list of both dynamic checkouts and static VA deposits sorted newest first. Query params: <code class="inline">page</code> (default 1), <code class="inline">limit</code> (1&ndash;100, default 20), optional <code class="inline">status</code>. Single lookup: <code class="inline">GET /transactions/{reference}</code>.</p>
         </div>
 
         <div class="endpoint-item" style="margin-bottom:0;">
           <div class="endpoint-head">
             <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/webhooks/test</span></div>
-            <span class="pill pill-blue">4.8 webhooks:write</span>
+            <span class="pill pill-blue">4.9 webhooks:write</span>
           </div>
           <p style="margin-bottom:0;">Enqueues and immediately dispatches a signed <code class="inline">webhook.test</code> event to all active webhook endpoints configured in the key's environment. Returns <code class="inline">404 NO_ACTIVE_WEBHOOK_ENDPOINT</code> if none are registered.</p>
         </div>
       </div>
 
-      <!-- 4.7 Simulate -->
+      <!-- 4.8 Simulate Dynamic -->
       <div class="endpoint-item" style="margin-bottom:0;">
         <div class="endpoint-head">
           <div style="display:flex;align-items:center;gap:8px;"><span class="method-badge method-post">POST</span><span class="endpoint-path">/sandbox/payments/{reference}/simulate</span></div>
-          <span class="pill pill-amber">4.7 Test Keys Only &bull; payments:write</span>
+          <span class="pill pill-amber">4.8 Test Keys Only &bull; payments:write</span>
         </div>
-        <p>Simulates bank transfer outcomes in Sandbox mode and dispatches signed webhooks to your Test endpoints. Calling with a Live key returns <code class="inline">403 SANDBOX_ONLY_ENDPOINT</code>; simulating an already finalized payment returns <code class="inline">409 PAYMENT_ALREADY_FINALIZED</code>.</p>
+        <p>Simulates dynamic checkout outcomes in Sandbox mode and dispatches signed webhooks to your Test endpoints. Calling with a Live key returns <code class="inline">403 SANDBOX_ONLY_ENDPOINT</code>; simulating an already finalized payment returns <code class="inline">409 PAYMENT_ALREADY_FINALIZED</code>.</p>
         <div class="code-window">
           <div class="code-window-bar">
             <span class="mono">Request Body</span>
@@ -797,7 +901,7 @@ Content-Type: application/json
       <p>Deliveries time out after 8 seconds and expect any <code class="inline">2xx</code> HTTP status. Failed deliveries retry automatically using exponential backoff (<code class="inline">1m &rarr; 5m &rarr; 15m &rarr; 1h &rarr; 6h</code>) before moving to <code class="inline">dead_letter</code>. You can inspect delivery history and trigger manual <strong>Replay</strong> at any time in the Developer Portal.</p>
 
       <div class="callout">
-        <strong>Mandatory Webhook Security Contract:</strong> Every outbound BRYT Pay webhook is signed using HMAC-SHA256 over the exact canonical string <code class="inline">{X-BRYT-Timestamp}.{X-BRYT-Event-Id}.{raw_request_body}</code> with your endpoint's <code class="inline">whsec_...</code> signing secret. Always verify: (1) timestamp within &plusmn;300 seconds, (2) constant-time HMAC match against <code class="inline">v1=</code> or <code class="inline">v1_prev=</code>, (3) <code class="inline">payload.id === X-BRYT-Event-Id</code>, and (4) deduplication on <code class="inline">event_id</code> before fulfilling any order. Fulfill strictly on <code class="inline">payment.successful</code>.
+        <strong>Mandatory Webhook Security Contract:</strong> Every outbound BRYT Pay webhook is signed using HMAC-SHA256 over the exact canonical string <code class="inline">{X-BRYT-Timestamp}.{X-BRYT-Event-Id}.{raw_request_body}</code> with your endpoint's <code class="inline">whsec_...</code> signing secret. Always verify: (1) timestamp within &plusmn;300 seconds, (2) constant-time HMAC match against <code class="inline">v1=</code> or <code class="inline">v1_prev=</code>, (3) <code class="inline">payload.id === X-BRYT-Event-Id</code>, and (4) deduplication on <code class="inline">event_id</code>. Fulfill dynamic orders strictly on <code class="inline">payment.successful</code> and credit customer wallets strictly on <code class="inline">virtual_account.credited</code>.
       </div>
 
       <div class="grid-2">
@@ -807,7 +911,7 @@ Content-Type: application/json
             <table>
               <thead><tr><th>Header</th><th>Description</th></tr></thead>
               <tbody>
-                <tr><td><code class="inline">X-BRYT-Event-Id</code></td><td>Unique immutable event ID (e.g. <code class="inline">evt_BRYT_LIVE_..._paid</code>). Use as idempotency key.</td></tr>
+                <tr><td><code class="inline">X-BRYT-Event-Id</code></td><td>Unique immutable event ID. Store with a <code class="inline">UNIQUE</code> constraint for idempotency.</td></tr>
                 <tr><td><code class="inline">X-BRYT-Event-Type</code></td><td>Event type name from the Event Catalog.</td></tr>
                 <tr><td><code class="inline">X-BRYT-Timestamp</code></td><td>Unix epoch timestamp (seconds) when signed.</td></tr>
                 <tr><td><code class="inline">X-BRYT-Signature</code></td><td><code class="inline">v1=&lt;hex&gt;</code>; during 24-hour rotation includes <code class="inline">,v1_prev=&lt;hex&gt;</code>.</td></tr>
@@ -825,9 +929,10 @@ Content-Type: application/json
             <table>
               <thead><tr><th>Event Type</th><th>Trigger &amp; Partner Action</th></tr></thead>
               <tbody>
-                <tr><td><code class="inline">payment.successful</code></td><td>Exact payment, overpayment, or BRYT Admin partial-credit reconciliation completed. <strong>Safe to fulfill order.</strong></td></tr>
-                <tr><td><code class="inline">payment.failed</code></td><td>Payment failed or received an underpayment (<code class="inline">failure_reason: "UNDERPAYMENT"</code>). Block customer access.</td></tr>
-                <tr><td><code class="inline">payment.expired</code></td><td>Temporary virtual account expired without payment. Keep order locked.</td></tr>
+                <tr><td><code class="inline">payment.successful</code></td><td>Dynamic checkout paid, overpaid, or partial-credit reconciled. <strong>Safe to fulfill order.</strong></td></tr>
+                <tr><td><code class="inline">virtual_account.credited</code></td><td>Incoming deposit settled on a partner Static Virtual Account (includes <code class="inline">virtual_account</code>, <code class="inline">sender</code>, <code class="inline">amount_received</code>, <code class="inline">fee_amount</code>, <code class="inline">net_amount</code>). <strong>Safe to credit customer wallet.</strong></td></tr>
+                <tr><td><code class="inline">payment.failed</code></td><td>Dynamic payment failed or received an underpayment (<code class="inline">failure_reason: "UNDERPAYMENT"</code>). Block access.</td></tr>
+                <tr><td><code class="inline">payment.expired</code></td><td>Temporary dynamic account expired without payment. Keep order locked.</td></tr>
                 <tr><td><code class="inline">withdrawal.paid</code></td><td>Live settlement withdrawal paid to your verified bank account (includes <code class="inline">external_transfer_ref</code>).</td></tr>
                 <tr><td><code class="inline">webhook.test</code></td><td>Triggered manually via <code class="inline">POST /webhooks/test</code> to validate connectivity and HMAC verification.</td></tr>
               </tbody>
@@ -923,7 +1028,7 @@ def verify_bryt_webhook(raw_body: str, headers: dict, secret: str) -&gt; bool:
     <div class="grid-2" style="margin-bottom:24px;">
       <section id="exceptions" class="card doc-block" style="margin-bottom:0;">
         <h2>6. Payment Exceptions &amp; Reconciliation</h2>
-        <p>Bank transfers are customer-initiated, so customers occasionally transfer less or more than <code class="inline">expected_amount</code>. BRYT Pay handles both cases deterministically:</p>
+        <p>For Dynamic Checkouts, customers occasionally transfer less or more than <code class="inline">expected_amount</code>. BRYT Pay handles both cases deterministically (Static Virtual Accounts accept any deposit &ge; ₦10.00):</p>
         <div class="callout callout-warn">
           <strong>Underpayment (<code class="inline">amount_received &lt; expected_amount</code>):</strong> Status becomes <code class="inline">underpaid</code>, your partner wallet is credited ₦0.00, and BRYT Pay dispatches <code class="inline">payment.failed</code> with <code class="inline">failure_reason: "UNDERPAYMENT"</code>. Keep customer access locked. BRYT Admin reviews the exception and either: (a) <strong>Credits Partial</strong> &mdash; settling the received amount minus fees and firing a fresh signed <code class="inline">payment.successful</code> event with <code class="inline">manually_reconciled: true</code>, or (b) <strong>Marks Refunded</strong> &mdash; closing the payment as failed once refunded to the sender.
         </div>
@@ -939,7 +1044,7 @@ def verify_bryt_webhook(raw_body: str, headers: dict, secret: str) -&gt; bool:
           <table>
             <thead><tr><th>Policy Rule</th><th>Specification</th></tr></thead>
             <tbody>
-              <tr><td><strong>Source Balance</strong></td><td>Live Available Balance only (Test balances cannot be withdrawn)</td></tr>
+              <tr><td><strong>Source Balance</strong></td><td>Live Available Balance only (combines settled Dynamic &amp; Static VA collections)</td></tr>
               <tr><td><strong>Minimum &amp; Fee</strong></td><td>Minimum ₦1,000.00 &bull; Flat ₦50.00 bank transfer fee deducted per payout</td></tr>
               <tr><td><strong>Operating Window</strong></td><td>Daily 9:00 AM &ndash; 10:00 PM WAT</td></tr>
               <tr><td><strong>Rate &amp; Queue Guards</strong></td><td>1-hour cooldown between requests &bull; Max 2 active pending/processing withdrawals</td></tr>
@@ -958,16 +1063,16 @@ def verify_bryt_webhook(raw_body: str, headers: dict, secret: str) -&gt; bool:
         <table>
           <thead><tr><th>HTTP</th><th>Error Codes</th><th>Cause &amp; Recommended Partner Action</th></tr></thead>
           <tbody>
-            <tr><td><strong>400</strong></td><td><code class="inline">INVALID_JSON</code>, <code class="inline">INVALID_AMOUNT</code>, <code class="inline">UNSUPPORTED_CURRENCY</code>, <code class="inline">INVALID_CUSTOMER_EMAIL</code>, <code class="inline">INVALID_CUSTOMER_NAME</code>, <code class="inline">INVALID_METADATA</code>, <code class="inline">METADATA_TOO_LARGE</code>, <code class="inline">INVALID_FEE_BEARER</code>, <code class="inline">INVALID_IDEMPOTENCY_KEY</code>, <code class="inline">INVALID_STATUS_FILTER</code>, <code class="inline">INVALID_PARTNER_REFERENCE</code></td><td>Request validation failed. Inspect <code class="inline">message</code> and fix payload or header constraints before retrying.</td></tr>
+            <tr><td><strong>400</strong></td><td><code class="inline">INVALID_JSON</code>, <code class="inline">INVALID_AMOUNT</code>, <code class="inline">UNSUPPORTED_CURRENCY</code>, <code class="inline">INVALID_CUSTOMER_EMAIL</code>, <code class="inline">INVALID_CUSTOMER_NAME</code>, <code class="inline">INVALID_FIRST_NAME</code>, <code class="inline">INVALID_LAST_NAME</code>, <code class="inline">INVALID_EMAIL</code>, <code class="inline">INVALID_BVN</code>, <code class="inline">INVALID_DOB</code>, <code class="inline">INVALID_GENDER</code>, <code class="inline">IDENTITY_VERIFICATION_FAILED</code>, <code class="inline">INVALID_METADATA</code>, <code class="inline">METADATA_TOO_LARGE</code>, <code class="inline">INVALID_FEE_BEARER</code>, <code class="inline">INVALID_IDEMPOTENCY_KEY</code>, <code class="inline">INVALID_STATUS_FILTER</code>, <code class="inline">INVALID_PARTNER_REFERENCE</code></td><td>Request validation or BVN KYC check failed. Inspect <code class="inline">message</code> and fix payload or header constraints before retrying.</td></tr>
             <tr><td><strong>401</strong></td><td><code class="inline">MISSING_API_KEY</code>, <code class="inline">INVALID_API_KEY</code>, <code class="inline">API_KEY_REVOKED</code>, <code class="inline">API_KEY_EXPIRED</code></td><td>Check Bearer token formatting and verify the key has not been revoked in the Developer Portal.</td></tr>
             <tr><td><strong>401</strong></td><td><code class="inline">MISSING_SIGNATURE_HEADERS</code>, <code class="inline">EXPIRED_TIMESTAMP</code>, <code class="inline">INVALID_NONCE</code>, <code class="inline">SIGNING_NOT_CONFIGURED</code>, <code class="inline">INVALID_SIGNATURE</code>, <code class="inline">REPLAY_DETECTED</code></td><td>Inbound HMAC signing failed. Sync server clock (NTP), generate a fresh 16&ndash;128 char nonce, and verify canonical string formatting.</td></tr>
             <tr><td><strong>403</strong></td><td><code class="inline">INSUFFICIENT_SCOPE</code>, <code class="inline">FEE_BEARER_OVERRIDE_NOT_ALLOWED</code>, <code class="inline">SANDBOX_ONLY_ENDPOINT</code>, <code class="inline">PARTNER_SUSPENDED</code>, <code class="inline">PARTNER_NOT_ACTIVE</code></td><td>Permission or environment restriction. Use a key with the required scope, match partner settings, or contact BRYT support if suspended.</td></tr>
-            <tr><td><strong>404</strong></td><td><code class="inline">ENDPOINT_NOT_FOUND</code>, <code class="inline">PAYMENT_NOT_FOUND</code>, <code class="inline">TRANSACTION_NOT_FOUND</code>, <code class="inline">NO_ACTIVE_WEBHOOK_ENDPOINT</code></td><td>Resource does not exist in the active key's workspace or environment (Test vs. Live).</td></tr>
+            <tr><td><strong>404</strong></td><td><code class="inline">ENDPOINT_NOT_FOUND</code>, <code class="inline">PAYMENT_NOT_FOUND</code>, <code class="inline">VIRTUAL_ACCOUNT_NOT_FOUND</code>, <code class="inline">TRANSACTION_NOT_FOUND</code>, <code class="inline">NO_ACTIVE_WEBHOOK_ENDPOINT</code></td><td>Resource does not exist in the active key's workspace or environment (Test vs. Live).</td></tr>
             <tr><td><strong>405</strong></td><td><code class="inline">METHOD_NOT_ALLOWED</code></td><td>HTTP verb is not supported on this route (only <code class="inline">GET</code> and <code class="inline">POST</code> are accepted).</td></tr>
-            <tr><td><strong>409</strong></td><td><code class="inline">IDEMPOTENCY_CONFLICT</code>, <code class="inline">IDEMPOTENCY_IN_PROGRESS</code>, <code class="inline">DUPLICATE_PARTNER_REFERENCE</code>, <code class="inline">PAYMENT_ALREADY_FINALIZED</code></td><td>Generate a new <code class="inline">Idempotency-Key</code> when changing parameters, or back off briefly if an identical call is still in flight.</td></tr>
+            <tr><td><strong>409</strong></td><td><code class="inline">IDEMPOTENCY_CONFLICT</code>, <code class="inline">IDEMPOTENCY_IN_PROGRESS</code>, <code class="inline">DUPLICATE_PARTNER_REFERENCE</code>, <code class="inline">PAYMENT_ALREADY_FINALIZED</code>, <code class="inline">VIRTUAL_ACCOUNT_DISABLED</code></td><td>Generate a new <code class="inline">Idempotency-Key</code> when changing parameters, or back off briefly if an identical call is still in flight.</td></tr>
             <tr><td><strong>413 / 415</strong></td><td><code class="inline">PAYLOAD_TOO_LARGE</code>, <code class="inline">UNSUPPORTED_MEDIA_TYPE</code></td><td>Keep JSON bodies under 64 KB and always send <code class="inline">Content-Type: application/json</code>.</td></tr>
-            <tr><td><strong>429</strong></td><td><code class="inline">IP_RATE_LIMIT_EXCEEDED</code>, <code class="inline">AUTH_LOCKED_OUT</code>, <code class="inline">RATE_LIMIT_EXCEEDED</code>, <code class="inline">PAYMENT_INIT_RATE_LIMIT</code>, <code class="inline">WEBHOOK_TEST_RATE_LIMIT</code></td><td>Honor the <code class="inline">Retry-After</code> header and apply exponential backoff before retrying.</td></tr>
-            <tr><td><strong>500&ndash;503</strong></td><td><code class="inline">PAYMENT_PROVIDER_UNAVAILABLE</code>, <code class="inline">SERVICE_UNAVAILABLE</code>, <code class="inline">INTERNAL_SERVER_ERROR</code></td><td>Transient upstream or service error. Retry safely with the same <code class="inline">Idempotency-Key</code> and log <code class="inline">request_id</code>.</td></tr>
+            <tr><td><strong>429</strong></td><td><code class="inline">IP_RATE_LIMIT_EXCEEDED</code>, <code class="inline">AUTH_LOCKED_OUT</code>, <code class="inline">RATE_LIMIT_EXCEEDED</code>, <code class="inline">PAYMENT_INIT_RATE_LIMIT</code>, <code class="inline">VIRTUAL_ACCOUNT_RATE_LIMIT</code>, <code class="inline">WEBHOOK_TEST_RATE_LIMIT</code></td><td>Honor the <code class="inline">Retry-After</code> header and apply exponential backoff before retrying.</td></tr>
+            <tr><td><strong>500&ndash;503</strong></td><td><code class="inline">PAYMENT_PROVIDER_UNAVAILABLE</code>, <code class="inline">VIRTUAL_ACCOUNT_PROVIDER_UNAVAILABLE</code>, <code class="inline">SERVICE_UNAVAILABLE</code>, <code class="inline">INTERNAL_SERVER_ERROR</code></td><td>Transient upstream or service error. Retry safely with the same <code class="inline">Idempotency-Key</code> and log <code class="inline">request_id</code>.</td></tr>
           </tbody>
         </table>
       </div>
@@ -983,24 +1088,24 @@ def verify_bryt_webhook(raw_body: str, headers: dict, secret: str) -&gt; bool:
         <a href="/portal" class="btn btn-primary btn-sm">Open Partner Portal &rarr;</a>
       </div>
       <ol class="checklist">
-        <li><span class="check-num">1</span><span>Complete Sandbox integration testing for exact payments, underpayments, overpayments, expired accounts, and idempotency retries using <code class="inline">bryt_test_sk_...</code>.</span></li>
+        <li><span class="check-num">1</span><span>Complete Sandbox integration testing for dynamic checkouts and/or static virtual accounts (<code class="inline">virtual_account.credited</code>), plus idempotency retries using <code class="inline">bryt_test_sk_...</code>.</span></li>
         <li><span class="check-num">2</span><span>Verify and save your 10-digit Nigerian settlement bank account and preferred default fee bearer in <strong>Developer Portal &rarr; Settings</strong>.</span></li>
         <li><span class="check-num">3</span><span>Toggle the Developer Portal to <strong>Live Mode</strong>, generate a least-privilege <code class="inline">bryt_live_sk_...</code> key, and store it strictly in your server's encrypted secret manager.</span></li>
-        <li><span class="check-num">4</span><span>Register your production HTTPS webhook URL in <strong>Live Mode &rarr; Webhooks</strong> and store the returned Live <code class="inline">whsec_...</code> signing secret on your server.</span></li>
+        <li><span class="check-num">4</span><span>Register your production HTTPS webhook URL in <strong>Live Mode &rarr; Webhooks</strong> (with <code class="inline">payment.successful</code> and <code class="inline">virtual_account.credited</code> enabled) and store the returned Live <code class="inline">whsec_...</code> secret on your server.</span></li>
         <li><span class="check-num">5</span><span>Confirm your webhook handler verifies <code class="inline">"{timestamp}.{event_id}.{raw_body}"</code> using constant-time HMAC-SHA256 comparison, rejects timestamps older than 5 minutes, and supports both <code class="inline">v1=</code> and <code class="inline">v1_prev=</code>.</span></li>
-        <li><span class="check-num">6</span><span>Enforce a <code class="inline">UNIQUE</code> database constraint on processed <code class="inline">event_id</code> values and unlock orders strictly on <code class="inline">payment.successful</code> (never on <code class="inline">payment.failed</code> or <code class="inline">payment.expired</code>).</span></li>
+        <li><span class="check-num">6</span><span>Enforce a <code class="inline">UNIQUE</code> database constraint on processed <code class="inline">event_id</code> values and credit orders/wallets strictly on <code class="inline">payment.successful</code> or <code class="inline">virtual_account.credited</code>.</span></li>
         <li><span class="check-num">7</span><span>Trigger <code class="inline">POST /api/v1/webhooks/test</code> in Live Mode and verify HTTP 200 delivery in the Developer Portal.</span></li>
         <li><span class="check-num">8</span><span>Run one small live end-to-end bank transfer (e.g. ₦200.00), confirm automatic webhook settlement and balance credit, and inspect the audit record in <strong>Payments</strong>.</span></li>
       </ol>
     </section>
   </main>
 
-  <!-- ===================== REPLICATED BRYT PAY FOOTER ===================== -->
+  <!-- ===================== FOOTER ===================== -->
   <footer class="bryt-footer" id="contact">
     <div class="footer-grid">
       <div class="footer-col">
         <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay Logo" class="footer-brand-logo" />
-        <p>Server-to-server dynamic bank transfer payment infrastructure engineered by BRYT Technologies for Nigerian apps, schools, marketplaces, and digital platforms.</p>
+        <p>Server-to-server dynamic bank transfer and permanent static virtual account infrastructure engineered by BRYT Technologies for Nigerian apps, VTU platforms, schools, and marketplaces.</p>
       </div>
       <div class="footer-col">
         <h4>Developers</h4>

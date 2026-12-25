@@ -48,6 +48,7 @@
 
     .hidden { display: none !important; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.8rem; }
+    .ref-wrap { word-break: break-word; overflow-wrap: anywhere; max-width: 240px; }
     .text-muted { color: var(--text-muted); font-size: 0.82rem; }
     .flex { display: flex; align-items: center; gap: 10px; }
     .flex-wrap { flex-wrap: wrap; }
@@ -220,7 +221,7 @@
     }
     .modal-content {
       background: var(--surface-white); border-radius: var(--radius-lg); width: 100%;
-      max-width: 600px; padding: 26px 24px; box-shadow: var(--shadow-md); max-height: 92vh; overflow-y: auto;
+      max-width: 620px; padding: 26px 24px; box-shadow: var(--shadow-md); max-height: 92vh; overflow-y: auto;
     }
     .modal-content.wide { max-width: 780px; }
     .summary-box {
@@ -330,7 +331,7 @@
       <span class="badge badge-navy">Admin Console</span>
     </div>
     <h1 style="font-size:1.3rem;font-weight:800;color:var(--bryt-navy);margin-top:20px;">BRYT Admin Sign In</h1>
-    <p class="text-muted mt-12">Restricted to authorized BRYT Technologies administrators for API onboarding approvals, payment reconciliation, and settlement payouts.</p>
+    <p class="text-muted mt-12">Restricted to authorized BRYT Technologies administrators for API onboarding approvals, virtual account oversight, payment reconciliation, and settlement payouts.</p>
 
     <div id="auth-error" class="alert alert-danger hidden mt-12"></div>
 
@@ -400,6 +401,12 @@
           Partners
         </span>
       </button>
+      <button class="nav-btn" type="button" data-tab="virtual-accounts">
+        <span class="nav-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/><path d="M8 14v3"/><path d="M12 14v3"/><path d="M16 14v3"/></svg>
+          Virtual Accounts
+        </span>
+      </button>
       <button class="nav-btn" type="button" data-tab="audit">
         <span class="nav-btn-left">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -460,7 +467,7 @@
       <!-- ==================== TAB 0: API ACCESS APPLICATIONS ==================== -->
       <section id="tab-applications" class="tab-panel">
         <div class="alert alert-info">
-          <strong>One-Click Partner Onboarding:</strong> Every applicant below has verified their BRYT Pay account and accepted the <strong>BRYT Pay API Usage Policy</strong>. Clicking <strong>Review &amp; Approve</strong> activates their partner workspace, provisions Test &amp; Live wallets, links their BRYT Pay account, and emails them a branded BRYT Pay approval notice.
+          <strong>One-Click Partner Onboarding:</strong> Every applicant below has verified their BRYT Pay account and accepted the <strong>BRYT Pay API Usage Policy</strong>. Clicking <strong>Review &amp; Approve</strong> activates their partner workspace (default Dynamic: <strong>1.5% / ₦2,000 cap</strong> &bull; Static VA: <strong>1.3% / ₦1,000 cap</strong>), provisions Test &amp; Live wallets, links their BRYT Pay account, and emails them a branded BRYT Pay approval notice.
         </div>
 
         <div class="card">
@@ -621,12 +628,20 @@
                 <input id="np-owner-email" class="form-input" type="email" placeholder="existing BRYT Pay user email" />
               </div>
               <div>
-                <label class="form-label" for="np-fee">Fee Percent (%)</label>
+                <label class="form-label" for="np-fee">Dynamic Fee (%)</label>
                 <input id="np-fee" class="form-input" type="number" step="0.05" min="0" max="20" value="1.5" required />
               </div>
               <div>
-                <label class="form-label" for="np-cap">Fee Cap in NGN (Optional)</label>
-                <input id="np-cap" class="form-input" type="number" step="1" min="0" placeholder="Leave blank for no cap" />
+                <label class="form-label" for="np-cap">Dynamic Cap NGN</label>
+                <input id="np-cap" class="form-input" type="number" step="1" min="1" value="2000" placeholder="2000" />
+              </div>
+              <div>
+                <label class="form-label" for="np-static-fee">Static VA Fee (%)</label>
+                <input id="np-static-fee" class="form-input" type="number" step="0.05" min="0" max="20" value="1.3" required />
+              </div>
+              <div>
+                <label class="form-label" for="np-static-cap">Static VA Cap NGN</label>
+                <input id="np-static-cap" class="form-input" type="number" step="1" min="1" value="1000" placeholder="1000" />
               </div>
               <div>
                 <label class="form-label" for="np-bearer">Default Fee Bearer</label>
@@ -646,14 +661,14 @@
 
         <div class="card">
           <div class="card-title">Registered API Partners</div>
-          <div class="text-muted">Manage status, fee rates, rate limits, scopes, and linked developer accounts.</div>
+          <div class="text-muted">Manage status, dynamic &amp; static fee rates, rate limits, scopes, and linked developer accounts.</div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Partner</th>
                   <th>Status</th>
-                  <th>Fee &amp; Quota</th>
+                  <th>Fees (Dyn / Static) &amp; Quota</th>
                   <th>Live Balance</th>
                   <th>Test Balance</th>
                   <th>Settlement Bank</th>
@@ -668,7 +683,58 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: SECURITY & API AUDIT LOGS ==================== -->
+      <!-- ==================== TAB 4: PARTNER STATIC VIRTUAL ACCOUNTS ==================== -->
+      <section id="tab-virtual-accounts" class="tab-panel hidden">
+        <div class="alert alert-info">
+          <strong>Partner Static Virtual Accounts (Aella MFB Live / Sandbox Test):</strong> Inspect every permanent customer virtual account provisioned across all API partners. Deposits settle automatically at each partner's configured Static VA fee (default <strong>1.3% capped at ₦1,000</strong>).
+        </div>
+
+        <div class="card">
+          <div class="flex-between">
+            <div>
+              <div class="card-title">Provisioned Static Virtual Accounts</div>
+              <div class="text-muted">Latest 100 permanent customer accounts issued via <span class="mono">POST /api/v1/virtual-accounts/static</span></div>
+            </div>
+            <div class="flex flex-wrap">
+              <select id="va-partner-filter" class="form-select" style="width:auto;padding:8px 12px;">
+                <option value="">All Partners</option>
+              </select>
+              <select id="va-env-filter" class="form-select" style="width:auto;padding:8px 12px;">
+                <option value="live">Live Mode</option>
+                <option value="test">Test (Sandbox)</option>
+                <option value="all">All Environments</option>
+              </select>
+              <select id="va-status-filter" class="form-select" style="width:auto;padding:8px 12px;">
+                <option value="">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="disabled">Disabled</option>
+              </select>
+              <button id="va-apply-btn" class="btn btn-primary btn-sm" type="button">Filter</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference &amp; Env</th>
+                  <th>Partner</th>
+                  <th>Bank Account</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="admin-va-body">
+                <tr><td colspan="7" class="empty-state">Loading static virtual accounts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: SECURITY & API AUDIT LOGS ==================== -->
       <section id="tab-audit" class="tab-panel hidden">
         <div class="card">
           <div class="flex-between">
@@ -728,17 +794,13 @@
     </div>
 
     <div id="ap-body" class="hidden">
-      <!-- 3-Card Security Health Strip -->
       <div id="ap-health-grid" class="audit-strip"></div>
 
-      <!-- Alerts for Discrepancy / Cap / Kill Switch -->
       <div id="ap-ledger-warn" class="alert alert-danger hidden"></div>
       <div id="ap-block-alert" class="alert alert-warning hidden"></div>
 
-      <!-- Payout Summary -->
       <div id="ap-summary" class="summary-box"></div>
 
-      <!-- Partner Activity Audit Tabs -->
       <div class="mini-tabs" id="ap-activity-tabs">
         <button type="button" class="mini-tab active" data-aptab="payments">Recent Live Payments</button>
         <button type="button" class="mini-tab" data-aptab="ledger">Recent Ledger Entries</button>
@@ -772,7 +834,6 @@
         </table>
       </div>
 
-      <!-- Telegram OTP & Execute Payout Box -->
       <div id="ap-payout-controls" class="otp-panel">
         <div class="flex-between">
           <div>
@@ -841,12 +902,20 @@
             <input id="ra-slug" class="form-input mono" type="text" pattern="[a-z0-9][a-z0-9-]{1,48}[a-z0-9]" />
           </div>
           <div>
-            <label class="form-label" for="ra-fee">Fee Percent (%)</label>
+            <label class="form-label" for="ra-fee">Dynamic Fee (%)</label>
             <input id="ra-fee" class="form-input" type="number" step="0.05" min="0" max="20" value="1.5" />
           </div>
           <div>
-            <label class="form-label" for="ra-cap">Fee Cap NGN (Optional)</label>
-            <input id="ra-cap" class="form-input" type="number" step="1" min="0" placeholder="No cap" />
+            <label class="form-label" for="ra-cap">Dynamic Cap NGN</label>
+            <input id="ra-cap" class="form-input" type="number" step="1" min="1" value="2000" placeholder="2000" />
+          </div>
+          <div>
+            <label class="form-label" for="ra-static-fee">Static VA Fee (%)</label>
+            <input id="ra-static-fee" class="form-input" type="number" step="0.05" min="0" max="20" value="1.3" />
+          </div>
+          <div>
+            <label class="form-label" for="ra-static-cap">Static VA Cap NGN</label>
+            <input id="ra-static-cap" class="form-input" type="number" step="1" min="1" value="1000" placeholder="1000" />
           </div>
           <div>
             <label class="form-label" for="ra-bearer">Default Fee Bearer</label>
@@ -955,16 +1024,24 @@
           </select>
         </div>
         <div>
-          <label class="form-label" for="ep-fee">Fee Percent (%)</label>
+          <label class="form-label" for="ep-rpm">Rate Limit (req/min)</label>
+          <input id="ep-rpm" class="form-input" type="number" min="5" max="10000" required />
+        </div>
+        <div>
+          <label class="form-label" for="ep-fee">Dynamic Fee (%)</label>
           <input id="ep-fee" class="form-input" type="number" step="0.05" min="0" max="20" required />
         </div>
         <div>
-          <label class="form-label" for="ep-cap">Fee Cap NGN (Blank = None)</label>
-          <input id="ep-cap" class="form-input" type="number" step="1" min="0" />
+          <label class="form-label" for="ep-cap">Dynamic Cap NGN (Blank = None)</label>
+          <input id="ep-cap" class="form-input" type="number" step="1" min="1" />
         </div>
         <div>
-          <label class="form-label" for="ep-rpm">Rate Limit (req/min)</label>
-          <input id="ep-rpm" class="form-input" type="number" min="5" max="10000" required />
+          <label class="form-label" for="ep-static-fee">Static VA Fee (%)</label>
+          <input id="ep-static-fee" class="form-input" type="number" step="0.05" min="0" max="20" required />
+        </div>
+        <div>
+          <label class="form-label" for="ep-static-cap">Static VA Cap NGN (Blank = None)</label>
+          <input id="ep-static-cap" class="form-input" type="number" step="1" min="1" />
         </div>
       </div>
 
@@ -1024,7 +1101,8 @@
 
 <div id="toast"></div>
 
-<script>
+<!-- PASTE PART 2 (<script> ... </script></body></html>) RIGHT BELOW THIS LINE -->
+ <script>
   (() => {
     "use strict";
 
@@ -1036,6 +1114,28 @@
     const API_TIMEOUT_MS = 35 * 1000;
     const PAYOUT_TIMEOUT_MS = 60 * 1000;
     const WITHDRAWAL_FEE_NGN = 50;
+
+    const PREF_ADMIN_TAB_KEY = "bryt_dev_admin_tab";
+    const VALID_ADMIN_TABS = new Set([
+      "applications", "withdrawals", "reconciliation", "partners", "virtual-accounts", "audit"
+    ]);
+
+    function readPref(key, fallback) {
+      try {
+        const val = localStorage.getItem(key);
+        return val !== null && val !== "" ? val : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function writePref(key, val) {
+      try {
+        localStorage.setItem(key, String(val));
+      } catch {
+        // Ignore storage errors
+      }
+    }
 
     const ALL_MODAL_IDS = [
       "auto-payout-modal",
@@ -1055,13 +1155,16 @@
       }
     });
 
+    const savedTab = readPref(PREF_ADMIN_TAB_KEY, "applications");
+
     const state = {
       user: null,
-      activeTab: "applications",
+      activeTab: VALID_ADMIN_TABS.has(savedTab) ? savedTab : "applications",
       accessRequests: [],
       partners: [],
       withdrawals: [],
       exceptions: [],
+      virtualAccounts: [],
       currentInspection: null,
       inspectSeq: 0,
       payoutInFlight: false,
@@ -1122,7 +1225,6 @@
       return { gross, fee, net };
     }
 
-    // Token-based bank holder name comparison (prevents false green match on common first names)
     function isStrongNameMatch(savedName, resolvedName) {
       const stopWords = new Set(["mr", "mrs", "miss", "ms", "dr", "ltd", "limited", "nig", "nigeria", "ent", "enterprises", "ventures", "services", "global", "tech", "technologies"]);
       const tokenize = (s) =>
@@ -1151,7 +1253,7 @@
       if (["paid", "active", "approved"].includes(s)) return `<span class="badge badge-success">${esc(s)}</span>`;
       if (s === "processing") return `<span class="badge badge-primary">${esc(s)}</span>`;
       if (["pending"].includes(s)) return `<span class="badge badge-pending">${esc(s)}</span>`;
-      if (["suspended", "rejected", "failed", "underpaid"].includes(s)) return `<span class="badge badge-failed">${esc(s)}</span>`;
+      if (["suspended", "rejected", "failed", "underpaid", "disabled"].includes(s)) return `<span class="badge badge-failed">${esc(s)}</span>`;
       return `<span class="badge badge-muted">${esc(s)}</span>`;
     }
 
@@ -1162,6 +1264,15 @@
       el.className = "show" + (type ? " " + type : "");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { el.className = ""; }, 5000);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Copied to clipboard", "success");
+      } catch {
+        showToast("Copy blocked by browser — select and copy manually", "error");
+      }
     }
 
     function closeAllModalsAndScrub() {
@@ -1181,7 +1292,6 @@
       });
     }
 
-    // Wall-clock idle enforcement (survives laptop sleep/tab throttling)
     let idleTimer;
     function checkIdleExpiry() {
       if (!state.user) return false;
@@ -1208,7 +1318,6 @@
     });
     window.addEventListener("focus", () => { checkIdleExpiry(); });
 
-    // Cross-tab logout sync
     sb.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT" && state.user && !state.loggingOut) {
         handleLogout(false);
@@ -1277,6 +1386,7 @@
       state.partners = [];
       state.withdrawals = [];
       state.exceptions = [];
+      state.virtualAccounts = [];
       document.getElementById("auth-view").classList.remove("hidden");
       document.getElementById("admin-view").classList.add("hidden");
       document.getElementById("forbidden-view").classList.add("hidden");
@@ -1294,7 +1404,7 @@
       state.loggingOut = true;
       clearTimeout(idleTimer);
       closeAllModalsAndScrub();
-      ["admin-apps-body", "admin-withdrawals-body", "admin-recon-body", "admin-partners-body", "admin-audit-body"].forEach(id => {
+      ["admin-apps-body", "admin-withdrawals-body", "admin-recon-body", "admin-partners-body", "admin-va-body", "admin-audit-body"].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = "";
       });
@@ -1311,25 +1421,34 @@
       document.getElementById("drawer-backdrop").classList.toggle("open", open);
     }
 
-    function switchTab(tab) {
-      state.activeTab = tab;
+    function applyTabUI(tab) {
       const titles = {
         applications: "API Access Applications",
         withdrawals: "Partner Settlement Withdrawals",
         reconciliation: "Payment Exceptions & Reconciliation",
         partners: "Partner Organizations & Governance",
+        "virtual-accounts": "Partner Static Virtual Accounts",
         audit: "Security & API Audit Logs"
       };
       document.getElementById("topbar-title").textContent = titles[tab] || "Admin Console";
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("hidden", p.id !== "tab-" + tab));
+    }
+
+    function switchTab(tab) {
+      if (!VALID_ADMIN_TABS.has(tab)) tab = "applications";
+      state.activeTab = tab;
+      writePref(PREF_ADMIN_TAB_KEY, tab);
+      applyTabUI(tab);
       setMobileDrawer(false);
       if (tab === "applications") loadAccessRequests().catch(e => showToast(e.message, "error"));
       if (tab === "reconciliation") loadExceptions().catch(e => showToast(e.message, "error"));
+      if (tab === "virtual-accounts") loadVirtualAccounts().catch(e => showToast(e.message, "error"));
       if (tab === "audit") loadAuditLogs().catch(e => showToast(e.message, "error"));
     }
 
     async function bootAdmin() {
+      applyTabUI(state.activeTab);
       const { data: { session } } = await sb.auth.getSession();
       if (!session) { showAuthView(); return; }
 
@@ -1362,6 +1481,7 @@
     async function refreshAll() {
       try {
         await Promise.all([loadAccessRequests(), loadPartners(), loadWithdrawals(), loadExceptions()]);
+        if (state.activeTab === "virtual-accounts") await loadVirtualAccounts();
         if (state.activeTab === "audit") await loadAuditLogs();
       } catch (err) {
         showToast(err.message, "error");
@@ -1437,6 +1557,7 @@
       document.getElementById("ra-name").required = isApprove;
       document.getElementById("ra-slug").required = isApprove;
       document.getElementById("ra-fee").required = isApprove;
+      document.getElementById("ra-static-fee").required = isApprove;
       document.getElementById("ra-rpm").required = isApprove;
 
       document.getElementById("ra-notes-label").textContent = isApprove
@@ -1487,7 +1608,9 @@
         document.getElementById("ra-name").value = req.business_name || "";
         document.getElementById("ra-slug").value = toSlug(req.business_name);
         document.getElementById("ra-fee").value = "1.5";
-        document.getElementById("ra-cap").value = "";
+        document.getElementById("ra-cap").value = "2000";
+        document.getElementById("ra-static-fee").value = "1.3";
+        document.getElementById("ra-static-cap").value = "1000";
         document.getElementById("ra-bearer").value = "merchant";
         document.getElementById("ra-rpm").value = "60";
         document.getElementById("ra-notes").value = "";
@@ -1523,12 +1646,19 @@
       document.getElementById("kpi-live-fees").textContent = fmtNaira(totalLiveFees);
       document.getElementById("kpi-partners-count").textContent = `${activeCount} / ${state.partners.length} Active partners`;
 
-      const auditSel = document.getElementById("audit-partner-filter");
-      const currentAuditPartner = auditSel.value;
-      auditSel.innerHTML = `<option value="">All Partners</option>` + state.partners
+      const partnerOptions = `<option value="">All Partners</option>` + state.partners
         .map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.slug)})</option>`)
         .join("");
+
+      const auditSel = document.getElementById("audit-partner-filter");
+      const currentAuditPartner = auditSel.value;
+      auditSel.innerHTML = partnerOptions;
       auditSel.value = currentAuditPartner;
+
+      const vaSel = document.getElementById("va-partner-filter");
+      const currentVaPartner = vaSel.value;
+      vaSel.innerHTML = partnerOptions;
+      vaSel.value = currentVaPartner;
 
       const body = document.getElementById("admin-partners-body");
       if (!state.partners.length) {
@@ -1539,6 +1669,10 @@
       body.innerHTML = state.partners.map(p => {
         const live = p.wallets?.live || {};
         const test = p.wallets?.test || {};
+        const dynPct = Number(p.fee_percent ?? 1.5);
+        const dynCap = p.fee_cap != null ? Number(p.fee_cap) : null;
+        const staticPct = Number(p.static_fee_percent ?? 1.3);
+        const staticCap = p.static_fee_cap != null ? Number(p.static_fee_cap) : null;
         const bankText = p.settlement_account_number
           ? `<div>${esc(p.settlement_bank_name || p.settlement_bank_code)}</div><div class="mono text-muted">${esc(p.settlement_account_number)} • ${esc(p.settlement_account_name || "")}</div>`
           : `<span class="text-muted">Not configured</span>`;
@@ -1552,7 +1686,8 @@
             </td>
             <td>${statusBadge(p.status)}</td>
             <td>
-              <div><strong>${Number(p.fee_percent || 0)}%</strong>${p.fee_cap != null ? ` (cap ${fmtNaira(p.fee_cap)})` : ""}</div>
+              <div><strong>Dyn: ${dynPct}%</strong>${dynCap != null ? ` <span class="text-muted">(cap ${fmtNaira(dynCap)})</span>` : ""}</div>
+              <div><strong>Static: ${staticPct}%</strong>${staticCap != null ? ` <span class="text-muted">(cap ${fmtNaira(staticCap)})</span>` : ""}</div>
               <div class="text-muted">${esc(p.default_fee_bearer)} • ${Number(p.rate_limit_rpm || 0)} rpm</div>
             </td>
             <td>
@@ -1566,6 +1701,61 @@
                 <button class="btn btn-outline btn-sm" type="button" data-action="edit-partner" data-id="${esc(p.id)}">Governance</button>
                 <button class="btn btn-primary btn-sm" type="button" data-action="link-member" data-id="${esc(p.id)}">Link User</button>
               </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // ===================== LOAD STATIC VIRTUAL ACCOUNTS =====================
+    async function loadVirtualAccounts() {
+      const partnerId = document.getElementById("va-partner-filter").value || null;
+      const environment = document.getElementById("va-env-filter").value || "live";
+      const status = document.getElementById("va-status-filter").value || "";
+      const res = await apiCall({
+        action: "admin_list_virtual_accounts",
+        partner_id: partnerId,
+        environment,
+        status
+      });
+      state.virtualAccounts = res.virtual_accounts || [];
+      const body = document.getElementById("admin-va-body");
+
+      if (!state.virtualAccounts.length) {
+        body.innerHTML = `<tr><td colspan="7" class="empty-state">No static virtual accounts match this filter.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = state.virtualAccounts.map(va => {
+        const partner = Array.isArray(va.partner) ? va.partner[0] : va.partner;
+        const customerName = `${va.customer_first_name || ""} ${va.customer_last_name || ""}`.trim();
+        return `
+          <tr>
+            <td>
+              <div class="mono ref-wrap" style="font-weight:700;color:var(--bryt-navy);">${esc(va.reference)}</div>
+              <div class="flex" style="gap:6px;margin-top:4px;">
+                <span class="badge ${va.environment === "live" ? "badge-success" : "badge-pending"}">${esc(va.environment)}</span>
+                <span class="mono text-muted">${esc(va.partner_reference || "—")}</span>
+              </div>
+            </td>
+            <td>
+              <strong>${esc(partner?.name || va.partner_id)}</strong>
+              <div class="mono text-muted">${esc(partner?.slug || "")}</div>
+            </td>
+            <td>
+              <div style="font-weight:700;color:var(--bryt-navy);">${esc(va.bank_name)}</div>
+              <div class="mono" style="font-weight:800;">${esc(va.account_number)}</div>
+              <div class="text-muted" style="font-size:0.74rem;">${esc(va.account_name)}</div>
+            </td>
+            <td>
+              <div style="font-weight:600;">${esc(customerName)}</div>
+              <div class="text-muted">${esc(va.customer_email)}</div>
+              ${va.customer_phone ? `<div class="mono text-muted">${esc(va.customer_phone)}</div>` : ""}
+            </td>
+            <td>${statusBadge(va.status)}</td>
+            <td class="text-muted">${fmtDate(va.created_at)}</td>
+            <td>
+              <button class="btn btn-outline btn-sm" type="button" data-copy="${esc(va.account_number)}">Copy No.</button>
             </td>
           </tr>
         `;
@@ -1634,7 +1824,7 @@
         return `
           <tr>
             <td>
-              <div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(wd.reference)}</div>
+              <div class="mono ref-wrap" style="font-weight:700;color:var(--bryt-navy);">${esc(wd.reference)}</div>
               <div class="text-muted">${fmtDate(wd.created_at)}</div>
             </td>
             <td>
@@ -1704,7 +1894,6 @@
           withdrawal_id: withdrawalId
         });
 
-        // Guard against stale async responses after closing or opening another withdrawal
         if (seq !== state.inspectSeq || modal.classList.contains("hidden")) return;
 
         state.currentInspection = data;
@@ -1920,7 +2109,7 @@
         return `
           <tr>
             <td>
-              <div class="mono" style="font-weight:700;color:var(--bryt-navy);">${esc(ex.reference)}</div>
+              <div class="mono ref-wrap" style="font-weight:700;color:var(--bryt-navy);">${esc(ex.reference)}</div>
               <div class="flex" style="gap:6px;margin-top:4px;">
                 <span class="badge ${ex.environment === "live" ? "badge-success" : "badge-pending"}">${esc(ex.environment)}</span>
                 <span class="text-muted">${fmtDate(ex.created_at)}</span>
@@ -1979,7 +2168,7 @@
               <span class="badge ${httpClass}">${esc(l.status_code)}</span>
               ${l.error_code ? `<div class="mono text-muted" style="margin-top:3px;">${esc(l.error_code)}</div>` : ""}
             </td>
-            <td class="mono text-muted">${esc(l.payment_reference || "—")}</td>
+            <td class="mono text-muted ref-wrap">${esc(l.payment_reference || "—")}</td>
             <td class="mono text-muted">${l.duration_ms != null ? `${Number(l.duration_ms)}ms` : "—"}</td>
             <td class="mono text-muted">${esc(l.request_id)}</td>
           </tr>
@@ -1987,7 +2176,7 @@
       }).join("");
     }
 
-    // ===================== EXISTING MODALS =====================
+    // ===================== MODALS =====================
     function openResolveModal(wd, resolution) {
       const partner = Array.isArray(wd.partner) ? wd.partner[0] : wd.partner;
       const { gross, fee, net } = getWdBreakdown(wd);
@@ -2107,8 +2296,10 @@
       document.getElementById("ep-id").value = p.id;
       document.getElementById("ep-subtitle").textContent = `${p.name} (${p.slug})`;
       document.getElementById("ep-status").value = p.status;
-      document.getElementById("ep-fee").value = Number(p.fee_percent);
-      document.getElementById("ep-cap").value = p.fee_cap !== null ? Number(p.fee_cap) : "";
+      document.getElementById("ep-fee").value = Number(p.fee_percent ?? 1.5);
+      document.getElementById("ep-cap").value = p.fee_cap !== null && p.fee_cap !== undefined ? Number(p.fee_cap) : "";
+      document.getElementById("ep-static-fee").value = Number(p.static_fee_percent ?? 1.3);
+      document.getElementById("ep-static-cap").value = p.static_fee_cap !== null && p.static_fee_cap !== undefined ? Number(p.static_fee_cap) : "";
       document.getElementById("ep-rpm").value = Number(p.rate_limit_rpm || 60);
       document.getElementById("ep-override").checked = Boolean(p.allow_fee_bearer_override);
 
@@ -2130,6 +2321,12 @@
 
     // ===================== GLOBAL BUTTON DELEGATION =====================
     document.addEventListener("click", async (e) => {
+      const copyBtn = e.target.closest("button[data-copy]");
+      if (copyBtn) {
+        await copyText(copyBtn.dataset.copy);
+        return;
+      }
+
       const miniTab = e.target.closest(".mini-tab[data-aptab]");
       if (miniTab) {
         switchInspectTab(miniTab.dataset.aptab);
@@ -2327,7 +2524,7 @@
     document.getElementById("ap-close-top").addEventListener("click", closeAutoPayoutModal);
     document.getElementById("ap-close-btn").addEventListener("click", closeAutoPayoutModal);
 
-    // ===================== EXISTING FORM HANDLERS =====================
+    // ===================== FORM HANDLERS =====================
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("login-btn");
@@ -2371,6 +2568,10 @@
     document.getElementById("wd-status-filter").addEventListener("change", () => loadWithdrawals().catch(e => showToast(e.message, "error")));
     document.getElementById("recon-env-filter").addEventListener("change", () => loadExceptions().catch(e => showToast(e.message, "error")));
     document.getElementById("recon-type-filter").addEventListener("change", () => loadExceptions().catch(e => showToast(e.message, "error")));
+    document.getElementById("va-apply-btn").addEventListener("click", () => loadVirtualAccounts().catch(e => showToast(e.message, "error")));
+    document.getElementById("va-env-filter").addEventListener("change", () => loadVirtualAccounts().catch(e => showToast(e.message, "error")));
+    document.getElementById("va-status-filter").addEventListener("change", () => loadVirtualAccounts().catch(e => showToast(e.message, "error")));
+    document.getElementById("va-partner-filter").addEventListener("change", () => loadVirtualAccounts().catch(e => showToast(e.message, "error")));
     document.getElementById("audit-apply-btn").addEventListener("click", () => loadAuditLogs().catch(e => showToast(e.message, "error")));
 
     document.getElementById("ra-btn-approve-mode").addEventListener("click", () => setReviewDecisionMode("approve"));
@@ -2392,18 +2593,25 @@
 
       if (decision === "approve") {
         const capVal = document.getElementById("ra-cap").value.trim();
+        const staticCapVal = document.getElementById("ra-static-cap").value.trim();
         const feeNum = Number(document.getElementById("ra-fee").value);
         const capNum = capVal === "" ? null : Number(capVal);
+        const staticFeeNum = Number(document.getElementById("ra-static-fee").value);
+        const staticCapNum = staticCapVal === "" ? null : Number(staticCapVal);
         const rpmNum = Number(document.getElementById("ra-rpm").value);
 
-        if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 20) return showToast("Fee percent must be between 0 and 20.", "error");
-        if (capNum !== null && (!Number.isFinite(capNum) || capNum < 0)) return showToast("Invalid fee cap.", "error");
+        if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 20) return showToast("Dynamic fee must be between 0 and 20%.", "error");
+        if (capNum !== null && (!Number.isFinite(capNum) || capNum <= 0)) return showToast("Dynamic fee cap must be greater than 0.", "error");
+        if (!Number.isFinite(staticFeeNum) || staticFeeNum < 0 || staticFeeNum > 20) return showToast("Static VA fee must be between 0 and 20%.", "error");
+        if (staticCapNum !== null && (!Number.isFinite(staticCapNum) || staticCapNum <= 0)) return showToast("Static VA fee cap must be greater than 0.", "error");
         if (!Number.isFinite(rpmNum) || rpmNum < 5 || rpmNum > 10000) return showToast("Rate limit must be between 5 and 10,000 rpm.", "error");
 
         payload.name = document.getElementById("ra-name").value.trim();
         payload.slug = document.getElementById("ra-slug").value.trim().toLowerCase();
         payload.fee_percent = feeNum;
         payload.fee_cap = capNum;
+        payload.static_fee_percent = staticFeeNum;
+        payload.static_fee_cap = staticCapNum;
         payload.default_fee_bearer = document.getElementById("ra-bearer").value;
         payload.rate_limit_rpm = rpmNum;
       }
@@ -2434,12 +2642,17 @@
     document.getElementById("create-partner-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const capVal = document.getElementById("np-cap").value.trim();
+      const staticCapVal = document.getElementById("np-static-cap").value.trim();
       const feeNum = Number(document.getElementById("np-fee").value);
       const capNum = capVal === "" ? null : Number(capVal);
+      const staticFeeNum = Number(document.getElementById("np-static-fee").value);
+      const staticCapNum = staticCapVal === "" ? null : Number(staticCapVal);
       const rpmNum = Number(document.getElementById("np-rpm").value);
 
-      if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 20) return showToast("Fee percent must be between 0 and 20.", "error");
-      if (capNum !== null && (!Number.isFinite(capNum) || capNum < 0)) return showToast("Invalid fee cap.", "error");
+      if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 20) return showToast("Dynamic fee must be between 0 and 20%.", "error");
+      if (capNum !== null && (!Number.isFinite(capNum) || capNum <= 0)) return showToast("Dynamic fee cap must be greater than 0.", "error");
+      if (!Number.isFinite(staticFeeNum) || staticFeeNum < 0 || staticFeeNum > 20) return showToast("Static VA fee must be between 0 and 20%.", "error");
+      if (staticCapNum !== null && (!Number.isFinite(staticCapNum) || staticCapNum <= 0)) return showToast("Static VA fee cap must be greater than 0.", "error");
       if (!Number.isFinite(rpmNum) || rpmNum < 5 || rpmNum > 10000) return showToast("Rate limit must be between 5 and 10,000 rpm.", "error");
 
       const btn = document.getElementById("np-submit-btn");
@@ -2453,6 +2666,8 @@
           owner_email: document.getElementById("np-owner-email").value.trim(),
           fee_percent: feeNum,
           fee_cap: capNum,
+          static_fee_percent: staticFeeNum,
+          static_fee_cap: staticCapNum,
           default_fee_bearer: document.getElementById("np-bearer").value,
           rate_limit_rpm: rpmNum
         });
@@ -2534,12 +2749,17 @@
       e.preventDefault();
       const statusVal = document.getElementById("ep-status").value;
       const capVal = document.getElementById("ep-cap").value.trim();
+      const staticCapVal = document.getElementById("ep-static-cap").value.trim();
       const feeNum = Number(document.getElementById("ep-fee").value);
       const capNum = capVal === "" ? null : Number(capVal);
+      const staticFeeNum = Number(document.getElementById("ep-static-fee").value);
+      const staticCapNum = staticCapVal === "" ? null : Number(staticCapVal);
       const rpmNum = Number(document.getElementById("ep-rpm").value);
 
-      if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 20) return showToast("Fee percent must be between 0 and 20.", "error");
-      if (capNum !== null && (!Number.isFinite(capNum) || capNum < 0)) return showToast("Invalid fee cap.", "error");
+      if (!Number.isFinite(feeNum) || feeNum < 0 || feeNum > 20) return showToast("Dynamic fee must be between 0 and 20%.", "error");
+      if (capNum !== null && (!Number.isFinite(capNum) || capNum <= 0)) return showToast("Dynamic fee cap must be greater than 0.", "error");
+      if (!Number.isFinite(staticFeeNum) || staticFeeNum < 0 || staticFeeNum > 20) return showToast("Static VA fee must be between 0 and 20%.", "error");
+      if (staticCapNum !== null && (!Number.isFinite(staticCapNum) || staticCapNum <= 0)) return showToast("Static VA fee cap must be greater than 0.", "error");
       if (!Number.isFinite(rpmNum) || rpmNum < 5 || rpmNum > 10000) return showToast("Rate limit must be between 5 and 10,000 rpm.", "error");
 
       if (statusVal === "suspended") {
@@ -2556,6 +2776,8 @@
           status: statusVal,
           fee_percent: feeNum,
           fee_cap: capNum,
+          static_fee_percent: staticFeeNum,
+          static_fee_cap: staticCapNum,
           rate_limit_rpm: rpmNum,
           allow_fee_bearer_override: document.getElementById("ep-override").checked,
           allowed_scopes: scopes

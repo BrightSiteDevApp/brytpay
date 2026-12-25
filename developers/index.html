@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- Primary Search Engine Optimization (SEO) -->
-  <title>BRYT Pay Developers | Nigerian Bank Transfer Payment API v1</title>
-  <meta name="title" content="BRYT Pay Developers | Nigerian Bank Transfer Payment API v1" />
-  <meta name="description" content="Accept instant Nigerian bank transfer payments inside your app with BRYT Pay API v1. Dedicated dynamic virtual accounts, HMAC-SHA256 webhooks, 1.5% pay-as-you-go fee, and fast NUBAN settlements." />
-  <meta name="keywords" content="BRYT Pay API, BRYT Pay Developers, Nigeria payment API, Nigerian bank transfer API, dynamic virtual account API Nigeria, NGN payment gateway API, HMAC webhook payment gateway, server to server payment API Nigeria, virtual account checkout Nigeria, BRYT Technologies" />
+  <title>BRYT Pay Developers | Nigerian Bank Transfer &amp; Virtual Account API v1</title>
+  <meta name="title" content="BRYT Pay Developers | Nigerian Bank Transfer &amp; Virtual Account API v1" />
+  <meta name="description" content="Accept instant Nigerian bank transfers with BRYT Pay API v1. Single-use dynamic virtual accounts (1.5%, cap ₦2,000), permanent static virtual accounts (1.3%, cap ₦1,000), HMAC-SHA256 webhooks, and fast NUBAN settlements." />
+  <meta name="keywords" content="BRYT Pay API, BRYT Pay Developers, Nigeria payment API, Nigerian bank transfer API, dynamic virtual account API Nigeria, static virtual account API Nigeria, VTU virtual account API, NGN payment gateway API, HMAC webhook payment gateway, BRYT Technologies" />
   <meta name="author" content="BRYT Technologies" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <link rel="canonical" href="https://developer.brytpay.name.ng/developers/" />
@@ -22,8 +22,8 @@
   <!-- Open Graph (WhatsApp, Facebook, LinkedIn, Slack) -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://developer.brytpay.name.ng/developers/" />
-  <meta property="og:title" content="BRYT Pay Developers | Nigerian Bank Transfer Payment API v1" />
-  <meta property="og:description" content="Generate single-use Nigerian virtual accounts via REST API, verify settlements with HMAC-SHA256 webhooks, and collect NGN transfers at 1.5% pay-as-you-go with zero setup fees." />
+  <meta property="og:title" content="BRYT Pay Developers | Nigerian Bank Transfer &amp; Virtual Account API v1" />
+  <meta property="og:description" content="Provision single-use dynamic checkout accounts (1.5%, cap ₦2,000) or permanent static virtual accounts (1.3%, cap ₦1,000) via REST API with HMAC-SHA256 webhooks and zero setup fees." />
   <meta property="og:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
   <meta property="og:image:alt" content="BRYT Pay Developers Official Logo" />
   <meta property="og:site_name" content="BRYT Pay Developers" />
@@ -32,8 +32,8 @@
   <!-- Twitter / X Cards -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:url" content="https://developer.brytpay.name.ng/developers/" />
-  <meta name="twitter:title" content="BRYT Pay Developers | Nigerian Bank Transfer Payment API v1" />
-  <meta name="twitter:description" content="Accept instant Nigerian bank transfers inside your own checkout with dynamic virtual accounts, signed HMAC-SHA256 webhooks, and transparent 1.5% pay-as-you-go pricing." />
+  <meta name="twitter:title" content="BRYT Pay Developers | Nigerian Bank Transfer &amp; Virtual Account API v1" />
+  <meta name="twitter:description" content="Dynamic bank transfer checkouts (1.5%, cap ₦2,000) and permanent static virtual accounts (1.3%, cap ₦1,000) with signed HMAC-SHA256 webhooks." />
   <meta name="twitter:image" content="https://brytpay.name.ng/assets/img/brytpay-logo.png" />
   <meta name="twitter:image:alt" content="BRYT Pay API v1 Platform" />
 
@@ -48,7 +48,7 @@
         "url": "https://developer.brytpay.name.ng/developers/",
         "name": "BRYT Pay Developers",
         "alternateName": ["BRYT Pay API", "BRYT Pay API v1", "BRYT Pay Payment Gateway"],
-        "description": "Developer platform and REST API documentation for integrating dynamic Nigerian bank transfer collections with BRYT Pay.",
+        "description": "Developer platform and REST API documentation for integrating dynamic Nigerian bank transfer checkouts and permanent static virtual accounts with BRYT Pay.",
         "inLanguage": "en-NG",
         "publisher": {
           "@id": "https://brytpay.name.ng/#organization"
@@ -88,7 +88,7 @@
         "@type": "WebAPI",
         "@id": "https://developer.brytpay.name.ng/#api",
         "name": "BRYT Pay Payment API v1",
-        "description": "Server-to-server Nigerian bank transfer collection API featuring single-use dynamic virtual accounts (NGN 100 to NGN 5,000,000), HMAC-SHA256 signed webhooks with 24-hour key rotation, sandbox simulation, and verified NUBAN settlement payouts.",
+        "description": "Server-to-server Nigerian bank transfer collection API featuring single-use dynamic virtual accounts (1.5% capped at NGN 2,000), permanent static virtual accounts (1.3% capped at NGN 1,000), HMAC-SHA256 signed webhooks with 24-hour key rotation, sandbox simulation, and verified NUBAN settlement payouts.",
         "url": "https://developer.brytpay.name.ng/developers/",
         "documentation": "https://developer.brytpay.name.ng/docs",
         "termsOfService": "https://brytpay.name.ng/doc/terms/",
@@ -161,6 +161,7 @@
 
     .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .hidden { display: none !important; }
 
     /* Buttons */
     .btn {
@@ -192,7 +193,7 @@
     .pill-dark { background: rgba(21, 159, 227, 0.18); color: #7DD3FC; border: 1px solid rgba(125, 211, 252, 0.25); }
     .pill-green { background: var(--success-bg); color: var(--success-text); }
 
-    /* Adaptive Transparent Fixed Navbar (White over Dark Hero -> Frosted Light on Scroll) */
+    /* Adaptive Transparent Fixed Navbar */
     .navbar {
       position: fixed; top: 0; left: 0; right: 0; width: 100%; z-index: 1000;
       background: transparent; border-bottom: 1px solid transparent;
@@ -215,9 +216,7 @@
       box-shadow: 0 4px 20px rgba(7, 26, 58, 0.06);
     }
 
-    .nav-inner {
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .brand-link { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
     .brand-link img {
       height: 46px; width: auto; object-fit: contain; display: block;
@@ -257,7 +256,6 @@
       transition: var(--transition);
     }
 
-    /* Scrolled / Open-Menu Light Navbar Overrides */
     .navbar.scrolled .brand-link img,
     .navbar.menu-open .brand-link img { filter: none; }
     .navbar.scrolled .brand-pill,
@@ -281,7 +279,6 @@
       background: var(--bg-light); border-color: var(--border-color); color: var(--bryt-navy);
     }
 
-    /* Flush Mobile Drawer (Zero Scroll Gap) */
     .mobile-drawer {
       position: absolute; top: 100%; left: 0; right: 0;
       display: none; background: #FFFFFF;
@@ -295,7 +292,7 @@
       border-bottom: 1px solid #F1F5F9;
     }
 
-    /* Hero (Extra Top Padding for Fixed Transparent Navbar) */
+    /* Hero */
     .hero {
       background:
         radial-gradient(circle at 85% 15%, rgba(21, 159, 227, 0.24) 0%, transparent 45%),
@@ -303,7 +300,7 @@
         var(--bryt-navy);
       color: #FFFFFF; padding: 136px 0 68px; position: relative; overflow: hidden;
     }
-    .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 36px; align-items: center; }
+    .hero-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 36px; align-items: center; }
     .hero h1 {
       font-size: clamp(1.9rem, 3.6vw, 2.85rem); font-weight: 800; line-height: 1.15;
       letter-spacing: -0.02em; margin-top: 16px;
@@ -321,7 +318,7 @@
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
       margin-top: 44px; padding-top: 28px; border-top: 1px solid rgba(255, 255, 255, 0.12);
     }
-    .metric-item strong { display: block; font-size: 1.25rem; font-weight: 800; color: #FFFFFF; }
+    .metric-item strong { display: block; font-size: 1.2rem; font-weight: 800; color: #FFFFFF; }
     .metric-item span { font-size: 0.76rem; color: #94A3B8; }
 
     /* Code Window */
@@ -338,7 +335,7 @@
     .code-dot { width: 9px; height: 9px; border-radius: 50%; }
     .code-pre {
       padding: 16px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.77rem; line-height: 1.62; color: #E2E8F0; margin: 0;
+      font-size: 0.76rem; line-height: 1.6; color: #E2E8F0; margin: 0;
     }
     .btn-copy-code {
       background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
@@ -382,7 +379,16 @@
 
     /* Pricing & Fee Calculator */
     .pricing-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 22px; align-items: stretch; }
-    .price-big { font-size: 2.3rem; font-weight: 800; color: var(--bryt-navy); letter-spacing: -0.03em; line-height: 1.1; }
+    .price-tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .price-tier-box {
+      background: var(--bg-light); border: 1px solid var(--border-color);
+      border-radius: var(--radius-md); padding: 14px;
+    }
+    .price-tier-box.featured { border-color: #BFDBFE; background: #F0F6FF; }
+    .price-tier-label { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--bryt-primary); }
+    .price-big { font-size: 1.9rem; font-weight: 800; color: var(--bryt-navy); letter-spacing: -0.03em; line-height: 1.15; margin-top: 6px; }
+    .price-cap { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-top: 2px; }
+
     .price-list { list-style: none; margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
     .price-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 0.84rem; color: var(--text-main); }
     .price-list svg { width: 17px; height: 17px; color: var(--success-text); flex-shrink: 0; margin-top: 2px; }
@@ -399,12 +405,12 @@
     }
     .calc-input:focus { border-color: var(--bryt-accent); }
     .bearer-toggle {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
       background: rgba(255, 255, 255, 0.06); padding: 4px; border-radius: var(--radius-sm);
     }
     .bearer-btn {
       padding: 9px 10px; border: none; border-radius: 6px; background: transparent;
-      color: #CBD5E1; font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: var(--transition);
+      color: #CBD5E1; font-size: 0.76rem; font-weight: 700; cursor: pointer; transition: var(--transition);
     }
     .bearer-btn.active { background: var(--bryt-primary); color: #FFFFFF; }
     .calc-results {
@@ -427,7 +433,7 @@
     .doc-link-card p { font-size: 0.8rem; color: var(--text-muted); }
     .doc-link-arrow { font-size: 0.78rem; font-weight: 700; color: var(--bryt-primary); }
 
-    /* Unified Main BRYT Pay Footer + Watermark Regulatory Section */
+    /* Footer */
     .bryt-footer { background: var(--bryt-navy); color: #FFFFFF; padding: 64px 0 0; }
     .footer-grid {
       max-width: 1140px; margin: 0 auto; display: grid;
@@ -502,13 +508,13 @@
       .section { padding: 48px 0; }
     }
     @media (max-width: 560px) {
-      .grid-4 { grid-template-columns: 1fr; }
+      .grid-4, .price-tiers { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
 
-  <!-- ===================== NAVBAR (TRANSPARENT OVER HERO) ===================== -->
+  <!-- ===================== NAVBAR ===================== -->
   <header class="navbar" id="navbar">
     <div class="container nav-inner">
       <a href="/" class="brand-link" title="BRYT Pay Developers">
@@ -520,8 +526,8 @@
         <a href="#how-it-works">How It Works</a>
         <a href="#pricing">Pricing</a>
         <a href="/docs">API Docs</a>
+        <a href="/docs#static-accounts">Static VAs</a>
         <a href="/docs#webhooks">Webhooks</a>
-        <a href="/docs#errors">Error Codes</a>
       </nav>
 
       <div class="nav-actions">
@@ -538,8 +544,8 @@
       <a href="#how-it-works" class="drawer-link">How It Works</a>
       <a href="#pricing" class="drawer-link">Pricing &amp; Fee Calculator</a>
       <a href="/docs" class="drawer-link">API v1 Documentation</a>
+      <a href="/docs#static-accounts" class="drawer-link">Static Virtual Accounts</a>
       <a href="/docs#webhooks" class="drawer-link">Webhooks &amp; HMAC</a>
-      <a href="/docs#errors" class="drawer-link">Error Codes</a>
       <div style="display:flex;gap:10px;margin-top:6px;">
         <a href="/portal" class="btn btn-outline" style="flex:1;">Sign In</a>
         <a href="/portal" class="btn btn-primary" style="flex:1;">Request Access</a>
@@ -552,10 +558,10 @@
     <div class="container">
       <div class="hero-grid">
         <div>
-          <span class="pill pill-dark">BRYT Pay API v1 &bull; NGN Bank Transfers</span>
-          <h1>Collect Instant Bank Transfers Inside Your Own Checkout</h1>
+          <span class="pill pill-dark">BRYT Pay API v1 &bull; Dynamic &amp; Static Virtual Accounts</span>
+          <h1>Collect Instant NGN Bank Transfers Inside Your Own App</h1>
           <p class="hero-sub">
-            Generate single-use Nigerian virtual accounts via REST API, receive cryptographically signed HMAC-SHA256 webhooks on settlement, and keep customers inside your app from start to finish.
+            Generate single-use dynamic checkout accounts or permanent customer static virtual accounts via REST API, receive cryptographically signed HMAC-SHA256 webhooks on settlement, and keep users inside your platform from start to finish.
           </p>
 
           <div class="hero-cta-row">
@@ -599,8 +605,9 @@
     "expected_amount": 5000,
     "net_amount": 4925,
     "payment_instructions": {
-      "bank_name": "9Payment Service Bank",
-      "account_number": "9948102934",
+      "bank_name": "Aella Microfinance Bank",
+      "account_number": "0328098716",
+      "account_name": "BRYT Pay Checkout",
       "amount_to_pay": 5000
     }
   }
@@ -610,12 +617,12 @@
 
       <div class="hero-metrics">
         <div class="metric-item">
-          <strong>1.5%</strong>
-          <span>Simple pay-as-you-go fee</span>
+          <strong>1.5% (Cap ₦2,000)</strong>
+          <span>Dynamic checkout transfers</span>
         </div>
         <div class="metric-item">
-          <strong>₦100 &ndash; ₦5M</strong>
-          <span>Supported NGN per transfer</span>
+          <strong>1.3% (Cap ₦1,000)</strong>
+          <span>Permanent static virtual accounts</span>
         </div>
         <div class="metric-item">
           <strong>HMAC-SHA256</strong>
@@ -633,9 +640,9 @@
   <section id="how-it-works" class="section">
     <div class="container">
       <div class="section-head">
-        <span class="pill pill-blue">Flow B Architecture</span>
-        <h2>Built for Reliable Server-to-Server Collections</h2>
-        <p>No redirect pages or clunky popups. Your backend requests a temporary account, displays transfer details in your UI, and fulfills orders automatically when BRYT Pay sends a signed webhook.</p>
+        <span class="pill pill-blue">Two Collection Rails, One API</span>
+        <h2>Built for Checkouts, Wallets &amp; VTU Platforms</h2>
+        <p>No redirect pages or clunky popups. Provision expiring dynamic accounts for one-off orders or permanent branded static virtual accounts for recurring wallet funding — all settling into one Live balance.</p>
       </div>
 
       <div class="grid-3">
@@ -643,22 +650,22 @@
           <div class="feature-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
           </div>
-          <h3>Dedicated Dynamic Accounts</h3>
-          <p>Provision a unique, expiring Nigerian bank account per checkout order so every transfer reconciles to the exact invoice automatically.</p>
+          <h3>Dynamic Checkout Accounts</h3>
+          <p>Provision a unique, expiring Nigerian bank account per order (1.5%, capped at ₦2,000) with automatic provider failover so checkouts stay online.</p>
+        </div>
+        <div class="card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/></svg>
+          </div>
+          <h3>Permanent Static Virtual Accounts</h3>
+          <p>Issue reusable Aella MFB wallet accounts branded <span class="mono" style="font-size:0.78rem;">BRYT Pay {Platform} {FirstName}</span> at 1.3% capped at ₦1,000 — built for VTU &amp; fintech apps.</p>
         </div>
         <div class="card">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
-          <h3>Bank-Grade Security Controls</h3>
-          <p>SHA-256 hashed keys, least-privilege scopes, idempotency keys, optional inbound HMAC + nonce replay protection, and SSRF-shielded webhooks.</p>
-        </div>
-        <div class="card">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          </div>
-          <h3>Full Sandbox &amp; Auto-Retries</h3>
-          <p>Simulate exact payments, underpayments, overpayments, and expiries in Test Mode before switching to Live. Failed webhooks retry automatically.</p>
+          <h3>Bank-Grade Security &amp; Sandbox</h3>
+          <p>SHA-256 hashed keys, idempotency locks, optional inbound HMAC + nonce replay protection, SSRF-shielded webhooks, and full Sandbox simulators.</p>
         </div>
       </div>
 
@@ -695,37 +702,45 @@
   <section id="pricing" class="section section-alt">
     <div class="container">
       <div class="section-head">
-        <span class="pill pill-blue">Transparent Pricing</span>
+        <span class="pill pill-blue">Transparent Capped Pricing</span>
         <h2>Pay-As-You-Go. Zero Setup or Monthly Fees.</h2>
-        <p>Only pay when a bank transfer succeeds. Choose in your portal whether your business absorbs the transaction fee or passes it to the paying customer.</p>
+        <p>Only pay when a bank transfer settles — with hard Naira fee caps so high-value transfers stay affordable for your business.</p>
       </div>
 
       <div class="pricing-grid">
         <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
           <div>
-            <span class="pill pill-green">Standard Collection Rate</span>
-            <div style="margin-top:14px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;">
-              <span class="price-big">1.5%</span>
-              <span style="font-size:0.88rem;font-weight:700;color:var(--text-muted);">per successful bank transfer</span>
+            <span class="pill pill-green">Standard Collection Rates</span>
+
+            <div class="price-tiers">
+              <div class="price-tier-box">
+                <div class="price-tier-label">Dynamic Checkout</div>
+                <div class="price-big">1.5%</div>
+                <div class="price-cap">Capped at ₦2,000.00</div>
+              </div>
+              <div class="price-tier-box featured">
+                <div class="price-tier-label">Static Virtual Account</div>
+                <div class="price-big">1.3%</div>
+                <div class="price-cap">Capped at ₦1,000.00</div>
+              </div>
             </div>
-            <p style="margin-top:10px;">No hidden charges, no recurring fees, and immediate credit into your Live settlement wallet upon transfer confirmation.</p>
 
             <ul class="price-list">
               <li>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
-                <span><strong>Transaction Range:</strong> ₦100.00 minimum up to ₦5,000,000.00 per transfer (NGN).</span>
+                <span><strong>Flexible Dynamic Fee Bearer:</strong> Switch between <em>Merchant bears fee</em> or <em>Customer bears fee</em> in Portal Settings.</span>
               </li>
               <li>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
-                <span><strong>Flexible Fee Bearer:</strong> Switch between <em>Merchant bears fee</em> or <em>Customer bears fee</em> in Portal Settings.</span>
+                <span><strong>Permanent Branded Static VAs:</strong> Reusable Aella MFB accounts (<span class="mono" style="font-size:0.78rem;">BRYT Pay {Platform} {FirstName}</span>) settling automatically via <span class="mono" style="font-size:0.78rem;">virtual_account.credited</span>.</span>
               </li>
               <li>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
-                <span><strong>Verified Bank Payouts:</strong> Flat <strong>₦50.00</strong> bank transfer fee per payout (₦1,000 minimum; processed within 30 mins &ndash; 3 hours, 9:00 AM &ndash; 10:00 PM WAT) with instant Settlement Receipt emails.</span>
+                <span><strong>Verified Bank Payouts:</strong> Flat <strong>₦50.00</strong> bank transfer fee per payout (₦1,000 minimum; processed within 30 mins &ndash; 3 hours, 9:00 AM &ndash; 10:00 PM WAT) with Settlement Receipt emails.</span>
               </li>
               <li>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"/></svg>
-                <span><strong>Free Unlimited Sandbox:</strong> Test every payment outcome and webhook signature at zero cost.</span>
+                <span><strong>Free Unlimited Sandbox:</strong> Simulate dynamic checkouts and static VA deposits at zero cost.</span>
               </li>
             </ul>
           </div>
@@ -741,14 +756,19 @@
           <div>
             <span class="pill pill-dark">Live Fee Calculator</span>
             <h3 style="color:#FFFFFF;font-size:1.15rem;margin-top:12px;">Estimate Your Settlement</h3>
-            <p style="color:#94A3B8;font-size:0.82rem;margin-top:4px;">Test how the 1.5% collection fee applies for merchant vs. customer fee bearer.</p>
+            <p style="color:#94A3B8;font-size:0.82rem;margin-top:4px;">Compare Dynamic Checkout (1.5%, cap ₦2,000) vs. Static Virtual Account (1.3%, cap ₦1,000).</p>
 
-            <div style="margin-top:18px;">
-              <label class="calc-label" for="calc-amount">Order Amount (NGN)</label>
-              <input id="calc-amount" class="calc-input" type="number" min="100" max="5000000" step="100" value="10000" />
+            <div class="bearer-toggle" role="group" aria-label="Collection Rail" style="margin-top:16px;">
+              <button type="button" id="rail-dynamic" class="bearer-btn active">Dynamic (1.5% / ₦2k Cap)</button>
+              <button type="button" id="rail-static" class="bearer-btn">Static VA (1.3% / ₦1k Cap)</button>
             </div>
 
-            <div class="bearer-toggle" role="group" aria-label="Fee Bearer">
+            <div style="margin-top:14px;">
+              <label class="calc-label" for="calc-amount">Transfer Amount (NGN)</label>
+              <input id="calc-amount" class="calc-input" type="number" min="100" max="5000000" step="100" value="50000" />
+            </div>
+
+            <div id="calc-bearer-wrap" class="bearer-toggle" role="group" aria-label="Fee Bearer">
               <button type="button" id="bearer-merchant" class="bearer-btn active">Merchant Bears Fee</button>
               <button type="button" id="bearer-customer" class="bearer-btn">Customer Bears Fee</button>
             </div>
@@ -757,15 +777,15 @@
           <div class="calc-results">
             <div class="calc-row">
               <span>Customer Transfers</span>
-              <strong id="calc-customer-pays">₦10,000.00</strong>
+              <strong id="calc-customer-pays">₦50,000.00</strong>
             </div>
             <div class="calc-row">
-              <span>BRYT Pay Fee (1.5%)</span>
-              <strong id="calc-fee">₦150.00</strong>
+              <span id="calc-fee-label">BRYT Pay Fee (1.5%, cap ₦2,000)</span>
+              <strong id="calc-fee">₦750.00</strong>
             </div>
             <div class="calc-row highlight">
               <span>You Settle in Wallet</span>
-              <strong id="calc-net">₦9,850.00</strong>
+              <strong id="calc-net">₦49,250.00</strong>
             </div>
           </div>
         </div>
@@ -780,7 +800,7 @@
         <div class="section-head" style="margin-bottom:0;">
           <span class="pill pill-blue">Technical Reference &bull; API v1</span>
           <h2>Complete Partner Integration Manual</h2>
-          <p>Read the full developer documentation on our dedicated Docs page—endpoints, scopes, HMAC-SHA256 verification code, error codes, and production checklist.</p>
+          <p>Read the full developer documentation on our dedicated Docs page — dynamic checkouts, static virtual accounts, HMAC-SHA256 verification code, error codes, and production checklist.</p>
         </div>
         <a href="/docs" class="btn btn-primary">Open Full API Docs &rarr;</a>
       </div>
@@ -788,10 +808,17 @@
       <div class="grid-4">
         <a href="/docs#endpoints" class="doc-link-card">
           <div>
-            <h4>REST Endpoints</h4>
-            <p style="margin-top:6px;">Initialize transfers, verify status, read balances, and run sandbox simulations.</p>
+            <h4>Dynamic Checkouts</h4>
+            <p style="margin-top:6px;">Initialize expiring transfers, verify status, read balances, and run sandbox simulations.</p>
           </div>
           <span class="doc-link-arrow">Read Endpoints &rarr;</span>
+        </a>
+        <a href="/docs#static-accounts" class="doc-link-card">
+          <div>
+            <h4>Static Virtual Accounts</h4>
+            <p style="margin-top:6px;">Provision permanent branded Aella MFB wallet accounts for VTU and fintech users.</p>
+          </div>
+          <span class="doc-link-arrow">Static VA Guide &rarr;</span>
         </a>
         <a href="/docs#webhooks" class="doc-link-card">
           <div>
@@ -799,13 +826,6 @@
             <p style="margin-top:6px;">Copy-paste Node.js &amp; Python signature verification with 24h key rotation support.</p>
           </div>
           <span class="doc-link-arrow">Verify Webhooks &rarr;</span>
-        </a>
-        <a href="/docs#errors" class="doc-link-card">
-          <div>
-            <h4>HTTP Error Codes</h4>
-            <p style="margin-top:6px;">Handle every 4xx/5xx error code and rate-limit bucket deterministically.</p>
-          </div>
-          <span class="doc-link-arrow">View Error Codes &rarr;</span>
         </a>
         <a href="/docs#checklist" class="doc-link-card">
           <div>
@@ -818,20 +838,20 @@
     </div>
   </section>
 
-  <!-- ===================== REPLICATED BRYT PAY FOOTER ===================== -->
+  <!-- ===================== FOOTER ===================== -->
   <footer class="bryt-footer" id="contact">
     <div class="footer-grid">
       <div class="footer-col">
         <img src="/assets/img/brytpay-logo.png" alt="BRYT Pay Logo" class="footer-brand-logo" />
-        <p>Server-to-server dynamic bank transfer payment infrastructure engineered by BRYT Technologies for Nigerian apps, schools, marketplaces, and digital platforms.</p>
+        <p>Server-to-server dynamic bank transfer and permanent static virtual account infrastructure engineered by BRYT Technologies for Nigerian apps, VTU platforms, schools, and marketplaces.</p>
       </div>
       <div class="footer-col">
         <h4>Developers</h4>
         <a href="/portal">Partner Portal Sign In</a>
         <a href="/portal">Request API Access</a>
         <a href="/docs">API v1 Documentation</a>
+        <a href="/docs#static-accounts">Static Virtual Accounts</a>
         <a href="#pricing">Pricing &amp; Fee Calculator</a>
-        <a href="/docs#webhooks">Webhooks &amp; Security</a>
       </div>
       <div class="footer-col">
         <h4>Platform &amp; Legal</h4>
@@ -896,13 +916,19 @@
         navbar.classList.toggle("scrolled", window.scrollY > 24);
       }, { passive: true });
 
-      // Interactive Fee Calculator
+      // Interactive Dynamic & Static VA Fee Calculator
       const calcInput = document.getElementById("calc-amount");
+      const btnRailDynamic = document.getElementById("rail-dynamic");
+      const btnRailStatic = document.getElementById("rail-static");
+      const bearerWrap = document.getElementById("calc-bearer-wrap");
       const btnMerchant = document.getElementById("bearer-merchant");
       const btnCustomer = document.getElementById("bearer-customer");
       const outCustomerPays = document.getElementById("calc-customer-pays");
+      const outFeeLabel = document.getElementById("calc-fee-label");
       const outFee = document.getElementById("calc-fee");
       const outNet = document.getElementById("calc-net");
+
+      let rail = "dynamic"; // "dynamic" | "static"
       let feeBearer = "merchant";
 
       function fmtNaira(n) {
@@ -915,14 +941,39 @@
       function updateCalc() {
         let amt = Number(calcInput.value);
         if (!Number.isFinite(amt) || amt < 0) amt = 0;
-        const fee = Math.round((amt * 1.5) / 100 * 100) / 100;
-        const customerPays = feeBearer === "customer" ? amt + fee : amt;
-        const partnerNet = feeBearer === "customer" ? amt : Math.max(0, amt - fee);
 
+        const isStatic = rail === "static";
+        const rate = isStatic ? 1.3 : 1.5;
+        const cap = isStatic ? 1000 : 2000;
+        const rawFee = Math.round((amt * rate) / 100 * 100) / 100;
+        const capped = rawFee > cap;
+        const fee = capped ? cap : rawFee;
+
+        const effectiveBearer = isStatic ? "merchant" : feeBearer;
+        const customerPays = effectiveBearer === "customer" ? amt + fee : amt;
+        const partnerNet = effectiveBearer === "customer" ? amt : Math.max(0, amt - fee);
+
+        outFeeLabel.textContent = `BRYT Pay Fee (${rate}%${capped ? ", capped!" : `, cap ₦${cap.toLocaleString("en-NG")}`})`;
         outCustomerPays.textContent = fmtNaira(customerPays);
         outFee.textContent = fmtNaira(fee);
         outNet.textContent = fmtNaira(partnerNet);
       }
+
+      btnRailDynamic.addEventListener("click", () => {
+        rail = "dynamic";
+        btnRailDynamic.classList.add("active");
+        btnRailStatic.classList.remove("active");
+        bearerWrap.classList.remove("hidden");
+        updateCalc();
+      });
+
+      btnRailStatic.addEventListener("click", () => {
+        rail = "static";
+        btnRailStatic.classList.add("active");
+        btnRailDynamic.classList.remove("active");
+        bearerWrap.classList.add("hidden");
+        updateCalc();
+      });
 
       btnMerchant.addEventListener("click", () => {
         feeBearer = "merchant";
@@ -930,12 +981,14 @@
         btnCustomer.classList.remove("active");
         updateCalc();
       });
+
       btnCustomer.addEventListener("click", () => {
         feeBearer = "customer";
         btnCustomer.classList.add("active");
         btnMerchant.classList.remove("active");
         updateCalc();
       });
+
       calcInput.addEventListener("input", updateCalc);
       updateCalc();
 
