@@ -36,55 +36,53 @@ document.addEventListener('DOMContentLoaded', async () => {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 
-    function stripAccountPrefix(name, fallbackFullName) {
-        const cleaned = String(name || '')
+    function stripAellaPrefix(aellaName, fallbackFullName) {
+        const cleaned = String(aellaName || '')
             .replace(/^BRYT\s*Pay\s*[-/]?\s*/i, '')
-            .replace(/^PAYVESSEL\s*[-/]?\s*(BRYT\s*Pay\s*[-/]?\s*)?/i, '')
-            .replace(/\s*\((TOPIFY|NEXPAY)\)\s*$/i, '')
             .replace(/\s+/g, ' ')
             .trim();
         return cleaned || String(fallbackFullName || 'BRYT Pay User').trim();
     }
 
     function pickPrimaryAccount(profile) {
-        const userFullName = String(profile.full_name || '').replace(/\s+/g, ' ').trim() || 'BRYT Pay User';
+        const legacyTopifyName = profile.virtual_account_name || profile.full_name || 'BRYT Pay User';
 
-        // 1. Primary: Aella MFB
+        // 1. Primary: Aella MFB (Customer name only, without "BRYT Pay" prefix)
         if (profile.aella_account_number) {
             return {
                 bank: 'Aella Microfinance Bank',
                 acc: String(profile.aella_account_number).trim(),
-                name: stripAccountPrefix(profile.aella_account_name, userFullName)
+                name: stripAellaPrefix(profile.aella_account_name, profile.full_name)
             };
         }
-        // 2. Fallback: Existing PalmPay or Moniepoint (Topify / PayVessel)
+        // 2. Legacy PalmPay / Moniepoint (Original provider names preserved)
         if (profile.palmpay_account_number) {
             return {
                 bank: 'PalmPay',
                 acc: String(profile.palmpay_account_number).trim(),
-                name: userFullName
+                name: legacyTopifyName
             };
         }
         if (profile.payvessel_palmpay_account_number) {
             return {
                 bank: 'PalmPay',
                 acc: String(profile.payvessel_palmpay_account_number).trim(),
-                name: userFullName
+                name: 'BRYT Pay (Nexpay)'
             };
         }
         if (profile.moniepoint_account_number) {
             return {
                 bank: 'Moniepoint',
                 acc: String(profile.moniepoint_account_number).trim(),
-                name: userFullName
+                name: legacyTopifyName
             };
         }
-        // 3. Default Signup Account: 9PSB
+        // 3. Default Signup Account: 9PSB (Original provider name preserved)
         if (profile.psb9_account_number) {
             return {
                 bank: '9Payment Service Bank (9PSB)',
                 acc: String(profile.psb9_account_number).trim(),
-                name: userFullName
+                name: 'PAYVESSEL/BRYT Pay'
             };
         }
         return null;

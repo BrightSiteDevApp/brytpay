@@ -9,7 +9,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnTriggerBasic = document.getElementById('btn-trigger-basic');
 
     const btnUpgradeKycInline = document.getElementById('btn-upgrade-kyc-inline');
-    const upgradeBadge = document.getElementById('upgrade-badge');
     const upgradeTitle = document.getElementById('upgrade-title');
     const upgradeDesc = document.getElementById('upgrade-desc');
 
@@ -45,11 +44,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    function stripAccountPrefix(name, fallbackFullName) {
-        const cleaned = String(name || '')
+    // ONLY strips the "BRYT Pay" prefix for Aella MFB accounts
+    function stripAellaPrefix(aellaName, fallbackFullName) {
+        const cleaned = String(aellaName || '')
             .replace(/^BRYT\s*Pay\s*[-/]?\s*/i, '')
-            .replace(/^PAYVESSEL\s*[-/]?\s*(BRYT\s*Pay\s*[-/]?\s*)?/i, '')
-            .replace(/\s*\((TOPIFY|NEXPAY)\)\s*$/i, '')
             .replace(/\s+/g, ' ')
             .trim();
         return cleaned || String(fallbackFullName || 'BRYT Pay User').trim();
@@ -65,19 +63,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         svg.setAttribute('stroke-linejoin', 'round');
 
         if (type === 'bank') {
-            svg.setAttribute('width', '18');
-            svg.setAttribute('height', '18');
+            svg.setAttribute('width', '15');
+            svg.setAttribute('height', '15');
             svg.setAttribute('stroke-width', '2.2');
-            const paths = ['M3 21h18', 'M3 10h18', 'M5 6l7-3 7 3', 'M4 10v11', 'M20 10v11', 'M8 14v3', 'M12 14v3', 'M16 14v3'];
-            paths.forEach((d) => {
+            ['M3 21h18', 'M3 10h18', 'M5 6l7-3 7 3', 'M4 10v11', 'M20 10v11', 'M8 14v3', 'M12 14v3', 'M16 14v3'].forEach((d) => {
                 const p = document.createElementNS(svgNS, 'path');
                 p.setAttribute('d', d);
                 svg.appendChild(p);
             });
         } else if (type === 'copy') {
-            svg.setAttribute('width', '14');
-            svg.setAttribute('height', '14');
-            svg.setAttribute('stroke-width', '2.4');
+            svg.setAttribute('width', '15');
+            svg.setAttribute('height', '15');
+            svg.setAttribute('stroke-width', '2.3');
             const rect = document.createElementNS(svgNS, 'rect');
             rect.setAttribute('x', '9'); rect.setAttribute('y', '9');
             rect.setAttribute('width', '13'); rect.setAttribute('height', '13');
@@ -86,10 +83,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             path.setAttribute('d', 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1');
             svg.appendChild(rect);
             svg.appendChild(path);
+        } else if (type === 'check') {
+            svg.setAttribute('width', '15');
+            svg.setAttribute('height', '15');
+            svg.setAttribute('stroke-width', '2.8');
+            const poly = document.createElementNS(svgNS, 'polyline');
+            poly.setAttribute('points', '20 6 9 17 4 12');
+            svg.appendChild(poly);
         } else if (type === 'share') {
-            svg.setAttribute('width', '14');
-            svg.setAttribute('height', '14');
-            svg.setAttribute('stroke-width', '2.4');
+            svg.setAttribute('width', '13');
+            svg.setAttribute('height', '13');
+            svg.setAttribute('stroke-width', '2.3');
             [
                 { cx: '18', cy: '5', r: '3' },
                 { cx: '6', cy: '12', r: '3' },
@@ -127,124 +131,116 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.copyTextToClipboard(text, 'Account details copied to share!');
     }
 
-    function buildFintechAccountCard(acc) {
+    function buildCompactAccountCard(acc) {
         const card = document.createElement('div');
-        card.className = `fintech-card ${acc.primary ? 'fintech-card--primary' : 'fintech-card--secondary'}`;
+        card.className = `acct-card ${acc.primary ? 'acct-card--primary' : 'acct-card--secondary'}`;
 
-        // 1. Header: Bank Icon + Bank Name + Badge
-        const header = document.createElement('div');
-        header.className = 'fc-header';
+        // Row 1: Full Bank Name + Badge + Share Icon
+        const top = document.createElement('div');
+        top.className = 'acct-top';
 
-        const bankWrap = document.createElement('div');
-        bankWrap.className = 'fc-bank-wrap';
+        const bankGroup = document.createElement('div');
+        bankGroup.className = 'acct-bank-group';
 
-        const iconBox = document.createElement('div');
-        iconBox.className = 'fc-bank-icon';
-        iconBox.appendChild(createSvgIcon('bank'));
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'acct-bank-icon';
+        iconWrap.appendChild(createSvgIcon('bank'));
 
         const bankNameEl = document.createElement('div');
-        bankNameEl.className = 'fc-bank-name';
+        bankNameEl.className = 'acct-bank-name';
         bankNameEl.textContent = acc.bank;
 
-        bankWrap.appendChild(iconBox);
-        bankWrap.appendChild(bankNameEl);
-        header.appendChild(bankWrap);
+        bankGroup.appendChild(iconWrap);
+        bankGroup.appendChild(bankNameEl);
+
+        const topRight = document.createElement('div');
+        topRight.className = 'acct-top-right';
 
         if (acc.badge) {
             const badgeEl = document.createElement('span');
-            badgeEl.className = 'fc-badge';
+            badgeEl.className = 'acct-badge';
             badgeEl.textContent = acc.badge;
-            header.appendChild(badgeEl);
+            topRight.appendChild(badgeEl);
         }
-
-        // 2. Account Number Section
-        const numSec = document.createElement('div');
-        numSec.className = 'fc-number-section';
-
-        const numLabel = document.createElement('div');
-        numLabel.className = 'fc-micro-label';
-        numLabel.textContent = 'Account Number';
-
-        const numVal = document.createElement('div');
-        numVal.className = 'fc-acc-number';
-        numVal.textContent = acc.acc;
-        numVal.title = 'Tap to copy account number';
-        numVal.addEventListener('click', () => window.copyVirtualAccount(acc.acc));
-
-        numSec.appendChild(numLabel);
-        numSec.appendChild(numVal);
-
-        // 3. Holder Name + Fee Pill Row
-        const metaRow = document.createElement('div');
-        metaRow.className = 'fc-meta-row';
-
-        const holderWrap = document.createElement('div');
-        holderWrap.className = 'fc-holder-wrap';
-
-        const holderLabel = document.createElement('div');
-        holderLabel.className = 'fc-micro-label';
-        holderLabel.textContent = 'Account Name';
-
-        const holderVal = document.createElement('div');
-        holderVal.className = 'fc-holder-name';
-        holderVal.textContent = acc.name;
-
-        holderWrap.appendChild(holderLabel);
-        holderWrap.appendChild(holderVal);
-
-        const feePill = document.createElement('span');
-        feePill.className = 'fc-fee-pill';
-        feePill.textContent = acc.fee;
-
-        metaRow.appendChild(holderWrap);
-        metaRow.appendChild(feePill);
-
-        // 4. Action Buttons: Copy Number + Share
-        const actions = document.createElement('div');
-        actions.className = 'fc-actions';
-
-        const copyBtn = document.createElement('button');
-        copyBtn.type = 'button';
-        copyBtn.className = 'fc-btn fc-btn-copy';
-        copyBtn.appendChild(createSvgIcon('copy'));
-        const copySpan = document.createElement('span');
-        copySpan.textContent = 'Copy Number';
-        copyBtn.appendChild(copySpan);
-        copyBtn.addEventListener('click', () => window.copyVirtualAccount(acc.acc));
 
         const shareBtn = document.createElement('button');
         shareBtn.type = 'button';
-        shareBtn.className = 'fc-btn fc-btn-share';
+        shareBtn.className = 'btn-icon-share';
+        shareBtn.setAttribute('aria-label', 'Share account details');
         shareBtn.appendChild(createSvgIcon('share'));
-        const shareSpan = document.createElement('span');
-        shareSpan.textContent = 'Share';
-        shareBtn.appendChild(shareSpan);
         shareBtn.addEventListener('click', () => shareAccountDetails(acc));
+        topRight.appendChild(shareBtn);
 
-        actions.appendChild(copyBtn);
-        actions.appendChild(shareBtn);
+        top.appendChild(bankGroup);
+        top.appendChild(topRight);
 
-        card.appendChild(header);
-        card.appendChild(numSec);
-        card.appendChild(metaRow);
-        card.appendChild(actions);
+        // Row 2: Account Number + Dedicated Copy Icon Right Beside It
+        const numRow = document.createElement('div');
+        numRow.className = 'acct-num-row';
+
+        const numInline = document.createElement('div');
+        numInline.className = 'acct-num-inline';
+
+        const numEl = document.createElement('span');
+        numEl.className = 'acct-number';
+        numEl.textContent = acc.acc;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn-inline-copy';
+        copyBtn.setAttribute('aria-label', `Copy ${acc.bank} account number`);
+        copyBtn.appendChild(createSvgIcon('copy'));
+        copyBtn.addEventListener('click', () => {
+            window.copyVirtualAccount(acc.acc);
+            copyBtn.classList.add('copied');
+            copyBtn.textContent = '';
+            copyBtn.appendChild(createSvgIcon('check'));
+            setTimeout(() => {
+                copyBtn.classList.remove('copied');
+                copyBtn.textContent = '';
+                copyBtn.appendChild(createSvgIcon('copy'));
+            }, 1400);
+        });
+
+        numInline.appendChild(numEl);
+        numInline.appendChild(copyBtn);
+        numRow.appendChild(numInline);
+
+        // Row 3: Account Holder Name + Fee Pill
+        const footer = document.createElement('div');
+        footer.className = 'acct-footer';
+
+        const holderEl = document.createElement('div');
+        holderEl.className = 'acct-holder';
+        holderEl.textContent = acc.name;
+
+        const feePill = document.createElement('span');
+        feePill.className = 'acct-fee-pill';
+        feePill.textContent = acc.fee;
+
+        footer.appendChild(holderEl);
+        footer.appendChild(feePill);
+
+        card.appendChild(top);
+        card.appendChild(numRow);
+        card.appendChild(footer);
         return card;
     }
 
     /**
      * Strict display rules (max 2 accounts shown):
-     * - If Aella exists: Aella MFB (#1 Primary) + PalmPay/Moniepoint (#2). 9PSB is hidden if user has PalmPay/Moniepoint.
+     * - Original provider names preserved for PayVessel & Topify; ONLY Aella displays customer name without "BRYT Pay".
+     * - If Aella exists: Aella MFB (#1 Primary) + PalmPay/Moniepoint (#2). 9PSB hidden silently if user has PalmPay/Moniepoint.
      * - If Aella does NOT exist: PalmPay/Moniepoint (#1) + 9PSB (#2).
-     * - Brand-new user (no PalmPay/Moniepoint): Aella (#1 Primary) + 9PSB (#2), or just 9PSB (#1) until Aella is generated.
      */
     function selectAccountsToDisplay(profile) {
-        const userFullName = String(profile.full_name || '').replace(/\s+/g, ' ').trim() || 'BRYT Pay User';
+        const legacyTopifyName = profile.virtual_account_name || profile.full_name || 'BRYT Pay User';
         const accounts = [];
         const hasAella = Boolean(profile.aella_account_number);
 
-        // 1. Aella MFB (Always First & Primary when available)
+        // 1. Aella MFB (Primary when present — customer name only on card)
         if (hasAella) {
-            const cleanName = stripAccountPrefix(profile.aella_account_name, userFullName);
+            const cleanName = stripAellaPrefix(profile.aella_account_name, profile.full_name);
             const rawBankName = String(profile.aella_account_name || `BRYT Pay ${cleanName}`).replace(/\s+/g, ' ').trim();
             accounts.push({
                 bank: 'Aella Microfinance Bank',
@@ -257,13 +253,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
 
-        // 2. Existing PalmPay or Moniepoint (First if no Aella; Second if Aella exists)
+        // 2. Existing PalmPay / Moniepoint (Original names preserved)
         if (profile.palmpay_account_number) {
             accounts.push({
                 bank: 'PalmPay',
                 acc: String(profile.palmpay_account_number).trim(),
-                name: userFullName,
-                shareName: profile.virtual_account_name || userFullName,
+                name: legacyTopifyName,
+                shareName: legacyTopifyName,
                 fee: 'Fee: 1.5%',
                 primary: false,
                 badge: hasAella ? 'Secondary' : 'Active'
@@ -272,7 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             accounts.push({
                 bank: 'PalmPay',
                 acc: String(profile.payvessel_palmpay_account_number).trim(),
-                name: userFullName,
+                name: 'BRYT Pay (Nexpay)',
                 shareName: 'BRYT Pay (Nexpay)',
                 fee: 'Fee: 1.5%',
                 primary: false,
@@ -280,22 +276,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         } else if (profile.moniepoint_account_number) {
             accounts.push({
-                bank: 'Moniepoint MFB',
+                bank: 'Moniepoint',
                 acc: String(profile.moniepoint_account_number).trim(),
-                name: userFullName,
-                shareName: profile.virtual_account_name || userFullName,
+                name: legacyTopifyName,
+                shareName: legacyTopifyName,
                 fee: 'Fee: 1.5%',
                 primary: false,
                 badge: hasAella ? 'Secondary' : 'Active'
             });
         }
 
-        // 3. Default Signup 9PSB (Only shown if fewer than 2 accounts exist; silently hidden otherwise)
+        // 3. Default Signup 9PSB (Original name preserved; hidden silently once 2 accounts exist)
         if (profile.psb9_account_number && accounts.length < 2) {
             accounts.push({
                 bank: '9Payment Service Bank (9PSB)',
                 acc: String(profile.psb9_account_number).trim(),
-                name: userFullName,
+                name: 'PAYVESSEL/BRYT Pay',
                 shareName: 'PAYVESSEL/BRYT Pay',
                 fee: 'Flat ₦50',
                 primary: false,
@@ -427,7 +423,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (vaContainer) {
                     vaContainer.textContent = '';
                     displayAccounts.forEach((acc) => {
-                        vaContainer.appendChild(buildFintechAccountCard(acc));
+                        vaContainer.appendChild(buildCompactAccountCard(acc));
                     });
                 }
 
@@ -443,23 +439,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (hasAella) {
                         inlineUpgradeBox.style.display = 'none';
                     } else {
-                        inlineUpgradeBox.style.display = 'block';
+                        inlineUpgradeBox.style.display = 'flex';
                         if (hasLegacyKyc) {
-                            if (upgradeBadge) upgradeBadge.textContent = 'Recommended';
-                            if (upgradeTitle) upgradeTitle.textContent = 'Upgrade to Aella MFB Account';
-                            if (upgradeDesc) {
-                                upgradeDesc.textContent =
-                                    'Generate your primary Aella MFB account in your own name with deposit fees capped at ₦500 — ideal for larger transfers.';
-                            }
-                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate Aella Account';
+                            if (upgradeTitle) upgradeTitle.textContent = 'Get Aella MFB Account';
+                            if (upgradeDesc) upgradeDesc.textContent = 'Recommended • 1.5% fee capped at ₦500';
+                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate';
                         } else {
-                            if (upgradeBadge) upgradeBadge.textContent = 'Recommended';
-                            if (upgradeTitle) upgradeTitle.textContent = 'Get Your Dedicated Aella Account';
-                            if (upgradeDesc) {
-                                upgradeDesc.textContent =
-                                    'Verify your BVN to remove transfer limits and unlock your personal Aella MFB account (1.5% fee, capped at ₦500).';
-                            }
-                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Generate Account Now';
+                            if (upgradeTitle) upgradeTitle.textContent = 'Unlock Unlimited Account';
+                            if (upgradeDesc) upgradeDesc.textContent = 'Verify BVN for Aella MFB (cap ₦500)';
+                            if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Verify';
                         }
                     }
                 }
