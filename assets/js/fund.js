@@ -32,16 +32,50 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    function prefillNameFields(fullName) {
-        const clean = String(fullName || '').replace(/\s+/g, ' ').trim();
-        if (!clean) return;
-        const parts = clean.split(' ');
-        if (firstNameInput && !firstNameInput.value) {
-            firstNameInput.value = parts[0] || '';
+    function extractLockedNameParts(fullName) {
+        const words = String(fullName || '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .split(' ')
+            .map((w) => w.replace(/[^A-Za-z'-]/g, '').replace(/^['-]+|['-]+$/g, ''))
+            .filter((w) => w.length >= 2);
+
+        if (words.length < 2) {
+            return { valid: false, firstName: words[0] || '', lastName: '' };
         }
-        if (lastNameInput && !lastNameInput.value && parts.length > 1) {
-            lastNameInput.value = parts[parts.length - 1] || '';
+
+        const firstName = words[0].slice(0, 35);
+        const lastName = words[words.length - 1].slice(0, 35);
+        const valid = firstName.toLowerCase() !== lastName.toLowerCase();
+        return { valid, firstName, lastName };
+    }
+
+    function lockProfileNameFields(fullName) {
+        const parsed = extractLockedNameParts(fullName);
+
+        if (firstNameInput) {
+            firstNameInput.value = parsed.firstName;
+            firstNameInput.readOnly = true;
+            firstNameInput.setAttribute('aria-readonly', 'true');
         }
+        if (lastNameInput) {
+            lastNameInput.value = parsed.lastName;
+            lastNameInput.readOnly = true;
+            lastNameInput.setAttribute('aria-readonly', 'true');
+        }
+
+        if (!parsed.valid) {
+            if (modalError) {
+                modalError.textContent = 'Your profile needs both a legal First Name and Surname before generating an Aella account. Please message BRYT Pay Support on WhatsApp (0915 337 5488) to update your profile name.';
+                modalError.style.display = 'block';
+            }
+            if (btnSubmitKyc) btnSubmitKyc.disabled = true;
+        } else {
+            if (modalError) modalError.style.display = 'none';
+            if (btnSubmitKyc) btnSubmitKyc.disabled = false;
+        }
+
+        return parsed;
     }
 
     // ONLY strips the "BRYT Pay" prefix for Aella MFB accounts
@@ -417,7 +451,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const displayAccounts = profile ? selectAccountsToDisplay(profile) : [];
 
             if (profile && displayAccounts.length > 0) {
-                cachedFullName = profile.full_name || profile.virtual_account_name || '';
+                cachedFullName = (profile.full_name || profile.virtual_account_name || '').trim();
                 const vaContainer = document.getElementById('virtual-accounts-container');
 
                 if (vaContainer) {
@@ -519,8 +553,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (btnUpgradeKycInline) {
         btnUpgradeKycInline.onclick = () => {
-            if (modalError) modalError.style.display = 'none';
-            prefillNameFields(cachedFullName);
+            lockProfileNameFields(cachedFullName);
             if (kycModal) kycModal.style.display = 'flex';
         };
     }
@@ -543,19 +576,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (isProvisioning) return;
             if (modalError) modalError.style.display = 'none';
 
-            const firstName = (firstNameInput ? firstNameInput.value : '').replace(/\s+/g, ' ').trim();
-            const lastName = (lastNameInput ? lastNameInput.value : '').replace(/\s+/g, ' ').trim();
+            // Always derive submitted names from the locked profile full_name
+            const lockedName = lockProfileNameFields(cachedFullName);
+            if (!lockedName.valid) return;
+
+            const { firstName, lastName } = lockedName;
             const bvn = (bvnInput ? bvnInput.value : '').replace(/\D/g, '').trim();
             const dob = (dobInput ? dobInput.value : '').trim();
             const gender = (genderInput ? genderInput.value : '').trim();
 
-            if (firstName.length < 2 || lastName.length < 2) {
-                if (modalError) {
-                    modalError.textContent = 'Please enter both your first name and last name.';
-                    modalError.style.display = 'block';
-                }
-                return;
-            }
             if (!/^\d{11}$/.test(bvn)) {
                 if (modalError) {
                     modalError.textContent = 'BVN must be exactly 11 digits.';

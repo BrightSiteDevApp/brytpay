@@ -12,6 +12,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const PWD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    const SINGLE_NAME_REGEX = /^[A-Za-z][A-Za-z'-]{1,34}$/;
+
+    const formatLegalNamePart = (raw) => {
+        const cleaned = String(raw || '')
+            .replace(/[^A-Za-z'-]/g, '')
+            .replace(/['-]{2,}/g, '-')
+            .replace(/^['-]+|['-]+$/g, '')
+            .slice(0, 35);
+        return cleaned
+            .toLowerCase()
+            .replace(/(^|['-])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+    };
 
     // Hardened same-origin redirect helper (blocks /%2Fevil.com, /\evil.com, javascript:, etc.)
     const handleSmartRedirect = () => {
@@ -166,6 +178,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    // Live letters-only guard for First Name and Surname
+    ['first-name', 'last-name'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('input', () => {
+                el.value = el.value.replace(/[^A-Za-z'-]/g, '');
+            });
+        }
+    });
+
     // Password visibility toggle
     document.querySelectorAll('.toggle-password').forEach((toggle) => {
         toggle.addEventListener('click', function () {
@@ -190,6 +212,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         let regName = '';
         let regPhone = '';
 
+        const firstNameInput = document.getElementById('first-name');
+        const lastNameInput = document.getElementById('last-name');
+        const legacyFullNameInput = document.getElementById('fullname');
         const pwdInput = document.getElementById('password');
         const confirmPwdInput = document.getElementById('confirm-password');
         const pwdHint = document.getElementById('pwd-hint');
@@ -227,7 +252,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             e.preventDefault();
             const btn = document.getElementById('signup-btn');
 
-            regName = document.getElementById('fullname').value.trim().slice(0, 120);
+            let firstName = '';
+            let lastName = '';
+
+            if (firstNameInput && lastNameInput) {
+                firstName = formatLegalNamePart(firstNameInput.value);
+                lastName = formatLegalNamePart(lastNameInput.value);
+                firstNameInput.value = firstName;
+                lastNameInput.value = lastName;
+                regName = `${firstName} ${lastName}`.trim();
+            } else if (legacyFullNameInput) {
+                regName = legacyFullNameInput.value.replace(/\s+/g, ' ').trim().slice(0, 80);
+            }
+
             regPhone = document.getElementById('phone').value.replace(/\D/g, '').trim();
             regEmail = document.getElementById('email').value.trim().toLowerCase().slice(0, 120);
             const pwd = pwdInput.value;
@@ -237,7 +274,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             const refCodeInput = document.getElementById('referral-code');
             const refCode = refCodeInput ? refCodeInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';
 
-            if (regName.length < 2) return showError('Please enter your full name.');
+            // Fintech legal-name client checks
+            if (firstNameInput && lastNameInput) {
+                if (!SINGLE_NAME_REGEX.test(firstName)) {
+                    firstNameInput.focus();
+                    return showError('Please enter a valid legal First Name (letters only, at least 2 characters).');
+                }
+                if (!SINGLE_NAME_REGEX.test(lastName)) {
+                    lastNameInput.focus();
+                    return showError('Please enter a valid legal Surname (letters only, at least 2 characters).');
+                }
+                if (!isTestAccount && firstName.toLowerCase() === lastName.toLowerCase()) {
+                    lastNameInput.focus();
+                    return showError('First Name and Surname cannot be identical. Enter your legal name as on your BVN/NIN.');
+                }
+            } else if (regName.length < 4 || regName.split(' ').length < 2) {
+                return showError('Please enter both your legal First Name and Surname.');
+            }
+
             if (!/^0[789][01]\d{8}$/.test(regPhone) && !/^\d{11}$/.test(regPhone)) {
                 return showError('Please enter a valid 11-digit phone number (e.g. 08012345678).');
             }
@@ -253,10 +307,34 @@ document.addEventListener('DOMContentLoaded', async () => {
             hideMessages();
 
             try {
-                const [emailCheck, phoneCheck] = await Promise.all([
+                const checks = [
                     window.db.rpc('check_email_exists', { lookup_email: regEmail }),
                     window.db.rpc('check_phone_exists', { lookup_phone: regPhone })
-                ]);
+                ];
+                if (!isTestAccount) {
+                    checks.push(window.db.rpc('check_legal_name', { p_full_name: regName }));
+                }
+
+                const [emailCheck, phoneCheck, nameCheck] = await Promise.all(checks);
+
+                if (!isTestAccount) {
+                    if (nameCheck?.error) {
+                        showError('Could not verify your legal name right now. Please check your connection and try again.');
+                        btn.disabled = false;
+                        btn.textContent = 'Create Account';
+                        return;
+                    }
+                    if (nameCheck?.data && nameCheck.data.valid === false) {
+                        showError(
+                            nameCheck.data.message ||
+                            'Business, brand, or invalid names are not allowed. Please enter your real legal name as on your BVN/NIN.'
+                        );
+                        if (firstNameInput) firstNameInput.focus();
+                        btn.disabled = false;
+                        btn.textContent = 'Create Account';
+                        return;
+                    }
+                }
 
                 if (emailCheck?.data) {
                     showError('This email address is already registered on BRYT Pay. Please sign in instead.');
@@ -270,7 +348,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                     btn.textContent = 'Create Account';
                     return;
                 }
-            } catch (_) {}
+            } catch (_) {
+                if (!isTestAccount) {
+                    showError('Connection issue while verifying your details. Please try again.');
+                    btn.disabled = false;
+                    btn.textContent = 'Create Account';
+                    return;
+                }
+            }
 
             btn.textContent = 'Creating account...';
 
@@ -278,7 +363,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const { error } = await window.db.auth.signUp({
                     email: regEmail,
                     password: pwd,
-                    options: { data: { full_name: regName, phone_number: regPhone } }
+                    options: {
+                        data: {
+                            full_name: regName,
+                            first_name: firstName || undefined,
+                            last_name: lastName || undefined,
+                            phone_number: regPhone
+                        }
+                    }
                 });
 
                 if (error) {

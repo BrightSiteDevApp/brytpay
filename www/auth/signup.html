@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Account — BRYT Pay</title>
 
     <script>
@@ -23,6 +23,9 @@
             --card-bg: #ffffff;
             --text-main: #0B1220;
             --border-light: #e2e8f0;
+            --info-bg: rgba(29, 94, 208, 0.06);
+            --info-border: rgba(29, 94, 208, 0.2);
+            --info-text: #1e40af;
             --success-bg: #dcfce7;
             --success-text: #15803d;
             --success-border: #bbf7d0;
@@ -36,6 +39,9 @@
             --card-bg: #1e293b;
             --text-main: #f8fafc;
             --border-light: #334155;
+            --info-bg: rgba(59, 130, 246, 0.1);
+            --info-border: rgba(59, 130, 246, 0.25);
+            --info-text: #93c5fd;
             --success-bg: rgba(34, 197, 94, 0.1);
             --success-text: #4ade80;
             --success-border: rgba(34, 197, 94, 0.2);
@@ -45,54 +51,54 @@
         }
 
         body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; margin: 0; background: radial-gradient(circle at top right, rgba(29, 94, 208, 0.1), transparent 400px), var(--bg-color); transition: background-color 0.3s, color 0.3s; font-family: system-ui, -apple-system, sans-serif; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        /* -------------------------- */
 
         .auth-card { width: 100%; max-width: 440px; padding: 40px 32px; background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 20px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05); transition: 0.3s; }
-        
+
         .auth-brand { display: flex; justify-content: center; margin-bottom: 24px; }
         .brand-logo-img { max-width: 180px; height: auto; object-fit: contain; display: block; transition: 0.3s; }
+
         html.dark-theme .brand-logo-img { filter: drop-shadow(0px 2px 15px rgba(255, 255, 255, 0.15)); }
-        
-        .auth-header { text-align: center; margin-bottom: 32px; }
+
+        .auth-header { text-align: center; margin-bottom: 28px; }
         .auth-header h1 { font-size: 1.5rem; color: var(--text-main); margin: 0 0 8px 0; font-weight: 800; letter-spacing: -0.5px; }
         .auth-header p { font-size: 0.85rem; color: #64748b; margin: 0; font-weight: 500; }
-        
-        .auth-error { background: var(--failed-bg); color: var(--failed-text); padding: 12px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; margin-bottom: 24px; display: none; border: 1px solid var(--failed-border); text-align: center; }
-        .auth-success { background: var(--success-bg); color: var(--success-text); padding: 12px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; margin-bottom: 24px; display: none; border: 1px solid var(--success-border); text-align: center; }
-        
+
+        .auth-error { background: var(--failed-bg); color: var(--failed-text); padding: 12px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; margin-bottom: 20px; display: none; border: 1px solid var(--failed-border); text-align: center; }
+        .auth-success { background: var(--success-bg); color: var(--success-text); padding: 12px 16px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; margin-bottom: 20px; display: none; border: 1px solid var(--success-border); text-align: center; }
+
+        .name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 8px; }
+        @media (max-width: 420px) { .name-grid { grid-template-columns: 1fr; gap: 14px; } }
+
+        .legal-name-note {
+            display: flex; align-items: flex-start; gap: 8px;
+            background: var(--info-bg); border: 1px solid var(--info-border);
+            color: var(--info-text); border-radius: 10px; padding: 9px 12px;
+            font-size: 0.72rem; font-weight: 600; line-height: 1.45; margin-bottom: 20px;
+        }
+        .legal-name-note svg { flex-shrink: 0; margin-top: 1px; }
+
         .form-group { margin-bottom: 20px; }
         .form-label { display: block; font-size: 0.75rem; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
         .form-input { width: 100%; padding: 14px; border: 1.5px solid var(--border-light); border-radius: 12px; font-size: 0.95rem; font-weight: 700; color: var(--text-main); outline: none; transition: 0.2s; background: var(--bg-color); box-sizing: border-box; }
         .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
-        
+
         .btn-primary { background: var(--bryt-primary); color: #fff; border: none; padding: 16px; font-size: 0.95rem; font-weight: 800; border-radius: 12px; width: 100%; cursor: pointer; transition: 0.2s; margin-top: 10px; }
         .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
 
         .auth-footer { text-align: center; margin-top: 28px; font-size: 0.85rem; color: #64748b; font-weight: 600; }
         .auth-footer a { color: var(--bryt-primary); font-weight: 800; text-decoration: none; transition: 0.2s; }
         .auth-footer a:hover { text-decoration: underline; }
-        
+
+        /* Password Visibility & Hints */
         .password-wrapper { position: relative; }
         .toggle-password { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #94a3b8; display: flex; align-items: center; justify-content: center; transition: color 0.2s; }
         .toggle-password:hover { color: var(--bryt-primary); }
         .password-hint { font-size: 0.75rem; color: #64748b; margin-top: 6px; font-weight: 600; transition: color 0.3s ease; }
         .password-hint.valid { color: #10b981; }
         .password-hint.invalid { color: #ef4444; }
-
-        /* Form Fade-In Animation */
-        .auth-card {
-            animation: formFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes formFadeIn {
-            0% { opacity: 0; transform: translateY(20px); }
-            100% { opacity: 1; transform: translateY(0); }
-        }
-
     </style>
 </head>
 <body class="landing-page">
-
     <div class="auth-card">
         <div class="auth-brand">
             <img src="../assets/img/brytpay-logo.png" alt="BRYT Pay" class="brand-logo-img">
@@ -108,29 +114,40 @@
 
         <!-- FORM 1: SIGNUP -->
         <form id="signup-form">
-            <div class="form-group">
-                <label class="form-label" for="fullname">Full Name</label>
-                <input type="text" id="fullname" class="form-input" placeholder="e.g. John Doe" required>
+            <div class="name-grid">
+                <div>
+                    <label class="form-label" for="first-name">First Name</label>
+                    <input type="text" id="first-name" class="form-input" placeholder="e.g. Chinedu" maxlength="35" autocomplete="given-name" required>
+                </div>
+                <div>
+                    <label class="form-label" for="last-name">Surname</label>
+                    <input type="text" id="last-name" class="form-input" placeholder="e.g. Okafor" maxlength="35" autocomplete="family-name" required>
+                </div>
             </div>
+
+            <div class="legal-name-note">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                <span>Enter your legal name as it appears on your BVN/NIN. Business names and nicknames are not allowed and cannot generate a funding account.</span>
+            </div>
+
             <div class="form-group">
                 <label class="form-label" for="phone">Phone Number <span style="color: var(--bryt-primary); font-size: 0.65rem; text-transform: none;">(WhatsApp Preferred)</span></label>
-                <input type="tel" id="phone" class="form-input" placeholder="08012345678" maxlength="11" required>
+                <input type="tel" id="phone" class="form-input" placeholder="08012345678" maxlength="11" autocomplete="tel" required>
             </div>
             <div class="form-group">
                 <label class="form-label" for="email">Email Address</label>
-                <input type="email" id="email" class="form-input" placeholder="name@example.com" required>
+                <input type="email" id="email" class="form-input" placeholder="name@example.com" autocomplete="email" required>
             </div>
-            
-            <!-- 🚀 NEW: FORCED ALPHANUMERIC REFERRAL CODE -->
+
             <div class="form-group">
                 <label class="form-label" for="referral-code">Referral Code <span style="color: var(--bryt-primary); font-size: 0.65rem; text-transform: none;">(Optional)</span></label>
                 <input type="text" id="referral-code" class="form-input" placeholder="A1B2" maxlength="4" style="text-transform: uppercase;" oninput="this.value = this.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase()">
             </div>
-            
+
             <div class="form-group">
                 <label class="form-label" for="password">Password</label>
                 <div class="password-wrapper">
-                    <input type="password" id="password" class="form-input" placeholder="••••••••" style="padding-right: 44px;" required>
+                    <input type="password" id="password" class="form-input" placeholder="••••••••" style="padding-right: 44px;" autocomplete="new-password" required>
                     <div class="toggle-password">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                     </div>
@@ -142,7 +159,7 @@
             <div class="form-group" style="margin-bottom: 24px;">
                 <label class="form-label" for="confirm-password">Confirm Password</label>
                 <div class="password-wrapper">
-                    <input type="password" id="confirm-password" class="form-input" placeholder="••••••••" style="padding-right: 44px;" required>
+                    <input type="password" id="confirm-password" class="form-input" placeholder="••••••••" style="padding-right: 44px;" autocomplete="new-password" required>
                     <div class="toggle-password">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
                     </div>
