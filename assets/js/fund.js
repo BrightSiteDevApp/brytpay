@@ -247,7 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 acc: String(profile.aella_account_number).trim(),
                 name: cleanName,
                 shareName: rawBankName,
-                fee: '1.5% • Max ₦500',
+                fee: '1.5% • Capped at ₦500',
                 primary: true,
                 badge: 'Primary'
             });

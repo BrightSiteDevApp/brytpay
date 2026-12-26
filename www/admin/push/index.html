@@ -38,40 +38,48 @@
         }
 
         * { box-sizing: border-box; }
-        body { 
-            display: none; 
-            background-color: var(--bg-color); 
-            color: var(--text-main); 
-            margin: 0; 
-            font-family: system-ui, -apple-system, sans-serif; 
+        body {
+            display: none;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
             padding-bottom: 80px !important;
             transition: background-color 0.3s, color 0.3s;
         }
 
-        .app-topbar { 
-            display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; 
-            background: var(--card-bg); position: sticky; top: 0; z-index: 100; 
-            border-bottom: 1px solid var(--border-light); 
+        .app-topbar {
+            display: flex; align-items: center; justify-content: space-between; padding: 10px 14px;
+            background: var(--card-bg); position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-light);
         }
         .app-topbar-left { display: flex; align-items: center; gap: 8px; }
         .smart-back { color: var(--text-main); display: flex; align-items: center; text-decoration: none; padding: 2px; }
         .page-title { font-size: 0.9rem; font-weight: 800; color: var(--text-main); margin: 0; }
 
-        .admin-container { max-width: 500px; margin: 0 auto; padding: 20px 16px; }
+        .admin-container { max-width: 500px; margin: 0 auto; padding: 18px 16px; }
+
+        .audience-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+        .audience-stat {
+            background: var(--card-bg); border: 1px solid var(--border-light);
+            border-radius: 10px; padding: 12px 10px; text-align: center;
+        }
+        .audience-val { font-size: 1.25rem; font-weight: 800; color: var(--bryt-primary); line-height: 1.1; }
+        .audience-lbl { font-size: 0.62rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-top: 4px; }
 
         .composer-card { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
         .card-header { font-size: 1.05rem; font-weight: 800; margin-bottom: 16px; color: var(--text-main); }
-        
+
         .form-group { margin-bottom: 16px; }
         .form-label { display: block; font-weight: 800; font-size: 0.65rem; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
-        .form-input { width: 100%; padding: 10px; border: 1px solid var(--border-light); border-radius: 8px; font-size: 0.75rem; outline: none; background: var(--input-bg); color: var(--text-main); font-family: inherit; box-sizing: border-box; transition: 0.2s; }
+        .form-input { width: 100%; padding: 10px; border: 1px solid var(--border-light); border-radius: 8px; font-size: 0.78rem; outline: none; background: var(--input-bg); color: var(--text-main); font-family: inherit; box-sizing: border-box; transition: 0.2s; }
         .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
-        
+
         .btn-dispatch { background: var(--text-main); color: var(--bg-color); width: 100%; padding: 12px; border-radius: 8px; font-weight: 800; font-size: 0.8rem; border: none; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; }
-        .btn-dispatch:hover { background: var(--bryt-primary); color: #fff;}
+        .btn-dispatch:hover { background: var(--bryt-primary); color: #fff; }
         .btn-dispatch:disabled { background: var(--border-light); color: var(--text-muted); cursor: not-allowed; }
-        
-        .status-banner { display: none; padding: 10px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; margin-bottom: 16px; text-align: center; }
+
+        .status-banner { display: none; padding: 11px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; margin-bottom: 16px; text-align: center; word-break: break-word; }
         .status-success { background: rgba(22, 163, 74, 0.15); color: #16a34a; border: 1px solid rgba(22, 163, 74, 0.3); }
         .status-error { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
 
@@ -96,27 +104,42 @@
     </header>
 
     <main class="admin-container">
+        <div class="audience-grid">
+            <div class="audience-stat">
+                <div class="audience-val" id="stat-total">--</div>
+                <div class="audience-lbl">Total Devices</div>
+            </div>
+            <div class="audience-stat">
+                <div class="audience-val" id="stat-users">--</div>
+                <div class="audience-lbl">Signed-In</div>
+            </div>
+            <div class="audience-stat">
+                <div class="audience-val" id="stat-guests">--</div>
+                <div class="audience-lbl">Guest Installs</div>
+            </div>
+        </div>
+
         <div class="composer-card">
-            <div class="card-header">Blast Alert</div>
-            
+            <div class="card-header">Blast Alert (All Devices)</div>
+
             <div id="status-msg" class="status-banner"></div>
 
             <div class="form-group">
-                <label class="form-label">Notification Title</label>
-                <input type="text" id="push-title" class="form-input" placeholder="e.g. System Maintenance" required>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Message Body</label>
-                <textarea id="push-body" class="form-input" style="min-height: 80px; resize: vertical;" placeholder="Short, punchy message..." required></textarea>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label">Click Action URL (Optional)</label>
-                <input type="text" id="push-url" class="form-input" placeholder="e.g. /dashboard/fund/" value="/dashboard/">
+                <label class="form-label" for="push-title">Notification Title</label>
+                <input type="text" id="push-title" class="form-input" placeholder="e.g. Happy Boxing Day!" required>
             </div>
 
-            <button id="btn-send" class="btn-dispatch">
+            <div class="form-group">
+                <label class="form-label" for="push-body">Message Body</label>
+                <textarea id="push-body" class="form-input" style="min-height: 80px; resize: vertical;" placeholder="Short, punchy message..." required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="push-url">Click Action URL (Optional)</label>
+                <input type="text" id="push-url" class="form-input" placeholder="e.g. /dashboard/fund/index.html" value="/dashboard/index.html">
+            </div>
+
+            <button id="btn-send" class="btn-dispatch" type="button">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
                 Send to All Devices
             </button>
@@ -134,6 +157,24 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
     <script>
+        async function loadAudienceStats() {
+            try {
+                const { data, error } = await window.db
+                    .from('push_subscriptions')
+                    .select('user_id, token')
+                    .not('token', 'is', null);
+
+                if (error || !Array.isArray(data)) return;
+                const total = data.length;
+                const signedIn = data.filter(r => Boolean(r.user_id)).length;
+                const guests = total - signedIn;
+
+                document.getElementById('stat-total').textContent = String(total);
+                document.getElementById('stat-users').textContent = String(signedIn);
+                document.getElementById('stat-guests').textContent = String(guests);
+            } catch (_) {}
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             const { data: { session } } = await window.db.auth.getSession();
             if (!session) return window.location.replace('/auth/login.html');
@@ -145,11 +186,12 @@
                 .maybeSingle();
             if (!admin) return window.location.replace('/dashboard/');
             document.body.style.display = 'block';
+            loadAudienceStats();
         });
 
         function validatePushUrl(raw) {
             const s = String(raw ?? '').trim();
-            if (!s) return { valid: true, value: '/dashboard/' };
+            if (!s) return { valid: true, value: '/dashboard/index.html' };
             if (s.startsWith('/') && !s.startsWith('//') && !s.includes('\\')) {
                 return { valid: true, value: s };
             }
@@ -157,7 +199,22 @@
                 const parsed = new URL(s);
                 if (parsed.protocol === 'https:') return { valid: true, value: parsed.href };
             } catch (_) {}
-            return { valid: false, message: 'Click URL must be an internal path (e.g. /dashboard/fund/) or an https:// URL.' };
+            return { valid: false, message: 'Click URL must be an internal path (e.g. /dashboard/fund/index.html) or an https:// URL.' };
+        }
+
+        async function extractFunctionError(error) {
+            try {
+                if (error && error.context && typeof error.context.text === 'function') {
+                    const txt = await error.context.text();
+                    try {
+                        const parsed = JSON.parse(txt);
+                        return parsed.error || parsed.message || txt;
+                    } catch (_) {
+                        if (txt) return txt;
+                    }
+                }
+            } catch (_) {}
+            return error?.message || 'Push request failed.';
         }
 
         document.getElementById('btn-send').addEventListener('click', async () => {
@@ -181,7 +238,7 @@
                 return;
             }
 
-            if (!confirm(`Send push notification "${title}" to ALL subscribed devices?`)) return;
+            if (!confirm(`Send push notification "${title}" to ALL subscribed devices (signed-in + guests)?`)) return;
 
             btn.disabled = true;
             btn.textContent = 'Broadcasting...';
@@ -192,18 +249,22 @@
                     body: { title, body, url: urlCheck.value }
                 });
 
-                if (error) throw new Error(error.message);
+                if (error) {
+                    const realMsg = await extractFunctionError(error);
+                    throw new Error(realMsg);
+                }
                 if (data && data.error) throw new Error(data.error);
 
                 statusBox.className = 'status-banner status-success';
                 statusBox.textContent = '';
                 statusBox.appendChild(document.createTextNode(`Success! Sent to ${Number(data?.sent || 0)} devices.`));
                 statusBox.appendChild(document.createElement('br'));
-                statusBox.appendChild(document.createTextNode(`(${Number(data?.failed || 0)} failed/uninstalled)`));
+                statusBox.appendChild(document.createTextNode(`(${Number(data?.failed || 0)} failed / cleaned up)`));
                 statusBox.style.display = 'block';
 
                 document.getElementById('push-title').value = '';
                 document.getElementById('push-body').value = '';
+                loadAudienceStats();
             } catch (err) {
                 statusBox.className = 'status-banner status-error';
                 statusBox.textContent = `Error: ${err.message}`;
