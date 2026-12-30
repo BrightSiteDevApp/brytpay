@@ -306,3 +306,193 @@ body:not(.landing-page) .push-consent-overlay {
     .mobile-nav { display: none !important; }
     body:not(.landing-page) { padding-bottom: 20px !important; }
 }
+
+/* =========================================
+   10. UNIFORM FINTECH FOOTER (SHARED PUBLIC PAGES)
+   ========================================= */
+.bryt-footer {
+    background: linear-gradient(180deg, #071A3A 0%, #05132B 100%);
+    color: #ffffff;
+    padding: 72px 0 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.bryt-footer .footer-grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding: 0 24px 56px;
+}
+.bryt-footer .footer-col h4 {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    margin-bottom: 18px;
+    color: #94a3b8;
+    font-weight: 700;
+}
+.bryt-footer .footer-col p {
+    color: #cbd5e1;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    margin: 0;
+}
+.bryt-footer .footer-col a {
+    display: block;
+    color: #cbd5e1;
+    font-size: 0.9rem;
+    margin-bottom: 11px;
+    text-decoration: none !important;
+    transition: color 0.2s ease, transform 0.2s ease;
+}
+.bryt-footer .footer-col a:hover {
+    color: #38bdf8;
+    transform: translateX(2px);
+}
+.bryt-footer .footer-brand-logo {
+    height: 44px !important;
+    width: auto !important;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+    margin-bottom: 16px;
+    display: block;
+}
+.bryt-footer .footer-brand-desc {
+    max-width: 300px;
+    margin-bottom: 18px !important;
+}
+.bryt-footer .footer-cac-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(21, 159, 227, 0.12);
+    border: 1px solid rgba(21, 159, 227, 0.28);
+    color: #7dd3fc;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+}
+.bryt-footer .footer-contact-item {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    color: #cbd5e1;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+}
+.bryt-footer .footer-contact-item svg {
+    flex-shrink: 0;
+    color: #38bdf8;
+}
+
+/* Uniform Regulatory & Legal Band */
+.bryt-footer .footer-legal-wrap {
+    background-color: #040B16;
+    position: relative;
+    overflow: hidden;
+    padding: 40px 24px 44px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.bryt-footer .footer-regulatory-watermark {
+    position: absolute;
+    bottom: -12%;
+    right: -1%;
+    font-size: clamp(5.5rem, 16vw, 14rem);
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.025);
+    line-height: 1;
+    z-index: 1;
+    user-select: none;
+    pointer-events: none;
+    letter-spacing: -4px;
+}
+.bryt-footer .footer-legal-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.bryt-footer .footer-compliance-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.bryt-footer .compliance-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #94a3b8;
+}
+.bryt-footer .compliance-badge svg {
+    color: #159FE3;
+    flex-shrink: 0;
+}
+.bryt-footer .regulatory-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 860px;
+}
+.bryt-footer .regulatory-text {
+    color: #94a3b8;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    margin: 0;
+}
+.bryt-footer .regulatory-entity {
+    color: #cbd5e1;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    margin: 0;
+}
+.bryt-footer .regulatory-entity strong {
+    color: #ffffff;
+    font-weight: 700;
+}
+.bryt-footer .footer-bottom {
+    margin: 0;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: #64748b;
+    text-align: left;
+}
+.bryt-footer .footer-bottom a {
+    color: #38bdf8;
+    text-decoration: none;
+    font-weight: 600;
+}
+.bryt-footer .footer-bottom a:hover {
+    text-decoration: underline;
+}
+
+@media (min-width: 640px) {
+    .bryt-footer .footer-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+@media (min-width: 900px) {
+    .bryt-footer .footer-grid {
+        grid-template-columns: 1.45fr 1fr 0.9fr 1.15fr;
+        gap: 40px;
+    }
+    .bryt-footer .footer-bottom {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+}
