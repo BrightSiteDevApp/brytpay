@@ -265,20 +265,19 @@
             const { data: { session } } = await window.db.auth.getSession();
             if (!session) { window.location.href = '/auth/login.html'; return; }
 
-            const userEmail = (session.user.email || '').trim().toLowerCase();
             document.getElementById('acc-email').textContent = session.user.email;
 
             const [
                 { data: profile },
-                { data: adminRecord },
-                { data: jambStaffRecord },
-                { data: docStaffRecord }
+                { data: roles, error: rolesError }
             ] = await Promise.all([
                 window.db.from('profiles').select('full_name, phone_number, account_id').eq('id', session.user.id).single(),
-                window.db.from('admins').select('email').ilike('email', userEmail).maybeSingle(),
-                window.db.from('jamb_staff').select('email').ilike('email', userEmail).eq('is_active', true).maybeSingle(),
-                window.db.from('document_staff').select('email').ilike('email', userEmail).eq('is_active', true).maybeSingle()
+                window.db.rpc('get_my_staff_roles')
             ]);
+
+            if (rolesError) {
+                console.error('[account] Role check failed:', rolesError);
+            }
 
             if (profile) {
                 if (profile.full_name) document.getElementById('acc-name').textContent = profile.full_name;
@@ -286,13 +285,17 @@
                 if (profile.account_id) document.getElementById('acc-id').textContent = profile.account_id;
             }
 
-            if (adminRecord) {
+            const isAdmin = Boolean(roles?.is_admin);
+            const isJambStaff = Boolean(roles?.is_jamb_staff);
+            const isDocStaff = Boolean(roles?.is_document_staff);
+
+            if (isAdmin) {
                 document.getElementById('admin-portal-wrap').style.display = 'flex';
             }
-            if (adminRecord || jambStaffRecord) {
+            if (isAdmin || isJambStaff) {
                 document.getElementById('staff-portal-wrap').style.display = 'flex';
             }
-            if (adminRecord || docStaffRecord) {
+            if (isAdmin || isDocStaff) {
                 document.getElementById('docs-staff-portal-wrap').style.display = 'flex';
             }
 

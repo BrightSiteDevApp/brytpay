@@ -5,20 +5,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    const userEmail = (session.user.email || '').toLowerCase();
+    const { data: roles, error: roleErr } = await window.db.rpc('get_my_staff_roles');
 
-    const [{ data: staffRecord }, { data: adminRecord }] = await Promise.all([
-        window.db.from('jamb_staff').select('email').ilike('email', userEmail).eq('is_active', true).maybeSingle(),
-        window.db.from('admins').select('email').ilike('email', userEmail).maybeSingle()
-    ]);
-
-    if (!staffRecord && !adminRecord) {
-        alert('Access Denied: You are not authorized to view the JAMB Staff Desk.');
+    if (roleErr) {
+        console.error('[staff-jamb] Role check failed:', roleErr);
+        alert(`Could not verify staff access (${roleErr.message}). Please refresh and try again.`);
         window.location.href = '/dashboard/';
         return;
     }
 
-    const isMainAdmin = Boolean(adminRecord);
+    const isMainAdmin = Boolean(roles?.is_admin);
+    const isJambStaff = Boolean(roles?.is_jamb_staff);
+
+    if (!isJambStaff && !isMainAdmin) {
+        alert(`Access Denied: ${roles?.email || session.user.email} is not authorized to view the JAMB Staff Desk.`);
+        window.location.href = '/dashboard/';
+        return;
+    }
+
     document.body.style.display = 'block';
 
     const MAX_RECENT_ORDERS = 50;
