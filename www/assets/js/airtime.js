@@ -13,6 +13,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     let pendingDeleteId = null;
     let pendingDeleteBtn = null;
 
+    const pricingMap = {
+        mtn: { customer_discount_percent: 0, min_amount: 50, max_amount: 50000, is_active: true },
+        airtel: { customer_discount_percent: 0, min_amount: 50, max_amount: 50000, is_active: true },
+        glo: { customer_discount_percent: 0, min_amount: 50, max_amount: 50000, is_active: true },
+        '9mobile': { customer_discount_percent: 0, min_amount: 50, max_amount: 50000, is_active: true }
+    };
+
     const NETWORK_LOGOS = {
         mtn: 'mtn-logo.png',
         airtel: 'airtel-logo.png',
@@ -26,6 +33,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         backBtn.href = referrer.includes('/dashboard/services/')
             ? '/dashboard/services/index.html'
             : '/dashboard/index.html';
+    }
+
+    function roundMoney(n) {
+        return Math.round(n * 100) / 100;
+    }
+
+    function getNetworkConfig(net = selectedNetwork) {
+        return pricingMap[net] || { customer_discount_percent: 0, min_amount: 50, max_amount: 50000, is_active: true };
+    }
+
+    function computePricing(amount) {
+        const cfg = getNetworkConfig();
+        const discountPct = Math.max(0, Math.min(10, Number(cfg.customer_discount_percent) || 0));
+        const discountAmt = roundMoney((amount * discountPct) / 100);
+        const payable = roundMoney(Math.max(1, amount - discountAmt));
+        return { discountPct, discountAmt, payable };
     }
 
     function createTrashSvg() {
@@ -86,10 +109,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const airtimeForm = document.getElementById('airtime-form');
     const submitBtn = document.getElementById('submit-btn');
     const carrierIndicator = document.getElementById('carrier-indicator');
+    const discountPill = document.getElementById('discount-pill');
 
     const pinModal = document.getElementById('pin-modal-overlay');
     const modalNetwork = document.getElementById('modal-network');
     const modalPhone = document.getElementById('modal-phone');
+    const modalDiscountRow = document.getElementById('modal-discount-row');
+    const modalDiscount = document.getElementById('modal-discount');
     const modalAmount = document.getElementById('modal-amount');
     const modalCancel = document.getElementById('modal-cancel');
     const modalConfirm = document.getElementById('modal-confirm');
@@ -98,6 +124,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const keypadBtns = document.querySelectorAll('.keypad-btn');
 
     const successOverlay = document.getElementById('success-overlay');
+    const successTitle = document.getElementById('success-title');
+    const successDesc = document.getElementById('success-desc');
     const saveBeneficiaryBox = document.getElementById('save-beneficiary-box');
     const btnSaveBeneficiary = document.getElementById('btn-save-beneficiary');
     const btnSkipSave = document.getElementById('btn-skip-save');
@@ -120,6 +148,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         '0805': 'glo', '0807': 'glo', '0705': 'glo', '0815': 'glo', '0811': 'glo', '0905': 'glo', '0915': 'glo',
         '0809': '9mobile', '0818': '9mobile', '0817': '9mobile', '0909': '9mobile', '0908': '9mobile'
     };
+
+    async function loadAirtimePricing() {
+        try {
+            const { data, error } = await window.db
+                .from('airtime_pricing')
+                .select('network, customer_discount_percent, min_amount, max_amount, is_active');
+
+            if (!error && Array.isArray(data)) {
+                data.forEach((row) => {
+                    const key = String(row.network || '').toLowerCase();
+                    if (Object.hasOwn(pricingMap, key)) {
+                        pricingMap[key] = {
+                            customer_discount_percent: Number(row.customer_discount_percent) || 0,
+                            min_amount: Number(row.min_amount) || 50,
+                            max_amount: Number(row.max_amount) || 50000,
+                            is_active: row.is_active !== false
+                        };
+                    }
+                });
+
+                document.querySelectorAll('.network-btn').forEach((btn) => {
+                    const net = btn.getAttribute('data-network');
+                    const cfg = getNetworkConfig(net);
+                    btn.classList.toggle('disabled', !cfg.is_active);
+                });
+            }
+        } catch (_) {}
+    }
 
     async function loadBeneficiaries() {
         try {
@@ -284,36 +340,67 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    await Promise.all([fetchBalance(), loadBeneficiaries()]);
+    await Promise.all([fetchBalance(), loadBeneficiaries(), loadAirtimePricing()]);
+
+    function getValidAmount() {
+        const cfg = getNetworkConfig();
+        const amt = Number(amountInput.value);
+        if (!Number.isFinite(amt) || amt < cfg.min_amount || amt > cfg.max_amount) return null;
+        if (Math.abs(amt * 100 - Math.round(amt * 100)) > 1e-6) return null;
+        return roundMoney(amt);
+    }
+
+    function updateButton() {
+        const cfg = getNetworkConfig();
+        amountInput.min = String(cfg.min_amount);
+        amountInput.max = String(cfg.max_amount);
+
+        const amt = getValidAmount();
+        const arrowSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
+
+        if (amt !== null) {
+            const { discountPct, payable } = computePricing(amt);
+            submitBtn.innerHTML = `Pay ₦${payable.toLocaleString('en-NG')} ${arrowSvg}`;
+            if (discountPill) {
+                if (discountPct > 0) {
+                    discountPill.textContent = `${discountPct}% discount applied • You pay ₦${payable.toLocaleString('en-NG', { minimumFractionDigits: 2 })} for ₦${amt.toLocaleString('en-NG')} airtime`;
+                    discountPill.style.display = 'block';
+                } else {
+                    discountPill.style.display = 'none';
+                }
+            }
+        } else {
+            submitBtn.innerHTML = `Proceed ${arrowSvg}`;
+            if (discountPill) {
+                if (cfg.customer_discount_percent > 0) {
+                    discountPill.textContent = `${cfg.customer_discount_percent}% instant discount active on ${selectedNetwork.toUpperCase()}`;
+                    discountPill.style.display = 'block';
+                } else {
+                    discountPill.style.display = 'none';
+                }
+            }
+        }
+    }
 
     document.querySelectorAll('.network-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+            const net = btn.getAttribute('data-network');
+            const cfg = getNetworkConfig(net);
+            if (!cfg.is_active) {
+                showToast(`${String(net).toUpperCase()} airtime is temporarily unavailable.`, 'error');
+                return;
+            }
             document.querySelectorAll('.network-btn').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
-            const net = btn.getAttribute('data-network');
             selectedNetwork = Object.hasOwn(NETWORK_LOGOS, net) ? net : 'mtn';
             selectedLogo = NETWORK_LOGOS[selectedNetwork];
 
             if (carrierIndicator.classList.contains('active')) {
                 carrierIndicator.textContent = selectedNetwork.toUpperCase();
             }
+            updateButton();
         });
     });
-
-    function getValidAmount() {
-        const amt = Number(amountInput.value);
-        if (!Number.isFinite(amt) || amt < 50 || amt > 50000) return null;
-        if (Math.abs(amt * 100 - Math.round(amt * 100)) > 1e-6) return null;
-        return Math.round(amt * 100) / 100;
-    }
-
-    function updateButton() {
-        const amt = getValidAmount();
-        const arrowSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
-        submitBtn.innerHTML = amt !== null
-            ? `Pay ₦${amt.toLocaleString('en-NG')} ${arrowSvg}`
-            : `Proceed ${arrowSvg}`;
-    }
 
     amountInput.addEventListener('input', updateButton);
 
@@ -325,6 +412,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             updateButton();
         });
     });
+
+    updateButton();
 
     function updatePinUI() {
         pinDots.forEach((dot, idx) => {
@@ -346,6 +435,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     airtimeForm.addEventListener('submit', (e) => {
         e.preventDefault();
+        const cfg = getNetworkConfig();
+        if (!cfg.is_active) {
+            showToast(`${selectedNetwork.toUpperCase()} airtime is temporarily unavailable.`, 'error');
+            return;
+        }
+
         const phone = phoneInput.value.trim();
         const amount = getValidAmount();
 
@@ -354,18 +449,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
         if (amount === null) {
-            showToast('Airtime amount must be between ₦50 and ₦50,000.', 'error');
+            showToast(`Airtime amount must be between ₦${cfg.min_amount.toLocaleString('en-NG')} and ₦${cfg.max_amount.toLocaleString('en-NG')}.`, 'error');
             return;
         }
-        if (amount > currentBalance) {
+
+        const { discountPct, discountAmt, payable } = computePricing(amount);
+        if (payable > currentBalance) {
             showToast('Insufficient wallet balance.', 'error');
             return;
         }
 
         modalLogo.src = `../../assets/img/${selectedLogo}`;
-        modalNetwork.textContent = `${selectedNetwork.toUpperCase()} Airtime`;
+        modalNetwork.textContent = `${selectedNetwork.toUpperCase()} Airtime (₦${amount.toLocaleString('en-NG')})`;
         modalPhone.textContent = phone;
-        modalAmount.textContent = `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+
+        if (modalDiscountRow && modalDiscount) {
+            if (discountPct > 0 && discountAmt > 0) {
+                modalDiscount.textContent = `-₦${discountAmt.toLocaleString('en-NG', { minimumFractionDigits: 2 })} (${discountPct}%)`;
+                modalDiscountRow.style.display = 'flex';
+            } else {
+                modalDiscountRow.style.display = 'none';
+            }
+        }
+
+        modalAmount.textContent = `₦${payable.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
 
         currentPin = '';
         updatePinUI();
@@ -392,7 +499,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         modalConfirm.textContent = 'Processing...';
 
         try {
-            const { data, error } = await window.db.functions.invoke('vend-airtime-swift', {
+            const { data, error } = await window.db.functions.invoke('vend-airtime', {
                 method: 'POST',
                 body: {
                     network: selectedNetwork,
@@ -404,6 +511,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (error) throw new Error(error.message || 'Connection to secure server failed.');
             if (data && data.status === false) throw new Error(data.message || 'Transaction failed.');
+
+            if (data?.pending) {
+                if (successTitle) successTitle.textContent = 'Processing...';
+                if (successDesc) successDesc.textContent = data.message || 'Your airtime is being processed and will arrive shortly.';
+            } else {
+                if (successTitle) successTitle.textContent = 'Sent!';
+                if (successDesc) successDesc.textContent = 'Airtime top-up successful.';
+            }
 
             currentPin = '';
             pinModal.classList.remove('active');

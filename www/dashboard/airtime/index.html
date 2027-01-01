@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Airtime — BRYT Pay</title>
-    
+
     <script>
         if (localStorage.getItem('bryt_theme') === 'dark') {
             document.documentElement.classList.add('dark-theme');
@@ -60,6 +60,7 @@
         .provider-btn { background: var(--bg-color); border: 1.5px solid var(--border-light); border-radius: 12px; padding: 12px 4px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
         .provider-btn.active { border-color: var(--bryt-primary); background: rgba(29, 94, 208, 0.05); }
         .provider-btn.active::after { content: '✓'; position: absolute; top: -6px; right: -6px; background: var(--bryt-primary); color: #ffffff; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid var(--card-bg); }
+        .provider-btn.disabled { opacity: 0.45; cursor: not-allowed; }
         .provider-logo { width: 34px; height: 34px; margin-bottom: 6px; border-radius: 50%; object-fit: contain; }
         .provider-btn-label { font-size: 0.7rem; font-weight: 700; color: var(--text-main); }
 
@@ -70,10 +71,10 @@
         .input-carrier-wrapper input { padding-right: 48px; }
         .input-carrier-wrapper input:focus, .input-currency-wrapper input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
         .input-currency-prefix { position: absolute; left: 16px; font-weight: 800; color: var(--text-main); font-size: 1.05rem; }
-        
+
         .carrier-badge { position: absolute; right: 48px; background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); font-size: 0.65rem; font-weight: 800; padding: 4px 10px; border-radius: 8px; text-transform: uppercase; display: none; }
         .carrier-badge.active { display: inline-block; }
-        
+
         .btn-phonebook { position: absolute; right: 12px; background: none; border: none; color: var(--bryt-primary); cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: 0.2s; }
         .btn-phonebook:active { background: rgba(29, 94, 208, 0.1); }
 
@@ -81,12 +82,15 @@
         .preset-chip { background: var(--bg-color); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px 4px; text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--text-main); cursor: pointer; transition: 0.2s; }
         .preset-chip.active { border-color: var(--bryt-primary); color: var(--bryt-primary); background: rgba(29, 94, 208, 0.05); font-weight: 800; }
 
+        .discount-pill { display: none; margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); color: #059669; font-size: 0.72rem; font-weight: 700; }
+        html.dark-theme .discount-pill { color: #34d399; }
+
         .success-overlay { position: fixed; inset: 0; background: var(--card-bg); z-index: 30000; display: none; flex-direction: column; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
         .success-overlay.active { display: flex; opacity: 1; }
         .success-circle { width: 80px; height: 80px; border-radius: 50%; background: #10b981; color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.15); animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
         .success-circle svg { width: 40px; height: 40px; }
         .success-title { font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 8px; }
-        .success-desc { font-size: 0.85rem; color: #64748b; font-weight: 600; }
+        .success-desc { font-size: 0.85rem; color: #64748b; font-weight: 600; text-align: center; padding: 0 24px; }
         @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
         .beneficiary-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--bg-color); border: 1px solid var(--border-light); border-radius: 12px; cursor: pointer; transition: 0.2s; margin-bottom: 8px; }
@@ -96,7 +100,7 @@
         .ben-name { font-size: 0.85rem; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
         .ben-phone { font-size: 0.75rem; color: #64748b; font-weight: 600; }
         .ben-network-logo { width: 22px; height: 22px; border-radius: 50%; object-fit: contain; flex-shrink: 0; margin-right: 4px; }
-        
+
         .btn-del-ben { transition: transform 0.2s, opacity 0.2s; }
         .btn-del-ben:active { transform: scale(0.85); }
 
@@ -104,14 +108,14 @@
         .pin-modal-overlay.active { display: flex; opacity: 1; }
         .pin-bottom-sheet { background: var(--card-bg); width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 16px 20px 20px; text-align: center; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15); box-sizing: border-box; }
         .pin-modal-overlay.active .pin-bottom-sheet { transform: translateY(0); }
-        
+
         .sheet-handle { width: 36px; height: 4px; background: #e2e8f0; border-radius: 10px; margin: 0 auto 12px; }
         html.dark-theme .sheet-handle { background: #334155; }
-        
+
         .modal-breakdown { background: var(--bg-color); border-radius: 12px; padding: 10px 12px; text-align: left; margin: 8px 0 12px; border: 1px solid var(--border-light); }
         .modal-row { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 6px; font-weight: 600; align-items: center; }
         .modal-row:last-child { margin-bottom: 0; }
-        
+
         .pin-display { display: flex; justify-content: center; gap: 12px; margin: 10px 0 16px; }
         .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1; transition: 0.2s; }
         .pin-dot.filled { background: var(--bryt-primary); border-color: var(--bryt-primary); transform: scale(1.15); }
@@ -119,20 +123,19 @@
         .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; max-width: 260px; margin: 0 auto 12px; }
         .keypad-btn { background: transparent; border: none; font-size: 1.35rem; font-weight: 800; color: var(--text-main); height: 48px; width: 48px; margin: 0 auto; cursor: pointer; border-radius: 50%; transition: background 0.15s; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: manipulation; }
         .keypad-btn:active { background: rgba(29, 94, 208, 0.12); }
-        
+
         .forgot-pin-wrap { margin: 4px 0 12px; text-align: center; }
         .forgot-pin-link { font-size: 0.75rem; font-weight: 700; color: var(--bryt-primary); text-decoration: none; }
 
         .pin-actions { display: flex; gap: 10px; }
 
-        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 999999; transition: transform 0.4s;  }
+        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 999999; transition: transform 0.4s; }
         .bryt-toast.show { transform: translateY(0); }
         .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
         .toast-success .toast-icon { background: #16a34a; }
         .toast-error .toast-icon { background: #dc2626; }
         .toast-text { font-size: 0.8rem; font-weight: 600; }
 
-        /* 🚀 CUSTOM DELETE CONFIRMATION MODAL */
         .custom-modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.8); backdrop-filter: blur(4px); z-index: 99999; display: none; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; }
         .custom-modal-overlay.active { display: flex; opacity: 1; }
         .custom-modal { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 20px; padding: 24px; width: 90%; max-width: 320px; text-align: center; transform: translateY(20px); transition: 0.3s; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
@@ -153,8 +156,8 @@
         <div class="success-circle">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </div>
-        <div class="success-title">Sent!</div>
-        <div class="success-desc" style="margin-bottom: 40px;">Airtime top-up successful.</div>
+        <div class="success-title" id="success-title">Sent!</div>
+        <div class="success-desc" id="success-desc" style="margin-bottom: 40px;">Airtime top-up successful.</div>
 
         <div id="save-beneficiary-box" style="display: none; background: var(--bg-color); border: 1px solid var(--border-light); border-radius: 16px; padding: 20px; width: 90%; max-width: 340px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.05);">
             <h4 style="margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; color: var(--text-main);">Save Beneficiary?</h4>
@@ -165,7 +168,7 @@
         </div>
     </div>
 
-    <!-- 🚀 BENEFICIARIES BOTTOM SHEET -->
+    <!-- BENEFICIARIES BOTTOM SHEET -->
     <div id="beneficiaries-modal" class="pin-modal-overlay">
         <div class="pin-bottom-sheet" style="padding-bottom: 24px; min-height: 50vh; display: flex; flex-direction: column;">
             <div class="sheet-handle"></div>
@@ -173,16 +176,16 @@
                 <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-main);">Beneficiaries</h3>
                 <button id="close-beneficiaries" style="background: none; border: none; color: #64748b; font-size: 1rem; cursor: pointer; padding: 4px; font-weight: bold;">✕</button>
             </div>
-            
+
             <input type="text" id="search-beneficiary" placeholder="Search name or number..." style="width: 100%; padding: 14px; border-radius: 12px; border: 1.5px solid var(--border-light); background: var(--bg-color); color: var(--text-main); margin-bottom: 16px; outline: none; font-family: inherit; font-weight: 600; box-sizing: border-box;">
-            
+
             <div id="beneficiaries-list" style="flex: 1; overflow-y: auto; text-align: left; display: flex; flex-direction: column; max-height: 40vh; scrollbar-width: none;">
                 <div style="text-align: center; color: #64748b; font-size: 0.8rem; font-weight: 600; padding: 20px;">Loading contacts...</div>
             </div>
         </div>
     </div>
 
-    <!-- 🚀 CUSTOM DELETE CONFIRMATION MODAL -->
+    <!-- CUSTOM DELETE CONFIRMATION MODAL -->
     <div class="custom-modal-overlay" id="delete-modal">
         <div class="custom-modal">
             <div class="modal-icon-danger">
@@ -246,8 +249,7 @@
                     <div class="input-carrier-wrapper">
                         <input type="tel" id="phone" placeholder="0801 234 5678" maxlength="11" required>
                         <span id="carrier-indicator" class="carrier-badge">MTN</span>
-                        
-                        <!-- PHONEBOOK ICON -->
+
                         <button type="button" id="btn-open-beneficiaries" class="btn-phonebook">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                         </button>
@@ -258,7 +260,7 @@
                     <label for="amount">3. Amount (₦)</label>
                     <div class="input-currency-wrapper">
                         <span class="input-currency-prefix">₦</span>
-                        <input type="number" id="amount" min="100" max="50000" placeholder="0.00" required>
+                        <input type="number" id="amount" min="50" max="50000" step="any" placeholder="0.00" required>
                     </div>
                     <div class="preset-grid">
                         <div class="preset-chip" data-amt="100">₦100</div>
@@ -266,6 +268,7 @@
                         <div class="preset-chip" data-amt="500">₦500</div>
                         <div class="preset-chip" data-amt="1000">₦1k</div>
                     </div>
+                    <div id="discount-pill" class="discount-pill"></div>
                 </div>
 
                 <button type="submit" id="submit-btn" class="btn-primary" style="padding: 14px; font-size: 0.9rem; border-radius: 12px; font-weight: 800; display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%; border: none; background: var(--bryt-primary); color: #fff; cursor: pointer;">
@@ -292,6 +295,10 @@
                 <div class="modal-row">
                     <span style="color: #64748b;">Recipient</span>
                     <strong id="modal-phone" style="color: var(--text-main); font-family: monospace;">---</strong>
+                </div>
+                <div class="modal-row" id="modal-discount-row" style="display: none;">
+                    <span style="color: #64748b;">Discount</span>
+                    <strong id="modal-discount" style="color: #10b981;">-₦0.00</strong>
                 </div>
                 <div class="modal-row" style="padding-top: 8px; margin-top: 6px; border-top: 1px dashed var(--border-light);">
                     <span style="color: #64748b;">Total Debit</span>
@@ -333,6 +340,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
-    <script src="../../assets/js/airtime.js"></script>
+    <script src="../../assets/js/airtime.js?v=2.0"></script>
 </body>
 </html>
