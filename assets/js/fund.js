@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     } else {
                         inlineUpgradeBox.style.display = 'flex';
                         if (upgradeTitle) upgradeTitle.textContent = 'Get Aella MFB Account';
-                        if (upgradeDesc) upgradeDesc.textContent = 'Verify BVN in KYC Hub • 1.5% capped at ₦500';
+                        if (upgradeDesc) upgradeDesc.textContent = 'Verify BVN in KYC Page • 1.5% capped at ₦500';
                         if (btnUpgradeKycInline) btnUpgradeKycInline.textContent = 'Verify';
                     }
                 }
