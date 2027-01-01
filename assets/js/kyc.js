@@ -98,7 +98,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return data;
     }
 
-    // Center-crop to 400x400 square passport JPEG (~25-50 KB)
     async function compressToPassport(file) {
         const objUrl = URL.createObjectURL(file);
         try {
@@ -160,13 +159,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             nameEl.textContent = `Tier ${num} — ${t.name}`;
 
             const tag = document.createElement('span');
-            if (num === currentTier) {
-                tag.className = 'tier-tag cur'; tag.textContent = 'Current';
-            } else if (num < currentTier) {
-                tag.className = 'tier-tag done'; tag.textContent = 'Completed';
-            } else {
-                tag.className = 'tier-tag lock'; tag.textContent = 'Locked';
-            }
+            if (num === currentTier) { tag.className = 'tier-tag cur'; tag.textContent = 'Current'; }
+            else if (num < currentTier) { tag.className = 'tier-tag done'; tag.textContent = 'Completed'; }
+            else { tag.className = 'tier-tag lock'; tag.textContent = 'Locked'; }
             head.append(nameEl, tag);
 
             const limitsRow = document.createElement('div');
@@ -204,7 +199,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const currentTier = Number(p.kyc_tier || 0);
         const curTierCfg = tiers.find((t) => Number(t.tier) === currentTier) || { name: 'Starter', daily_limit: 30000, max_balance: 50000 };
 
-        // Hero section
         document.getElementById('hero-name').textContent = p.full_name || 'BRYT Pay User';
         document.getElementById('hero-tier-badge').textContent = `Tier ${currentTier} • ${curTierCfg.name}`;
         document.getElementById('hero-daily-limit').textContent = fmtWhole(curTierCfg.daily_limit);
@@ -231,7 +225,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             statusBadge.classList.add('hidden');
         }
 
-        // Hide all action panels first
         [panelTier1, panelTier2Nin, panelTier2Selfie, panelPending, panelVerified].forEach((el) => el.classList.add('hidden'));
 
         if (currentTier >= 2 && p.kyc_status === 'verified') {
@@ -246,7 +239,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             panelPending.classList.remove('hidden');
         } else if (!p.bvn_verified || currentTier < 1 || !p.has_aella) {
-            // Tier 1 Panel
             panelTier1.classList.remove('hidden');
             t1First.value = p.first_name || '';
             t1Last.value = p.last_name || '';
@@ -268,44 +260,55 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (p.date_of_birth) t1Dob.value = String(p.date_of_birth).slice(0, 10);
             if (p.gender) t1Gender.value = p.gender;
 
+            const retryFee = Number(f.bvn_retry_fee ?? 100);
+            const nextFee = Number(f.bvn_next_fee ?? 0);
+
             if (p.bvn_verified && !p.has_aella) {
+                feeBanner.className = 'banner info';
                 feeBanner.textContent = 'Your BVN is verified! Re-enter your BVN to finish generating your dedicated Aella MFB virtual account (₦0).';
+                btnSubmitTier1.disabled = false;
                 btnSubmitTier1.textContent = 'Generate Aella MFB Account';
             } else if (f.bvn_attempts_left <= 0) {
                 feeBanner.className = 'banner err';
                 feeBanner.textContent = 'Maximum BVN attempts (3) reached. Please contact BRYT Pay Support on WhatsApp (0915 337 5488).';
                 btnSubmitTier1.disabled = true;
-            } else if (f.bvn_next_fee > 0) {
+            } else if (nextFee > 0) {
                 feeBanner.className = 'banner warn';
-                feeBanner.textContent = `Retry fee: ${fmtWhole(f.bvn_next_fee)} will be deducted from your wallet (${f.bvn_attempts_left} attempt${f.bvn_attempts_left === 1 ? '' : 's'} remaining).`;
+                feeBanner.textContent = `Retry fee: ${fmtWhole(nextFee)} will be deducted from your wallet (${f.bvn_attempts_left} attempt${f.bvn_attempts_left === 1 ? '' : 's'} remaining).`;
                 btnSubmitTier1.disabled = false;
-                btnSubmitTier1.textContent = `Pay ${fmtWhole(f.bvn_next_fee)} & Retry BVN Verification`;
+                btnSubmitTier1.textContent = `Pay ${fmtWhole(nextFee)} & Retry BVN Verification`;
             } else {
                 feeBanner.className = 'banner info';
-                feeBanner.textContent = 'First BVN verification is FREE (₦0). Double-check your details match your bank BVN record — retries cost ₦50.';
+                feeBanner.textContent = `First BVN verification is FREE (₦0). Double-check your details match your bank BVN record — retries cost ${fmtWhole(retryFee)}.`;
                 btnSubmitTier1.disabled = false;
-                btnSubmitTier1.textContent = 'Verify BVN & Upgrade to Tier 1';
+                btnSubmitTier1.textContent = 'Verify BVN & Upgrade to Tier 1 (Free)';
             }
         } else if (!p.nin_verified) {
-            // Tier 2 Step 1: NIN
             panelTier2Nin.classList.remove('hidden');
             const feeNote = document.getElementById('t2-nin-fee-note');
             t2ExtraDobGender.classList.toggle('hidden', !f.needs_dob_gender_for_nin);
             t2Dob.required = Boolean(f.needs_dob_gender_for_nin);
             t2Gender.required = Boolean(f.needs_dob_gender_for_nin);
 
+            const ninRetryFee = Number(f.nin_retry_fee ?? 100);
+            const ninNextFee = Number(f.nin_next_fee ?? 0);
+
             if (f.nin_attempts_left <= 0) {
                 feeNote.className = 'banner err';
                 feeNote.textContent = 'Maximum NIN attempts (3) reached. Please contact BRYT Pay Support on WhatsApp (0915 337 5488).';
                 btnSubmitNin.disabled = true;
+            } else if (ninNextFee > 0) {
+                feeNote.className = 'banner warn';
+                feeNote.textContent = `Retry fee: ${fmtWhole(ninNextFee)} will be deducted from your wallet (${f.nin_attempts_left} attempt${f.nin_attempts_left === 1 ? '' : 's'} remaining).`;
+                btnSubmitNin.disabled = false;
+                btnSubmitNin.textContent = `Pay ${fmtWhole(ninNextFee)} & Retry NIN Verification`;
             } else {
                 feeNote.className = 'banner info';
-                feeNote.textContent = `A one-time ${fmtWhole(f.nin_fee)} verification fee will be deducted from your BRYT Pay wallet (${f.nin_attempts_left} attempt${f.nin_attempts_left === 1 ? '' : 's'} left).`;
+                feeNote.textContent = `First NIN verification is FREE (₦0). Double-check your 11-digit NIN — retries cost ${fmtWhole(ninRetryFee)}.`;
                 btnSubmitNin.disabled = false;
-                btnSubmitNin.textContent = `Pay ${fmtWhole(f.nin_fee)} & Verify NIN`;
+                btnSubmitNin.textContent = 'Verify NIN (Free)';
             }
         } else {
-            // Tier 2 Step 2: Address + Passport Selfie
             panelTier2Selfie.classList.remove('hidden');
             document.getElementById('t2-nin-last4').textContent = p.nin_last4 ? `(****${p.nin_last4})` : '';
             if (p.residential_address && !t2Address.value) t2Address.value = p.residential_address;
@@ -334,7 +337,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // Numeric & name sanitizers
     t1Bvn.addEventListener('input', () => { t1Bvn.value = t1Bvn.value.replace(/\D/g, '').slice(0, 11); });
     t2Nin.addEventListener('input', () => { t2Nin.value = t2Nin.value.replace(/\D/g, '').slice(0, 11); });
     [t1First, t1Last].forEach((el) => {
