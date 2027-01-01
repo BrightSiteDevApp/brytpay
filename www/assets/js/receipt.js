@@ -30,10 +30,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     const receiptDetailsList = document.getElementById('receipt-details-list');
     const recTimestamp = document.getElementById('rec-timestamp');
     const providerLogo = document.getElementById('receipt-provider-logo');
+    const pinContainer = document.getElementById('pin-container');
+    const pinDisplay = document.getElementById('pin-display');
 
     const actionContainer = document.getElementById('smart-action-container');
     const downloadPdfBtn = document.getElementById('download-pdf-btn');
     const downloadImgBtn = document.getElementById('download-img-btn');
+
+    const DISCO_FULL_NAMES = {
+        IKEDC: 'Ikeja Electricity (IKEDC)',
+        EKEDC: 'Eko Electricity (EKEDC)',
+        AEDC: 'Abuja Electricity (AEDC)',
+        IBEDC: 'Ibadan Electricity (IBEDC)',
+        EEDC: 'Enugu Electricity (EEDC)',
+        PHED: 'Port Harcourt Electricity (PHED)',
+        BEDC: 'Benin Electricity (BEDC)',
+        KAEDCO: 'Kaduna Electricity (KAEDCO)',
+        KEDCO: 'Kano Electricity (KEDCO)',
+        JED: 'Jos Electricity (JED)',
+        YEDC: 'Yola Electricity (YEDC)',
+        APLEMD: 'Aba Power Electricity (APLEMD)'
+    };
+
+    const LEGACY_DATA_PLANS = {
+        '46': '1GB SME (30 Days)', '48': '2GB SME (30 Days)', '49': '3GB SME (30 Days)', '50': '5GB SME (30 Days)',
+        '44': '500MB Data Share (30 Days)', '71': '2GB Gifting (7 Days)',
+        '69': '1.5GB Gifting (1 Day)', '15': '1GB Gifting (7 Days)', '17': '2GB Gifting (30 Days)',
+        '18': '3GB Gifting (30 Days)', '52': '5GB Gifting (7 Days)', '21': '10GB Gifting (30 Days)',
+        '84': '1GB (1 Day)', '35': '500MB CG (30 Days)', '36': '1GB CG (30 Days)',
+        '40': '2GB CG (30 Days)', '37': '3GB CG (30 Days)', '38': '5GB CG (30 Days)', '39': '10GB CG (30 Days)',
+        '91': '500MB (30 Days)', '92': '1GB (30 Days)'
+    };
 
     const escapeHtml = (val) => String(val ?? '')
         .replace(/&/g, '&amp;')
@@ -42,15 +69,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 
+    const formatNaira = (val) => `₦${parseFloat(val || 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
     const cleanStr = (str) => {
         if (!str) return '';
         return str.replace(/vtpass/gi, '')
             .replace(/cheapdatahub/gi, '')
+            .replace(/inlomax/gi, '')
             .replace(/external_checkout/gi, '')
             .replace(/[:\-_]/g, ' ')
             .replace(/\s+/g, ' ')
             .trim()
             .toUpperCase();
+    };
+
+    const isInternalVendor = (val) => {
+        const up = String(val || '').toUpperCase();
+        return !up || up === 'SELF' || up.includes('CHEAPDATAHUB') || up.includes('VTPASS') || up.includes('INLOMAX');
     };
 
     const formatRef = (ref) => {
@@ -64,7 +99,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const p = (tx.provider || tx.recipient || '').toLowerCase();
         const t = (tx.type || '').toLowerCase();
         const isMetadataCredit = tx.metadata && tx.metadata.transaction_type === 'credit';
-        return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('topup');
+        return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('payvessel') || p.includes('topup');
     };
 
     const isCivilDocTx = (tx) => {
@@ -79,9 +114,94 @@ document.addEventListener('DOMContentLoaded', async () => {
         );
     };
 
+    const isElectricityTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const t = (tx.type || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return ref.startsWith('BRYT_ELC_') || s.includes('electric') || t.includes('electric');
+    };
+
+    const isCableTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const p = (tx.provider || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return (
+            ref.startsWith('BRYT_TV_') ||
+            /\btv\b/.test(s) ||
+            s.includes('dstv') || s.includes('gotv') || s.includes('startimes') || s.includes('showmax') ||
+            p.includes('dstv') || p.includes('gotv') || p.includes('startimes') || p.includes('showmax')
+        );
+    };
+
+    const parseMoneyFromMatch = (match) => {
+        if (!match || !match[1]) return null;
+        const num = parseFloat(String(match[1]).replace(/,/g, ''));
+        return Number.isFinite(num) && num >= 0 ? num : null;
+    };
+
+    const parseDataPlanFromNotes = (tx) => {
+        const notes = String(tx.admin_notes || '');
+        const inlMatch = notes.match(/Inlomax Data \[[^\]]+\]:\s*([^|]+)/i);
+        if (inlMatch && inlMatch[1]) {
+            return inlMatch[1].trim();
+        }
+        const legacyMatch = notes.match(/Plan ID:\s*(\d+)/i);
+        if (legacyMatch && Object.hasOwn(LEGACY_DATA_PLANS, legacyMatch[1])) {
+            return LEGACY_DATA_PLANS[legacyMatch[1]];
+        }
+        return null;
+    };
+
+    const parseAirtimeValueFromNotes = (tx) => {
+        const notes = String(tx.admin_notes || '');
+        const match = notes.match(/(?:Inlomax Airtime|Airtime Delivered):\s*₦?([\d,]+(?:\.\d+)?)/i);
+        const parsed = parseMoneyFromMatch(match);
+        if (parsed !== null && parsed > 0) return parsed;
+        const fallback = parseFloat(tx.amount || 0);
+        return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
+    };
+
+    const parseCablePackageFromNotes = (tx) => {
+        const notes = String(tx.admin_notes || '');
+        const match = notes.match(/Inlomax Cable \[[^\]]+\]:\s*([^|]+)/i);
+        if (match && match[1]) return match[1].trim();
+        return null;
+    };
+
+    const parseElectricityFromNotes = (tx) => {
+        const notes = String(tx.admin_notes || '');
+        const tokenMatch = notes.match(/Token:\s*([^|]+)/i);
+        const typeMatch = notes.match(/\((Prepaid|Postpaid)\)/i);
+        const unitsMatch = notes.match(/Units:\s*₦?([\d,]+(?:\.\d+)?)/i);
+        const feeMatch = notes.match(/Fee:\s*₦?([\d,]+(?:\.\d+)?)/i);
+
+        return {
+            token: tokenMatch && tokenMatch[1] ? tokenMatch[1].trim() : null,
+            meterType: typeMatch && typeMatch[1] ? typeMatch[1].trim() : null,
+            unitsAmount: parseMoneyFromMatch(unitsMatch),
+            serviceFee: parseMoneyFromMatch(feeMatch)
+        };
+    };
+
+    const copyText = async (text) => {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return;
+        }
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        document.body.prepend(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        textArea.remove();
+    };
+
     const getLogoPath = (tx) => {
         const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.admin_notes || ''} ${tx.reference || ''}`.toLowerCase();
 
+        if (isElectricityTx(tx)) return 'brytpay-logo.png';
         if (isCivilDocTx(tx)) return 'brytpay-logo1.png';
         if (raw.includes('cbt')) return 'brytcbtsim-logo.png';
         if (raw.includes('dgm')) return 'brytdgm-logo.png';
@@ -93,6 +213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (raw.includes('dstv')) return 'dstv-logo.png';
         if (raw.includes('gotv')) return 'gotv-logo.png';
         if (raw.includes('startimes')) return 'startimes-logo.png';
+        if (raw.includes('showmax')) return 'showmax-logo.png';
         if (raw.includes('waec')) return 'waec-logo.png';
         if (raw.includes('neco')) return 'neco-logo.png';
         if (raw.includes('nabteb')) return 'nabteb-logo.png';
@@ -117,7 +238,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const txDate = new Date(data.created_at);
         recDate.textContent = txDate.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-        recAmount.textContent = `₦${parseFloat(data.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+        recAmount.textContent = formatNaira(data.amount);
         recTimestamp.textContent = `Downloaded: ${new Date().toLocaleString('en-NG')}`;
 
         const st = (data.status || '').toLowerCase();
@@ -142,6 +263,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         let displayService = '';
         let displayProvider = '';
         let displayRecipient = '';
+        let recipientLabel = 'Recipient';
+        let extraRowsHtml = '';
 
         let trackUrl = null;
         let trackText = '';
@@ -151,6 +274,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const rawProvider = (data.provider || '').toLowerCase();
         const ref = (data.reference || data.external_reference || '').toUpperCase();
         const sharedRef = encodeURIComponent(data.reference || data.external_reference || '');
+
+        if (pinContainer) pinContainer.style.display = 'none';
 
         if (isCreditTx(data)) {
             displayService = 'WALLET FUNDING';
@@ -162,6 +287,62 @@ document.addEventListener('DOMContentLoaded', async () => {
             displayRecipient = data.recipient || 'Applicant';
             trackUrl = `/dashboard/documents/order-details.html?ref=${sharedRef}`;
             trackText = 'View Document Order →';
+        } else if (isElectricityTx(data)) {
+            const discoCode = (data.service_type || '').replace(/electricity/gi, '').trim().toUpperCase();
+            const fullDisco = Object.hasOwn(DISCO_FULL_NAMES, discoCode) ? DISCO_FULL_NAMES[discoCode] : (discoCode || 'ELECTRICITY DISCO');
+            const elec = parseElectricityFromNotes(data);
+
+            displayService = discoCode ? `${discoCode} ELECTRICITY` : 'ELECTRICITY BILL';
+            displayProvider = fullDisco;
+            recipientLabel = 'Meter Number';
+            displayRecipient = data.recipient || 'N/A';
+
+            if (elec.meterType) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Meter Type</div><div class="receipt-value">${escapeHtml(elec.meterType.toUpperCase())}</div></div>`;
+            }
+            if (elec.unitsAmount !== null) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Units Amount</div><div class="receipt-value">${escapeHtml(formatNaira(elec.unitsAmount))}</div></div>`;
+            }
+            if (elec.serviceFee !== null && elec.serviceFee > 0) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Service Charge</div><div class="receipt-value">${escapeHtml(formatNaira(elec.serviceFee))}</div></div>`;
+            }
+
+            if (elec.token && pinContainer && pinDisplay) {
+                const pinTitleEl = pinContainer.querySelector('.pin-title');
+                if (pinTitleEl) pinTitleEl.textContent = 'Prepaid Electricity Token';
+                pinDisplay.innerHTML = `
+                    <div style="font-size: 0.95rem; letter-spacing: 1.2px; margin-bottom: 6px;">${escapeHtml(elec.token)}</div>
+                    <button type="button" id="copy-token-btn" style="background: var(--bryt-primary); color: #ffffff; border: none; border-radius: 8px; padding: 6px 12px; font-size: 0.65rem; font-weight: 800; cursor: pointer;">Copy Token</button>
+                `;
+                pinContainer.style.display = 'block';
+
+                const copyTokenBtn = document.getElementById('copy-token-btn');
+                if (copyTokenBtn) {
+                    copyTokenBtn.addEventListener('click', async () => {
+                        try {
+                            await copyText(elec.token);
+                            copyTokenBtn.textContent = 'Copied!';
+                            setTimeout(() => { copyTokenBtn.textContent = 'Copy Token'; }, 2000);
+                        } catch (_) {}
+                    });
+                }
+            }
+        } else if (isCableTx(data)) {
+            let tvBrand = (data.service_type || '').replace(/tv/gi, '').trim().toUpperCase();
+            if (isInternalVendor(tvBrand)) {
+                const cleanProv = cleanStr(data.provider);
+                tvBrand = !isInternalVendor(cleanProv) ? cleanProv : 'CABLE TV';
+            }
+            const cablePkg = parseCablePackageFromNotes(data);
+
+            displayService = `${tvBrand} SUBSCRIPTION`;
+            displayProvider = tvBrand;
+            recipientLabel = tvBrand === 'SHOWMAX' ? 'Phone Number' : 'Smartcard / IUC';
+            displayRecipient = data.recipient || 'N/A';
+
+            if (cablePkg) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Package</div><div class="receipt-value">${escapeHtml(cablePkg)}</div></div>`;
+            }
         } else if (ref.startsWith('JMB_') || ref.startsWith('JMB-') || txType === 'jamb_order' || rawService.includes('jamb') || rawService.includes('admission') || rawService.includes('result') || rawService.includes('profile code')) {
             displayService = data.service_type || 'JAMB SERVICE';
             displayProvider = 'BRYT PAY JAMB DESK';
@@ -189,7 +370,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cleanProv = cleanStr(data.provider);
             displayService = rawService.includes('certificate')
                 ? (cleanStr(data.service_type) || 'EXAM CERTIFICATE')
-                : (cleanProv && cleanProv !== 'SELF' ? cleanProv : (cleanStr(data.service_type) || 'EXAM SERVICE'));
+                : (!isInternalVendor(cleanProv) ? cleanProv : (cleanStr(data.service_type) || 'EXAM SERVICE'));
             displayProvider = 'BRYT PAY EXAMS';
             displayRecipient = data.recipient || 'N/A';
 
@@ -200,43 +381,63 @@ document.addEventListener('DOMContentLoaded', async () => {
                 trackUrl = `/dashboard/education/order-details.html?id=${encodeURIComponent(data.id)}`;
                 trackText = rawProvider.includes('examinify') ? 'View Full Token →' : 'View Full PIN →';
             }
-        } else if (rawService.includes('data')) {
+        } else if (rawService.includes('data') || txType.includes('data')) {
             let net = rawService.replace(/data/gi, '').replace(/-/g, ' ').trim().toUpperCase();
-            displayService = net ? `${net} DATA BUNDLE` : 'DATA BUNDLE';
-            displayProvider = net || 'BRYT PAY';
-            displayRecipient = data.recipient;
-        } else if (rawService.includes('airtime')) {
+            if (isInternalVendor(net)) net = cleanStr(data.network_or_operator);
+            if (isInternalVendor(net)) net = cleanStr(data.provider);
+            const dataPlanLabel = parseDataPlanFromNotes(data);
+
+            displayService = !isInternalVendor(net) ? `${net} DATA BUNDLE` : 'DATA BUNDLE';
+            displayProvider = !isInternalVendor(net) ? net : 'BRYT PAY';
+            recipientLabel = 'Phone Number';
+            displayRecipient = data.recipient || 'N/A';
+
+            if (dataPlanLabel) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Data Plan</div><div class="receipt-value">${escapeHtml(dataPlanLabel)}</div></div>`;
+            }
+        } else if (rawService.includes('airtime') || txType.includes('airtime')) {
             let net = rawService.replace(/airtime/gi, '').trim().toUpperCase();
-            displayService = net ? `${net} AIRTIME TOP-UP` : 'AIRTIME TOP-UP';
-            displayProvider = net || 'BRYT PAY';
-            displayRecipient = data.recipient;
+            if (isInternalVendor(net)) net = cleanStr(data.network_or_operator);
+            if (isInternalVendor(net)) net = cleanStr(data.provider);
+            const airtimeValue = parseAirtimeValueFromNotes(data);
+            const paidAmt = parseFloat(data.amount || 0);
+
+            displayService = !isInternalVendor(net) ? `${net} AIRTIME TOP-UP` : 'AIRTIME TOP-UP';
+            displayProvider = !isInternalVendor(net) ? net : 'BRYT PAY';
+            recipientLabel = 'Phone Number';
+            displayRecipient = data.recipient || 'N/A';
+
+            if (airtimeValue !== null) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Airtime Value</div><div class="receipt-value">${escapeHtml(formatNaira(airtimeValue))}</div></div>`;
+                if (airtimeValue > paidAmt + 0.005) {
+                    extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Discount Saved</div><div class="receipt-value" style="color: #16a34a;">-${escapeHtml(formatNaira(airtimeValue - paidAmt))}</div></div>`;
+                }
+            }
         } else if (rawService === 'bank_transfer') {
             displayService = 'EXTERNAL BANK TRANSFER';
             displayProvider = data.provider || 'BANK NETWORK';
             displayRecipient = data.recipient;
-        } else {
-            displayService = cleanStr(data.service_type);
-            let prov = cleanStr(data.provider);
-            displayProvider = prov || 'BRYT PAY';
-            displayRecipient = data.recipient || 'N/A';
-        }
 
-        let rowsHtml = `<div class="receipt-row"><div class="receipt-key">Service Type</div><div class="receipt-value">${escapeHtml(displayService)}</div></div>`;
-
-        if (rawService === 'bank_transfer') {
             const totalAmount = parseFloat(data.amount);
             const feeAmount = totalAmount < 10050 ? 50 : 100;
             const sentAmount = totalAmount - feeAmount;
 
-            rowsHtml += `
-                <div class="receipt-row"><div class="receipt-key">Amount Sent</div><div class="receipt-value">₦${sentAmount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}</div></div>
-                <div class="receipt-row"><div class="receipt-key">Transaction Fee</div><div class="receipt-value">₦${feeAmount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}</div></div>
+            extraRowsHtml += `
+                <div class="receipt-row"><div class="receipt-key">Amount Sent</div><div class="receipt-value">${escapeHtml(formatNaira(sentAmount))}</div></div>
+                <div class="receipt-row"><div class="receipt-key">Transaction Fee</div><div class="receipt-value">${escapeHtml(formatNaira(feeAmount))}</div></div>
             `;
+        } else {
+            displayService = cleanStr(data.service_type) || 'PAYMENT';
+            const prov = cleanStr(data.provider);
+            displayProvider = !isInternalVendor(prov) ? prov : 'BRYT PAY';
+            displayRecipient = data.recipient || 'N/A';
         }
 
+        let rowsHtml = `<div class="receipt-row"><div class="receipt-key">Service Type</div><div class="receipt-value">${escapeHtml(displayService)}</div></div>`;
+        rowsHtml += extraRowsHtml;
         rowsHtml += `
             <div class="receipt-row"><div class="receipt-key">Provider</div><div class="receipt-value">${escapeHtml(displayProvider)}</div></div>
-            <div class="receipt-row"><div class="receipt-key">Recipient</div><div class="receipt-value">${escapeHtml(displayRecipient)}</div></div>
+            <div class="receipt-row"><div class="receipt-key">${escapeHtml(recipientLabel)}</div><div class="receipt-value">${escapeHtml(displayRecipient)}</div></div>
         `;
 
         const actualRef = data.reference || data.external_reference || 'N/A';
@@ -261,19 +462,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (copyBtn) {
             copyBtn.addEventListener('click', async () => {
                 try {
-                    if (navigator.clipboard && window.isSecureContext) {
-                        await navigator.clipboard.writeText(actualRef);
-                    } else {
-                        const textArea = document.createElement('textarea');
-                        textArea.value = actualRef;
-                        textArea.style.position = 'absolute';
-                        textArea.style.left = '-999999px';
-                        document.body.prepend(textArea);
-                        textArea.select();
-                        document.execCommand('copy');
-                        textArea.remove();
-                    }
-
+                    await copyText(actualRef);
                     const originalHTML = copyBtn.innerHTML;
                     copyBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1D5ED0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
                     setTimeout(() => { copyBtn.innerHTML = originalHTML; }, 2000);
@@ -317,6 +506,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         element.style.color = '';
         const texts = element.querySelectorAll('.receipt-title, .receipt-value, .pin-data');
         texts.forEach(el => { el.style.color = ''; });
+    }
+
+    function toggleExportButtons(hidden) {
+        const copyRefBtn = document.getElementById('copy-ref-btn');
+        const copyTokenBtn = document.getElementById('copy-token-btn');
+        if (copyRefBtn) copyRefBtn.style.display = hidden ? 'none' : 'flex';
+        if (copyTokenBtn) copyTokenBtn.style.display = hidden ? 'none' : 'inline-block';
     }
 
     function isNativeCapacitor() {
@@ -369,9 +565,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         downloadPdfBtn.disabled = true;
         const originalText = downloadPdfBtn.innerHTML;
         downloadPdfBtn.textContent = 'Preparing...';
-
-        const copyBtn = document.getElementById('copy-ref-btn');
-        if (copyBtn) copyBtn.style.display = 'none';
+        toggleExportButtons(true);
 
         const element = document.getElementById('receipt-content');
         const fileName = `BRYT_Receipt_${txId.substring(0, 8)}.pdf`;
@@ -400,7 +594,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             alert('Failed to generate PDF receipt. Please try again.');
         } finally {
             restoreFromRender(element);
-            if (copyBtn) copyBtn.style.display = 'flex';
+            toggleExportButtons(false);
             downloadPdfBtn.disabled = false;
             downloadPdfBtn.innerHTML = originalText;
         }
@@ -415,9 +609,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         downloadImgBtn.disabled = true;
         const originalText = downloadImgBtn.innerHTML;
         downloadImgBtn.textContent = 'Preparing...';
-
-        const copyBtn = document.getElementById('copy-ref-btn');
-        if (copyBtn) copyBtn.style.display = 'none';
+        toggleExportButtons(true);
 
         const element = document.getElementById('receipt-content');
         const fileName = `BRYT_Receipt_${txId.substring(0, 8)}.png`;
@@ -450,7 +642,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             alert('Failed to generate receipt image. Please try again.');
         } finally {
             restoreFromRender(element);
-            if (copyBtn) copyBtn.style.display = 'flex';
+            toggleExportButtons(false);
             downloadImgBtn.disabled = false;
             downloadImgBtn.innerHTML = originalText;
         }

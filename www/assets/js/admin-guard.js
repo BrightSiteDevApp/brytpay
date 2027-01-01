@@ -1,26 +1,20 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    // 1. Check if logged in at all
-    const { data: { session }, error } = await window.db.auth.getSession();
-    
+    const { data: { session } } = await window.db.auth.getSession();
+
     if (!session) {
-        window.location.href = '/auth/login.html';
+        window.location.replace('/auth/login.html');
         return;
     }
 
-    // 2. Check if the logged-in email exists in the secure admins table
-    const { data: adminRecord, error: adminError } = await window.db
-        .from('admins')
-        .select('email')
-        .eq('email', session.user.email)
-        .single();
+    const { data: roles, error: roleErr } = await window.db.rpc('get_my_staff_roles');
 
-    // 3. If they are not an admin, kick them to the customer dashboard
-    if (adminError || !adminRecord) {
+    if (roleErr || !roles?.is_admin) {
         alert('Security Alert: You are not authorized to view the Admin Area.');
-        window.location.href = '/dashboard/';
+        window.location.replace('/dashboard/');
         return;
     }
-    
-    // 4. If they are an admin, unhide the page content
+
+    window.__BRYT_ADMIN_VERIFIED__ = true;
     document.body.style.display = 'block';
+    document.dispatchEvent(new CustomEvent('bryt:admin-ready', { detail: { session, roles } }));
 });

@@ -29,6 +29,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     let needsAellaAccount = false;
     let aellaPromptScheduled = false;
 
+    const LEGACY_DATA_PLANS = {
+        '46': '1GB', '48': '2GB', '49': '3GB', '50': '5GB',
+        '44': '500MB', '71': '2GB',
+        '69': '1.5GB', '15': '1GB', '17': '2GB', '18': '3GB', '52': '5GB', '21': '10GB',
+        '84': '1GB', '35': '500MB', '36': '1GB', '40': '2GB', '37': '3GB', '38': '5GB', '39': '10GB',
+        '91': '500MB', '92': '1GB'
+    };
+
     const escapeHtml = (val) => String(val ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -47,7 +55,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     function pickPrimaryAccount(profile) {
         const legacyTopifyName = profile.virtual_account_name || profile.full_name || 'BRYT Pay User';
 
-        // 1. Primary: Aella MFB (Customer name only, without "BRYT Pay" prefix)
         if (profile.aella_account_number) {
             return {
                 bank: 'Aella Microfinance Bank',
@@ -55,7 +62,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 name: stripAellaPrefix(profile.aella_account_name, profile.full_name)
             };
         }
-        // 2. Legacy PalmPay / Moniepoint (Original provider names preserved)
         if (profile.palmpay_account_number) {
             return {
                 bank: 'PalmPay',
@@ -77,7 +83,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 name: legacyTopifyName
             };
         }
-        // 3. Default Signup Account: 9PSB (Original provider name preserved)
         if (profile.psb9_account_number) {
             return {
                 bank: '9Payment Service Bank (9PSB)',
@@ -288,7 +293,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 displayIdEl.appendChild(document.createTextNode(' ' + data.account_id));
             }
 
-            // Populate integrated primary account strip inside the blue wallet card
             const primaryAcc = pickPrimaryAccount(data);
             const vaStrip = document.getElementById('wallet-va-strip');
             const vaBankEl = document.getElementById('wallet-va-bank');
@@ -366,7 +370,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const p = (tx.provider || tx.recipient || '').toLowerCase();
         const t = (tx.type || '').toLowerCase();
         const isMetadataCredit = tx.metadata && tx.metadata.transaction_type === 'credit';
-        return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('topup');
+        return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('payvessel') || p.includes('topup');
     };
 
     const isCivilDocTx = (tx) => {
@@ -379,6 +383,43 @@ document.addEventListener('DOMContentLoaded', async () => {
             s.includes('birth certificate') ||
             s.includes('state of origin')
         );
+    };
+
+    const isElectricityTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const t = (tx.type || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return ref.startsWith('BRYT_ELC_') || s.includes('electric') || t.includes('electric');
+    };
+
+    const isCableTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const p = (tx.provider || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return (
+            ref.startsWith('BRYT_TV_') ||
+            /\btv\b/.test(s) ||
+            s.includes('dstv') || s.includes('gotv') || s.includes('startimes') || s.includes('showmax') ||
+            p.includes('dstv') || p.includes('gotv') || p.includes('startimes') || p.includes('showmax')
+        );
+    };
+
+    const isInternalVendor = (val) => {
+        const up = String(val || '').toUpperCase();
+        return !up || up === 'SELF' || up.includes('CHEAPDATAHUB') || up.includes('VTPASS') || up.includes('INLOMAX');
+    };
+
+    const extractShortDataSize = (tx) => {
+        const notes = String(tx.admin_notes || '');
+        const inlMatch = notes.match(/Inlomax Data \[[^\]]+\]:\s*([^|(]+)/i);
+        if (inlMatch && inlMatch[1]) {
+            return inlMatch[1].trim().toUpperCase();
+        }
+        const legacyMatch = notes.match(/Plan ID:\s*(\d+)/i);
+        if (legacyMatch && Object.hasOwn(LEGACY_DATA_PLANS, legacyMatch[1])) {
+            return LEGACY_DATA_PLANS[legacyMatch[1]];
+        }
+        return '';
     };
 
     const formatRef = (ref) => {
@@ -397,6 +438,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
 
         if (isCivilDocTx(tx)) return tx.service_type ? tx.service_type.toUpperCase() : 'OFFICIAL DOCUMENT';
+        if (isElectricityTx(tx)) {
+            const disco = (tx.service_type || '').replace(/electricity/gi, '').trim().toUpperCase();
+            return disco ? `${disco} ELECTRICITY` : 'ELECTRICITY BILL';
+        }
+        if (isCableTx(tx)) {
+            const cleanTv = (tx.service_type || '').replace(/tv/gi, '').trim().toUpperCase();
+            if (cleanTv && !isInternalVendor(cleanTv)) return `${cleanTv} SUBSCRIPTION`;
+            if (!isInternalVendor(provider)) return `${provider} SUBSCRIPTION`;
+            return 'CABLE TV SUBSCRIPTION';
+        }
         if (srvType.includes('certificate')) return srvType.toUpperCase();
         if (
             srvType.includes('education') ||
@@ -410,7 +461,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             txType.includes('education')
         ) {
             let examName = provider;
-            if (!examName || examName === 'SELF' || examName.includes('VTPASS') || examName.includes('CHEAPDATAHUB')) {
+            if (isInternalVendor(examName)) {
                 if (notes.includes('examinify')) examName = 'EXAMINIFY TOKEN';
                 else if (notes.includes('nbais')) examName = 'NBAIS';
                 else if (notes.includes('nabteb')) examName = 'NABTEB';
@@ -427,26 +478,38 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (srvType.includes('airtime') || txType.includes('airtime')) {
             let net = srvType.replace(/airtime/gi, '').trim().toUpperCase();
-            if (!net || net === 'SELF') net = (tx.network_or_operator || '').toUpperCase();
-            if (!net && !provider.includes('CHEAPDATAHUB') && !provider.includes('VTPASS')) net = provider;
-            return net ? `${net} AIRTIME` : 'AIRTIME TOP-UP';
+            if (isInternalVendor(net)) net = (tx.network_or_operator || '').toUpperCase();
+            if (isInternalVendor(net) && !isInternalVendor(provider)) net = provider;
+            return !isInternalVendor(net) ? `${net} AIRTIME` : 'AIRTIME TOP-UP';
         }
         if (srvType.includes('data') || txType.includes('data')) {
             let net = srvType.replace(/data/gi, '').replace(/-/g, ' ').trim().toUpperCase();
-            if (!net || net === 'SELF') net = (tx.network_or_operator || '').toUpperCase();
-            if (!net && !provider.includes('CHEAPDATAHUB') && !provider.includes('VTPASS')) net = provider;
-            return net ? `${net} DATA BUNDLE` : 'DATA BUNDLE';
+            if (isInternalVendor(net)) net = (tx.network_or_operator || '').toUpperCase();
+            if (isInternalVendor(net) && !isInternalVendor(provider)) net = provider;
+            const size = extractShortDataSize(tx);
+            if (!isInternalVendor(net) && size) return `${net} ${size} DATA`;
+            if (!isInternalVendor(net)) return `${net} DATA BUNDLE`;
+            return size ? `${size} DATA BUNDLE` : 'DATA BUNDLE';
         }
 
         if (srvType === 'bank_transfer') return `TRANSFER TO ${provider}`;
 
-        let clean = (tx.service_type || tx.recipient || 'PAYMENT').replace(/vtpass/gi, '').replace(/external_checkout/gi, '').replace(/[:\-_]/g, ' ').trim().toUpperCase();
-        if (clean === 'SELF') clean = (tx.provider || 'PAYMENT').toUpperCase();
+        let clean = (tx.service_type || tx.recipient || 'PAYMENT')
+            .replace(/vtpass|cheapdatahub|inlomax|external_checkout/gi, '')
+            .replace(/[:\-_]/g, ' ')
+            .trim()
+            .toUpperCase();
+        if (isInternalVendor(clean)) clean = !isInternalVendor(provider) ? provider : 'PAYMENT';
         return clean;
     };
 
     const getTransactionIcon = (tx) => {
         const raw = `${tx.type || ''} ${tx.service_type || ''} ${tx.recipient || ''} ${tx.provider || ''} ${tx.admin_notes || ''} ${tx.reference || ''}`.toLowerCase();
+
+        if (isElectricityTx(tx)) {
+            return `<div class="tx-brand" style="width: 36px; height: 36px; border-radius: 12px; background: rgba(245, 158, 11, 0.12); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.25); display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></div>`;
+        }
+
         let logoFile = null;
         if (isCivilDocTx(tx)) logoFile = 'brytpay-logo1.png';
         else if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
@@ -458,6 +521,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (raw.includes('dstv')) logoFile = 'dstv-logo.png';
         else if (raw.includes('gotv')) logoFile = 'gotv-logo.png';
         else if (raw.includes('startimes')) logoFile = 'startimes-logo.png';
+        else if (raw.includes('showmax')) logoFile = 'showmax-logo.png';
         else if (raw.includes('waec')) logoFile = 'waec-logo.png';
         else if (raw.includes('neco')) logoFile = 'neco-logo.png';
         else if (raw.includes('nabteb')) logoFile = 'nabteb-logo.png';

@@ -16,7 +16,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const TV_LOGOS = {
         dstv: 'dstv-logo.png',
         gotv: 'gotv-logo.png',
-        startimes: 'startimes-logo.png'
+        startimes: 'startimes-logo.png',
+        showmax: 'showmax-logo.png'
     };
 
     const backBtn = document.getElementById('smart-back-btn');
@@ -182,8 +183,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         nameBox.style.color = '#16a34a';
         nameBox.textContent = '';
 
-        inputLabel.textContent = '3. Smartcard / IUC Number';
-        smartcardInput.placeholder = 'e.g. 1029384756';
+        if (selectedNetwork === 'showmax') {
+            inputLabel.textContent = '3. Showmax Phone Number';
+            smartcardInput.placeholder = 'e.g. 08012345678';
+            smartcardInput.maxLength = 11;
+        } else {
+            inputLabel.textContent = '3. Smartcard / IUC Number';
+            smartcardInput.placeholder = 'e.g. 1029384756';
+            smartcardInput.maxLength = 14;
+        }
+
         verifyBtn.style.display = 'block';
         verifyBtn.disabled = false;
         submitBtn.disabled = true;
@@ -199,18 +208,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             const net = btn.getAttribute('data-network');
             selectedNetwork = Object.hasOwn(TV_LOGOS, net) ? net : 'dstv';
             selectedLogo = TV_LOGOS[selectedNetwork];
+            smartcardInput.value = '';
             renderDropdownOptions();
         });
     });
 
     smartcardInput.addEventListener('input', () => {
-        smartcardInput.value = smartcardInput.value.replace(/\D/g, '');
+        const maxLen = selectedNetwork === 'showmax' ? 11 : 14;
+        smartcardInput.value = smartcardInput.value.replace(/\D/g, '').slice(0, maxLen);
         resetVerification();
     });
 
     verifyBtn.addEventListener('click', async () => {
         const smartcard = smartcardInput.value.trim();
-        if (!smartcard) return showToast('Enter a Smartcard or IUC number', 'error');
+        if (selectedNetwork === 'showmax') {
+            if (!/^\d{11}$/.test(smartcard)) return showToast('Enter a valid 11-digit Showmax phone number.', 'error');
+        } else if (!smartcard) {
+            return showToast('Enter a Smartcard or IUC number.', 'error');
+        }
 
         const seq = ++verifySeq;
         verifyBtn.textContent = 'Wait...';

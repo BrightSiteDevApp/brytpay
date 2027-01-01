@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Inlomax VTU Manager — BRYT Pay Admin</title>
+
+  <script>
+    if (localStorage.getItem('bryt_theme') === 'dark') {
+      document.documentElement.classList.add('dark-theme');
+    }
+  </script>
+
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  <link rel="stylesheet" href="../../assets/css/main.css" />
+
+  <style>
+    :root {
+      --bryt-primary: #1D5ED0;
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-main: #0B1220;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --input-bg: #f8fafc;
+    }
+
+    html.dark-theme {
+      --bryt-primary: #3b82f6;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-light: #334155;
+      --input-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      display: none;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding-bottom: 40px;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .app-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: var(--card-bg); position: sticky;
+      top: 0; z-index: 100; border-bottom: 1px solid var(--border-light);
+    }
+    .app-topbar-left { display: flex; align-items: center; gap: 10px; }
+    .smart-back { color: var(--text-main); display: inline-flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
+    .page-title { font-size: 0.98rem; font-weight: 800; margin: 0; }
+    .pill-tag { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; background: rgba(29, 94, 208, 0.12); color: var(--bryt-primary); }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 16px 14px; }
+
+    /* Hero Operations Card */
+    .hero-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+    }
+    .hero-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .hero-label { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 4px; }
+    .hero-balance { font-size: 1.55rem; font-weight: 900; line-height: 1.1; }
+    .hero-meta { font-size: 0.68rem; color: var(--text-muted); margin-top: 4px; font-weight: 600; }
+
+    .badge {
+      display: inline-flex; align-items: center; font-size: 0.62rem; font-weight: 800;
+      text-transform: uppercase; padding: 4px 10px; border-radius: 999px; letter-spacing: 0.4px;
+    }
+    .badge.healthy { background: rgba(22, 163, 74, 0.12); color: #16a34a; border: 1px solid rgba(22, 163, 74, 0.25); }
+    .badge.low { background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.25); }
+    .badge.neutral { background: var(--input-bg); color: var(--text-muted); border: 1px solid var(--border-light); }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
+    }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-box {
+      background: var(--input-bg); border: 1px solid var(--border-light);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .kpi-box .k-label { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 3px; }
+    .kpi-box .k-val { font-size: 1.05rem; font-weight: 900; color: var(--text-main); }
+    .kpi-box .k-sub { font-size: 0.64rem; color: var(--text-muted); font-weight: 600; margin-top: 3px; }
+
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      padding: 9px 13px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;
+      cursor: pointer; border: 1px solid var(--border-light); background: var(--input-bg);
+      color: var(--text-main); display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); }
+    .btn.primary { background: var(--bryt-primary); color: #ffffff; border-color: var(--bryt-primary); }
+    .btn.primary:hover { opacity: 0.92; color: #ffffff; }
+    .btn.sm { padding: 6px 10px; font-size: 0.66rem; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      background: var(--card-bg); border: 1px solid var(--border-light); color: var(--text-muted);
+      padding: 9px 14px; border-radius: 10px; font-size: 0.74rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .tab-btn.active { background: var(--bryt-primary); color: #ffffff; border-color: var(--bryt-primary); }
+    .tab-count {
+      font-size: 0.62rem; padding: 1px 6px; border-radius: 999px;
+      background: rgba(100, 116, 139, 0.18); color: inherit;
+    }
+    .tab-btn.active .tab-count { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .section-card {
+      background: var(--card-bg); border: 1px solid var(--border-light);
+      border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 10px; flex-wrap: wrap; margin-bottom: 12px;
+    }
+    .section-title { font-size: 0.85rem; font-weight: 800; margin: 0 0 4px 0; }
+    .section-sub { font-size: 0.68rem; color: var(--text-muted); margin: 0; }
+
+    /* Segmented Switcher */
+    .seg-group {
+      display: inline-flex; background: var(--input-bg); border: 1px solid var(--border-light);
+      border-radius: 8px; padding: 3px; gap: 3px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 5px 10px; border-radius: 6px; font-size: 0.66rem; font-weight: 800; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--bryt-primary); color: #ffffff; }
+
+    /* Summary Cards Grid */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    @media (max-width: 780px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 440px) { .summary-grid { grid-template-columns: 1fr; } }
+    .summary-card {
+      background: var(--card-bg); border: 1px solid var(--border-light);
+      border-radius: 12px; padding: 13px;
+    }
+    .summary-card .s-period {
+      font-size: 0.6rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.4px; color: var(--text-muted); margin-bottom: 6px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .summary-card .s-profit { font-size: 1.25rem; font-weight: 900; color: #16a34a; line-height: 1.15; }
+    .summary-card .s-profit.neg { color: #ef4444; }
+    .summary-card .s-line {
+      display: flex; justify-content: space-between; font-size: 0.68rem;
+      color: var(--text-muted); font-weight: 600; margin-top: 6px;
+      padding-top: 6px; border-top: 1px dashed var(--border-light);
+    }
+    .summary-card .s-line strong { color: var(--text-main); }
+
+    /* Forms & Filter Bars */
+    .grid-form {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; align-items: end;
+    }
+    .field label {
+      display: block; font-size: 0.6rem; font-weight: 800; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 4px;
+    }
+    .input, .select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid var(--border-light); background: var(--input-bg);
+      color: var(--text-main); font-size: 0.76rem; font-weight: 700; outline: none;
+    }
+    .input:focus, .select:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+    .input.compact { width: 84px; padding: 5px 7px; font-size: 0.72rem; }
+    .input.compact-sm { width: 64px; padding: 5px 7px; font-size: 0.72rem; }
+
+    .toggle-wrap {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%; overflow-x: auto; border: 1px solid var(--border-light);
+      border-radius: 10px; background: var(--card-bg);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: var(--input-bg); padding: 9px 10px; text-align: left;
+      font-size: 0.6rem; font-weight: 800; text-transform: uppercase;
+      color: var(--text-muted); border-bottom: 1px solid var(--border-light); white-space: nowrap;
+    }
+    td {
+      padding: 8px 10px; border-bottom: 1px solid var(--border-light);
+      font-size: 0.73rem; vertical-align: middle; white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .code-pill {
+      font-family: monospace; font-size: 0.68rem; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary);
+    }
+    .profit-pos { color: #16a34a; font-weight: 800; }
+    .profit-neg { color: #ef4444; font-weight: 800; }
+    .muted { color: var(--text-muted); font-size: 0.66rem; }
+
+    .webhook-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; background: var(--input-bg); border: 1px solid var(--border-light);
+      border-radius: 10px; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .webhook-url {
+      font-family: monospace; font-size: 0.7rem; font-weight: 700; color: var(--bryt-primary);
+      word-break: break-all;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translate(-50%, -120px);
+      background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light);
+      padding: 10px 16px; border-radius: 12px; font-size: 0.76rem; font-weight: 800;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18); z-index: 99999; transition: transform 0.3s ease;
+      max-width: 92%; text-align: center;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+    .toast.success { border-color: rgba(22, 163, 74, 0.45); color: #16a34a; }
+    .toast.error { border-color: rgba(239, 68, 68, 0.45); color: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <div id="admin-toast" class="toast"></div>
+
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <a href="/admin/index.html" class="smart-back" aria-label="Back to Admin Hub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </a>
+      <h1 class="page-title">Inlomax VTU Manager</h1>
+      <span class="pill-tag">Live</span>
+    </div>
+    <a href="/admin/index.html" class="btn sm">Admin Hub</a>
+  </header>
+
+  <main class="container">
+
+    <!-- HERO: Live Balance & One-Tap Actions -->
+    <section class="hero-card">
+      <div class="hero-top">
+        <div>
+          <div class="hero-label">Inlomax API Wallet Balance</div>
+          <div class="hero-balance" id="inl-balance">Loading...</div>
+          <div class="hero-meta" id="inl-last-checked">Fetching live wallet status...</div>
+        </div>
+        <span class="badge neutral" id="inl-status-badge">Checking</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="k-label">Today's VTU Profit</div>
+          <div class="k-val profit-pos" id="kpi-today-profit">₦0.00</div>
+          <div class="k-sub" id="kpi-today-sales">Sales: ₦0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="k-label">This Month Profit</div>
+          <div class="k-val profit-pos" id="kpi-month-profit">₦0.00</div>
+          <div class="k-sub" id="kpi-month-sales">Sales: ₦0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="k-label">Active Data / Cable</div>
+          <div class="k-val" id="kpi-plans-count">0 / 0</div>
+          <div class="k-sub" id="kpi-elec-fee">Elec Fee: ₦50</div>
+        </div>
+        <div class="kpi-box">
+          <div class="k-label">Pending VTU Orders</div>
+          <div class="k-val" id="kpi-pending-count">0</div>
+          <div class="k-sub">Auto-checked every 10m</div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button type="button" id="btn-refresh-balance" class="btn primary">Refresh Live Balance</button>
+        <button type="button" id="btn-requery-pending" class="btn">Requery Pending Orders</button>
+        <button type="button" id="btn-sync-catalog" class="btn">Sync All Plans from Inlomax</button>
+        <button type="button" id="btn-reload-all" class="btn">Reload All Data</button>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS -->
+    <div class="tabs-bar">
+      <button type="button" class="tab-btn active" data-tab="profit">Profit &amp; Sales</button>
+      <button type="button" class="tab-btn" data-tab="data">Data Plans <span class="tab-count" id="tab-count-data">0</span></button>
+      <button type="button" class="tab-btn" data-tab="airtime">Airtime <span class="tab-count" id="tab-count-airtime">0</span></button>
+      <button type="button" class="tab-btn" data-tab="cable">Cable TV <span class="tab-count" id="tab-count-cable">0</span></button>
+      <button type="button" class="tab-btn" data-tab="electricity">Electricity <span class="tab-count" id="tab-count-elec">0</span></button>
+      <button type="button" class="tab-btn" data-tab="system">Alerts, Pending &amp; Webhooks <span class="tab-count" id="tab-count-pending">0</span></button>
+    </div>
+
+    <!-- TAB 0: PROFIT & SALES SUMMARY -->
+    <section id="tab-profit" class="tab-panel active">
+      <div class="summary-grid">
+        <div class="summary-card">
+          <div class="s-period"><span>Today (WAT)</span><span class="badge healthy" id="sum-today-margin">0%</span></div>
+          <div class="s-profit" id="sum-today-profit">₦0.00</div>
+          <div class="s-line"><span>Sales Volume</span><strong id="sum-today-sales">₦0.00</strong></div>
+          <div class="s-line"><span>Orders</span><strong id="sum-today-orders">0</strong></div>
+        </div>
+
+        <div class="summary-card">
+          <div class="s-period"><span id="sum-month-title">This Month</span><span class="badge healthy" id="sum-month-margin">0%</span></div>
+          <div class="s-profit" id="sum-month-profit">₦0.00</div>
+          <div class="s-line"><span>Sales Volume</span><strong id="sum-month-sales">₦0.00</strong></div>
+          <div class="s-line"><span>Orders</span><strong id="sum-month-orders">0</strong></div>
+        </div>
+
+        <div class="summary-card">
+          <div class="s-period"><span id="sum-last-title">Last Month</span><span class="badge neutral" id="sum-last-margin">0%</span></div>
+          <div class="s-profit" id="sum-last-profit">₦0.00</div>
+          <div class="s-line"><span>Sales Volume</span><strong id="sum-last-sales">₦0.00</strong></div>
+          <div class="s-line"><span>Orders</span><strong id="sum-last-orders">0</strong></div>
+        </div>
+
+        <div class="summary-card">
+          <div class="s-period"><span>All-Time Tracked</span><span class="badge neutral" id="sum-all-margin">0%</span></div>
+          <div class="s-profit" id="sum-all-profit">₦0.00</div>
+          <div class="s-line"><span>Total Sales</span><strong id="sum-all-sales">₦0.00</strong></div>
+          <div class="s-line"><span>Orders</span><strong id="sum-all-orders">0</strong></div>
+        </div>
+      </div>
+
+      <!-- Service Breakdown -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Profit by Service</h2>
+            <p class="section-sub">Compare Airtime, Data, Cable TV, and Electricity revenue and net margin.</p>
+          </div>
+          <div class="seg-group" id="service-period-switch">
+            <button type="button" class="seg-btn" data-period="today">Today</button>
+            <button type="button" class="seg-btn active" data-period="this_month">This Month</button>
+            <button type="button" class="seg-btn" data-period="all_time">All Time</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Service</th>
+                <th>Orders</th>
+                <th>Sales Volume</th>
+                <th>Provider Cost</th>
+                <th>Net Profit</th>
+                <th>Margin %</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-service-breakdown">
+              <tr><td colspan="6" style="text-align:center; padding: 18px;">Loading summary...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Daily / Monthly Ledger -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="period-ledger-title">Daily VTU Ledger (Last 30 Days)</h2>
+            <p class="section-sub">Exact daily and monthly totals grouped in West Africa Time (WAT).</p>
+          </div>
+          <div class="seg-group" id="ledger-granularity-switch">
+            <button type="button" class="seg-btn active" data-view="daily">Daily (30d)</button>
+            <button type="button" class="seg-btn" data-view="monthly">Monthly (12m)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Period</th>
+                <th>Orders</th>
+                <th>Airtime</th>
+                <th>Data</th>
+                <th>Cable TV</th>
+                <th>Electricity</th>
+                <th>Total Sales</th>
+                <th>Net Profit</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-period-ledger">
+              <tr><td colspan="8" style="text-align:center; padding: 18px;">Loading ledger...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent 25 VTU Sales Margin Audit -->
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Recent VTU Sales Audit (Latest 25)</h2>
+            <p class="section-sub">Verify the exact customer debit, wholesale cost, and profit earned on each recent order.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date (WAT)</th>
+                <th>Reference</th>
+                <th>Category</th>
+                <th>Service</th>
+                <th>Recipient</th>
+                <th>Sold</th>
+                <th>Cost</th>
+                <th>Profit</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-recent-sales">
+              <tr><td colspan="8" style="text-align:center; padding: 18px;">Loading recent sales...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: DATA PLANS -->
+    <section id="tab-data" class="tab-panel">
+      <div class="section-card">
+        <h2 class="section-title">Bulk Data Profit Margin</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Updates the default percentage markup for all plans on a network (plans with a Custom Price keep their custom override until cleared).</p>
+        <div class="grid-form">
+          <div class="field">
+            <label for="bulk-data-network">Target Network</label>
+            <select id="bulk-data-network" class="select">
+              <option value="all">All Networks</option>
+              <option value="mtn">MTN Only</option>
+              <option value="airtel">Airtel Only</option>
+              <option value="glo">Glo Only</option>
+              <option value="9mobile">9mobile Only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bulk-data-markup">Markup %</label>
+            <input type="number" id="bulk-data-markup" class="input" min="0" max="100" step="0.5" value="5" />
+          </div>
+          <button type="button" id="btn-apply-bulk-markup" class="btn primary" style="height: 34px;">Apply Bulk Markup</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="grid-form" style="margin-bottom: 12px;">
+          <div class="field">
+            <label for="filter-data-search">Search Plan / Service ID</label>
+            <input type="text" id="filter-data-search" class="input" placeholder="e.g. 1GB, 98, Awoof..." />
+          </div>
+          <div class="field">
+            <label for="filter-data-net">Network</label>
+            <select id="filter-data-net" class="select">
+              <option value="all">All Networks</option>
+              <option value="mtn">MTN</option>
+              <option value="airtel">Airtel</option>
+              <option value="glo">Glo</option>
+              <option value="9mobile">9mobile</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-data-type">Data Type</label>
+            <select id="filter-data-type" class="select">
+              <option value="all">All Data Types</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-data-status">Status</label>
+            <select id="filter-data-status" class="select">
+              <option value="active">Active Only</option>
+              <option value="all">All Plans</option>
+              <option value="inactive">Inactive Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="muted" id="data-results-meta" style="margin-bottom: 8px;">Showing 0 plans</div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Network</th>
+                <th>Type</th>
+                <th>Plan</th>
+                <th>API Cost</th>
+                <th>Markup %</th>
+                <th>Custom Price (₦)</th>
+                <th>Live Sell</th>
+                <th>Profit</th>
+                <th>Active</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-data">
+              <tr><td colspan="11" style="text-align:center; padding: 20px;">Loading data plans...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: AIRTIME -->
+    <section id="tab-airtime" class="tab-panel">
+      <div class="section-card">
+        <h2 class="section-title">Airtime Discounts &amp; Limits</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Keep Customer Discount at 0% to sell at face value (₦100 for ₦100) and retain the full Inlomax API discount as profit.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Network</th>
+                <th>Inlomax ID</th>
+                <th>API Discount</th>
+                <th>Customer Discount %</th>
+                <th>Your Net Profit</th>
+                <th>Min (₦)</th>
+                <th>Max (₦)</th>
+                <th>Active</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-airtime">
+              <tr><td colspan="9" style="text-align:center; padding: 20px;">Loading airtime settings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CABLE TV -->
+    <section id="tab-cable" class="tab-panel">
+      <div class="section-card">
+        <h2 class="section-title">Cable TV Packages (DStv, GOtv, StarTimes, Showmax)</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Leave Custom Price empty to sell at face value and keep Inlomax's 1% API discount as your profit.</p>
+
+        <div class="grid-form" style="margin-bottom: 12px;">
+          <div class="field">
+            <label for="filter-cable-provider">Provider</label>
+            <select id="filter-cable-provider" class="select">
+              <option value="all">All Providers</option>
+              <option value="dstv">DStv</option>
+              <option value="gotv">GOtv</option>
+              <option value="startimes">StarTimes</option>
+              <option value="showmax">Showmax</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-cable-search">Search Package</label>
+            <input type="text" id="filter-cable-search" class="input" placeholder="e.g. Premium, Nova, Showmax..." />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Provider</th>
+                <th>Package</th>
+                <th>Face Value</th>
+                <th>API Disc.</th>
+                <th>Custom Price (₦)</th>
+                <th>Live Sell</th>
+                <th>Est. Profit</th>
+                <th>Active</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-cable">
+              <tr><td colspan="10" style="text-align:center; padding: 20px;">Loading cable plans...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ELECTRICITY -->
+    <section id="tab-electricity" class="tab-panel">
+      <div class="section-card">
+        <h2 class="section-title">Global Electricity Service Charge</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Change the flat fee anytime (e.g., ₦0, ₦50, or ₦100) — both the Electricity page and Edge Function update immediately.</p>
+        <div class="grid-form">
+          <div class="field">
+            <label for="elec-flat-fee">Flat Service Fee (₦)</label>
+            <input type="number" id="elec-flat-fee" class="input" min="0" step="10" />
+          </div>
+          <div class="field">
+            <label for="elec-min-amt">Min Units Amount (₦)</label>
+            <input type="number" id="elec-min-amt" class="input" min="100" step="100" />
+          </div>
+          <div class="field">
+            <label for="elec-max-amt">Max Units Amount (₦)</label>
+            <input type="number" id="elec-max-amt" class="input" min="1000" step="1000" />
+          </div>
+          <div class="field">
+            <label>Service Status</label>
+            <label class="toggle-wrap" style="height: 34px;">
+              <input type="checkbox" id="elec-enabled" />
+              <span>Electricity Enabled</span>
+            </label>
+          </div>
+          <button type="button" id="btn-save-elec-settings" class="btn primary" style="height: 34px;">Save Settings</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2 class="section-title">All 12 Electricity DisCos</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Leave Custom Fee blank to inherit the global flat fee above, or enter a number to override one specific DisCo.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>DisCo Name</th>
+                <th>Code</th>
+                <th>API Discount</th>
+                <th>Custom Fee Override (₦)</th>
+                <th>Active</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-discos">
+              <tr><td colspan="7" style="text-align:center; padding: 20px;">Loading DisCos...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ALERTS, PENDING & WEBHOOKS -->
+    <section id="tab-system" class="tab-panel">
+      <div class="section-card">
+        <h2 class="section-title">Low-Balance Telegram Alerts &amp; Auto-Requery</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Controlled automatically every 10 minutes by your pg_cron job (inlomax-monitor).</p>
+        <div class="grid-form">
+          <div class="field">
+            <label for="mon-threshold">Low-Balance Alert Threshold (₦)</label>
+            <input type="number" id="mon-threshold" class="input" min="0" step="100" />
+          </div>
+          <div class="field">
+            <label for="mon-cooldown">Alert Cooldown (Minutes)</label>
+            <input type="number" id="mon-cooldown" class="input" min="5" step="5" />
+          </div>
+          <div class="field">
+            <label>Telegram Alerts</label>
+            <label class="toggle-wrap" style="height: 34px;">
+              <input type="checkbox" id="mon-alerts-enabled" />
+              <span>Alerts Enabled</span>
+            </label>
+          </div>
+          <div class="field">
+            <label>Pending Requery</label>
+            <label class="toggle-wrap" style="height: 34px;">
+              <input type="checkbox" id="mon-requery-enabled" />
+              <span>Auto-Requery Enabled</span>
+            </label>
+          </div>
+          <button type="button" id="btn-save-monitor" class="btn primary" style="height: 34px;">Save Monitor Settings</button>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2 class="section-title">Pending / Processing VTU Orders</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Delayed Inlomax orders waiting on webhook or requery settlement.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Reference</th>
+                <th>Service</th>
+                <th>Recipient</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pending">
+              <tr><td colspan="6" style="text-align:center; padding: 20px;">No pending VTU orders.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <h2 class="section-title">Inlomax Integration Reference</h2>
+        <p class="section-sub" style="margin-bottom: 12px;">Your live production webhook endpoints (paste inside Inlomax Developer's API).</p>
+
+        <div class="webhook-row">
+          <div>
+            <div class="hero-label" style="margin-bottom: 2px;">Transaction Status Webhook URL</div>
+            <div class="webhook-url" id="url-tx-webhook">https://yivxlmjaiczsnxakumof.supabase.co/functions/v1/inlomax-webhook?type=transaction</div>
+          </div>
+          <button type="button" class="btn sm btn-copy-url" data-target="url-tx-webhook">Copy URL</button>
+        </div>
+
+        <div class="webhook-row">
+          <div>
+            <div class="hero-label" style="margin-bottom: 2px;">Data Price Update Webhook URL</div>
+            <div class="webhook-url" id="url-price-webhook">https://yivxlmjaiczsnxakumof.supabase.co/functions/v1/inlomax-webhook?type=price</div>
+          </div>
+          <button type="button" class="btn sm btn-copy-url" data-target="url-price-webhook">Copy URL</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/js/supabase-client.js"></script>
+  <script src="../../assets/js/admin-guard.js?v=2.0"></script>
+
+  <script>
+    function initInlomaxManager() {
+      let state = {
+        settings: null,
+        airtime: [],
+        data_plans: [],
+        cable_plans: [],
+        electricity_settings: null,
+        electricity_discos: [],
+        pending_orders: []
+      };
+
+      let profitData = null;
+      let activeServicePeriod = 'this_month';
+      let activeLedgerView = 'daily';
+
+      const toastEl = document.getElementById('admin-toast');
+      let toastTimer = null;
+
+      function showToast(msg, type = 'success') {
+        toastEl.textContent = msg;
+        toastEl.className = 'toast show ' + (type === 'error' ? 'error' : 'success');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toastEl.classList.remove('show'); }, 3600);
+      }
+
+      function fmtNaira(n) {
+        const num = Number(n || 0);
+        const abs = Math.abs(num).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return (num < 0 ? '-₦' : '₦') + abs;
+      }
+
+      function fmtWhole(n) {
+        const num = Number(n || 0);
+        const abs = Math.abs(num).toLocaleString('en-NG', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+        return (num < 0 ? '-₦' : '₦') + abs;
+      }
+
+      function fmtSignedNaira(n) {
+        const num = Number(n || 0);
+        const abs = Math.abs(num).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return (num > 0 ? '+₦' : num < 0 ? '-₦' : '₦') + abs;
+      }
+
+      // Main Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+          btn.classList.add('active');
+          const panel = document.getElementById('tab-' + btn.getAttribute('data-tab'));
+          if (panel) panel.classList.add('active');
+        });
+      });
+
+      // Profit tab sub-switchers
+      document.querySelectorAll('#service-period-switch .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#service-period-switch .seg-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeServicePeriod = btn.getAttribute('data-period') || 'this_month';
+          renderServiceBreakdown();
+        });
+      });
+
+      document.querySelectorAll('#ledger-granularity-switch .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#ledger-granularity-switch .seg-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeLedgerView = btn.getAttribute('data-view') || 'daily';
+          renderPeriodLedger();
+        });
+      });
+
+      // Copy webhook URLs
+      document.querySelectorAll('.btn-copy-url').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = document.getElementById(btn.getAttribute('data-target'));
+          if (!target) return;
+          try {
+            await navigator.clipboard.writeText(target.textContent.trim());
+            showToast('Webhook URL copied!');
+          } catch (_) {
+            showToast('Copy failed. Select the URL manually.', 'error');
+          }
+        });
+      });
+
+      async function saveConfig(action, payload, buttonEl) {
+        const prevText = buttonEl ? buttonEl.textContent : '';
+        if (buttonEl) { buttonEl.disabled = true; buttonEl.textContent = 'Saving...'; }
+        try {
+          const { data, error } = await window.db.rpc('admin_update_inlomax_config', {
+            p_action: action,
+            p_payload: payload
+          });
+          if (error) throw error;
+          showToast('Saved successfully!');
+          await loadOverview();
+          return data;
+        } catch (err) {
+          showToast(err?.message || 'Could not save changes.', 'error');
+        } finally {
+          if (buttonEl) { buttonEl.disabled = false; buttonEl.textContent = prevText; }
+        }
+      }
+
+      function renderHero() {
+        const s = state.settings || {};
+        const balanceEl = document.getElementById('inl-balance');
+        const checkedEl = document.getElementById('inl-last-checked');
+        const badgeEl = document.getElementById('inl-status-badge');
+
+        const threshold = Number(s.low_balance_threshold ?? 2000);
+        const funds = s.last_known_balance !== null && s.last_known_balance !== undefined ? Number(s.last_known_balance) : null;
+
+        if (funds === null || !Number.isFinite(funds)) {
+          balanceEl.textContent = 'Not Checked Yet';
+          badgeEl.textContent = 'Pending';
+          badgeEl.className = 'badge neutral';
+          checkedEl.textContent = 'Click Refresh Live Balance to fetch funds from Inlomax';
+        } else {
+          const isLow = funds < threshold;
+          balanceEl.textContent = fmtNaira(funds);
+          badgeEl.textContent = isLow ? 'Low Balance (< ' + fmtWhole(threshold) + ')' : 'Healthy';
+          badgeEl.className = 'badge ' + (isLow ? 'low' : 'healthy');
+          checkedEl.textContent = s.last_balance_checked_at
+            ? 'Last checked: ' + new Date(s.last_balance_checked_at).toLocaleString('en-NG')
+            : 'Balance loaded';
+        }
+
+        const activeData = state.data_plans.filter((p) => p.is_active).length;
+        const activeCable = state.cable_plans.filter((p) => p.is_active).length;
+        const elecFee = Number(state.electricity_settings?.flat_service_fee ?? 50);
+
+        document.getElementById('kpi-plans-count').textContent = `${activeData} / ${activeCable}`;
+        document.getElementById('kpi-elec-fee').textContent = `Elec Fee: ${fmtWhole(elecFee)}`;
+        document.getElementById('kpi-pending-count').textContent = String(state.pending_orders.length);
+
+        document.getElementById('tab-count-data').textContent = String(state.data_plans.length);
+        document.getElementById('tab-count-airtime').textContent = String(state.airtime.length);
+        document.getElementById('tab-count-cable').textContent = String(state.cable_plans.length);
+        document.getElementById('tab-count-elec').textContent = String(state.electricity_discos.length);
+        document.getElementById('tab-count-pending').textContent = String(state.pending_orders.length);
+
+        document.getElementById('mon-threshold').value = String(threshold);
+        document.getElementById('mon-cooldown').value = String(Number(s.alert_cooldown_minutes ?? 60));
+        document.getElementById('mon-alerts-enabled').checked = s.low_balance_alerts_enabled !== false;
+        document.getElementById('mon-requery-enabled').checked = s.pending_requery_enabled !== false;
+      }
+
+      function renderProfitSummaryCards() {
+        if (!profitData) return;
+
+        const t = profitData.today || {};
+        const m = profitData.this_month || {};
+        const lm = profitData.last_month || {};
+        const a = profitData.all_time || {};
+
+        // Hero KPIs
+        const kpiTodayEl = document.getElementById('kpi-today-profit');
+        kpiTodayEl.textContent = fmtSignedNaira(t.profit || 0);
+        kpiTodayEl.className = 'k-val ' + (Number(t.profit || 0) >= 0 ? 'profit-pos' : 'profit-neg');
+        document.getElementById('kpi-today-sales').textContent = `Sales: ${fmtNaira(t.sales || 0)} (${t.orders || 0})`;
+
+        const kpiMonthEl = document.getElementById('kpi-month-profit');
+        kpiMonthEl.textContent = fmtSignedNaira(m.profit || 0);
+        kpiMonthEl.className = 'k-val ' + (Number(m.profit || 0) >= 0 ? 'profit-pos' : 'profit-neg');
+        document.getElementById('kpi-month-sales').textContent = `Sales: ${fmtNaira(m.sales || 0)} (${m.orders || 0})`;
+
+        // 4 Summary Cards
+        function fillCard(prefix, obj, customTitle) {
+          if (customTitle) {
+            const titleEl = document.getElementById(`sum-${prefix}-title`);
+            if (titleEl) titleEl.textContent = customTitle;
+          }
+          const prof = Number(obj.profit || 0);
+          const profEl = document.getElementById(`sum-${prefix}-profit`);
+          profEl.textContent = fmtSignedNaira(prof);
+          profEl.className = 's-profit' + (prof < 0 ? ' neg' : '');
+
+          document.getElementById(`sum-${prefix}-sales`).textContent = fmtNaira(obj.sales || 0);
+          document.getElementById(`sum-${prefix}-orders`).textContent = String(obj.orders || 0);
+          document.getElementById(`sum-${prefix}-margin`).textContent = `${Number(obj.margin_pct || 0).toFixed(2)}%`;
+        }
+
+        fillCard('today', t);
+        fillCard('month', m, m.label ? `This Month (${m.label})` : 'This Month');
+        fillCard('last', lm, lm.label ? `Last Month (${lm.label})` : 'Last Month');
+        fillCard('all', a);
+      }
+
+      function renderServiceBreakdown() {
+        const tbody = document.getElementById('tbody-service-breakdown');
+        tbody.textContent = '';
+
+        const rows = (profitData && profitData.by_service && profitData.by_service[activeServicePeriod]) || [];
+        if (rows.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 6;
+          td.style.textAlign = 'center';
+          td.style.padding = '18px';
+          td.className = 'muted';
+          td.textContent = 'No completed VTU sales recorded in this period yet.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        rows.forEach((r) => {
+          const tr = document.createElement('tr');
+          const profit = Number(r.profit || 0);
+          const trackedSales = Number(r.tracked_sales || 0);
+          const margin = trackedSales > 0 ? (profit / trackedSales) * 100 : 0;
+
+          const tdCat = document.createElement('td');
+          tdCat.style.fontWeight = '800';
+          tdCat.textContent = r.category || '';
+
+          const tdOrd = document.createElement('td');
+          tdOrd.textContent = String(r.orders || 0);
+
+          const tdSales = document.createElement('td');
+          tdSales.style.fontWeight = '700';
+          tdSales.textContent = fmtNaira(r.sales || 0);
+
+          const tdCost = document.createElement('td');
+          tdCost.textContent = fmtNaira(r.cost || 0);
+
+          const tdProf = document.createElement('td');
+          tdProf.className = profit >= 0 ? 'profit-pos' : 'profit-neg';
+          tdProf.textContent = fmtSignedNaira(profit);
+
+          const tdMargin = document.createElement('td');
+          tdMargin.textContent = `${margin.toFixed(2)}%`;
+
+          tr.append(tdCat, tdOrd, tdSales, tdCost, tdProf, tdMargin);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderPeriodLedger() {
+        const tbody = document.getElementById('tbody-period-ledger');
+        const titleEl = document.getElementById('period-ledger-title');
+        tbody.textContent = '';
+
+        const isDaily = activeLedgerView === 'daily';
+        titleEl.textContent = isDaily ? 'Daily VTU Ledger (Last 30 Days)' : 'Monthly VTU Ledger (Last 12 Months)';
+        const rows = (profitData && (isDaily ? profitData.daily : profitData.monthly)) || [];
+
+        if (rows.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 8;
+          td.style.textAlign = 'center';
+          td.style.padding = '18px';
+          td.className = 'muted';
+          td.textContent = 'No completed VTU transactions in this timeframe yet.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        rows.forEach((r) => {
+          const tr = document.createElement('tr');
+          const profit = Number(r.profit || 0);
+
+          const tdPeriod = document.createElement('td');
+          tdPeriod.style.fontWeight = '800';
+          tdPeriod.textContent = isDaily ? (r.day_label || r.day_key) : (r.month_label || r.month_key);
+
+          const tdOrd = document.createElement('td');
+          tdOrd.textContent = String(r.orders || 0);
+
+          const tdAir = document.createElement('td');
+          tdAir.textContent = fmtWhole(r.airtime_sales || 0);
+
+          const tdDat = document.createElement('td');
+          tdDat.textContent = fmtWhole(r.data_sales || 0);
+
+          const tdCab = document.createElement('td');
+          tdCab.textContent = fmtWhole(r.cable_sales || 0);
+
+          const tdElc = document.createElement('td');
+          tdElc.textContent = fmtWhole(r.electricity_sales || 0);
+
+          const tdTotal = document.createElement('td');
+          tdTotal.style.fontWeight = '800';
+          tdTotal.textContent = fmtNaira(r.sales || 0);
+
+          const tdProf = document.createElement('td');
+          tdProf.className = profit >= 0 ? 'profit-pos' : 'profit-neg';
+          tdProf.textContent = fmtSignedNaira(profit);
+
+          tr.append(tdPeriod, tdOrd, tdAir, tdDat, tdCab, tdElc, tdTotal, tdProf);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderRecentSalesAudit() {
+        const tbody = document.getElementById('tbody-recent-sales');
+        tbody.textContent = '';
+
+        const rows = (profitData && profitData.recent_sales) || [];
+        if (rows.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 8;
+          td.style.textAlign = 'center';
+          td.style.padding = '18px';
+          td.className = 'muted';
+          td.textContent = 'No recent VTU sales yet.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        rows.forEach((r) => {
+          const tr = document.createElement('tr');
+
+          const tdDate = document.createElement('td');
+          tdDate.textContent = new Date(r.created_at).toLocaleString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+          const tdRef = document.createElement('td');
+          const pill = document.createElement('span');
+          pill.className = 'code-pill';
+          const refStr = String(r.reference || 'N/A');
+          pill.textContent = refStr.length > 18 ? `${refStr.slice(0, 9)}..${refStr.slice(-5)}` : refStr;
+          pill.title = refStr;
+          tdRef.appendChild(pill);
+
+          const tdCat = document.createElement('td');
+          tdCat.style.fontWeight = '800';
+          tdCat.textContent = r.category || '';
+
+          const tdSvc = document.createElement('td');
+          tdSvc.textContent = r.service_type || '';
+
+          const tdRec = document.createElement('td');
+          tdRec.style.fontFamily = 'monospace';
+          tdRec.textContent = r.recipient || '';
+
+          const tdSold = document.createElement('td');
+          tdSold.style.fontWeight = '700';
+          tdSold.textContent = fmtNaira(r.sold_amount || 0);
+
+          const tdCost = document.createElement('td');
+          tdCost.textContent = r.cost !== null && r.cost !== undefined ? fmtNaira(r.cost) : '—';
+
+          const tdProf = document.createElement('td');
+          if (r.profit !== null && r.profit !== undefined) {
+            const p = Number(r.profit);
+            tdProf.className = p >= 0 ? 'profit-pos' : 'profit-neg';
+            tdProf.textContent = fmtSignedNaira(p);
+          } else {
+            tdProf.className = 'muted';
+            tdProf.textContent = 'Legacy';
+          }
+
+          tr.append(tdDate, tdRef, tdCat, tdSvc, tdRec, tdSold, tdCost, tdProf);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function populateDataTypeFilter() {
+        const sel = document.getElementById('filter-data-type');
+        const current = sel.value || 'all';
+        const types = Array.from(new Set(state.data_plans.map((p) => p.data_type).filter(Boolean))).sort();
+        sel.textContent = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = 'All Data Types';
+        sel.appendChild(allOpt);
+        types.forEach((t) => {
+          const opt = document.createElement('option');
+          opt.value = t;
+          opt.textContent = t;
+          if (t === current) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function renderDataTable() {
+        const tbody = document.getElementById('tbody-data');
+        const q = document.getElementById('filter-data-search').value.trim().toLowerCase();
+        const net = document.getElementById('filter-data-net').value;
+        const dtype = document.getElementById('filter-data-type').value;
+        const status = document.getElementById('filter-data-status').value;
+
+        const filtered = state.data_plans.filter((p) => {
+          if (net !== 'all' && p.network !== net) return false;
+          if (dtype !== 'all' && p.data_type !== dtype) return false;
+          if (status === 'active' && !p.is_active) return false;
+          if (status === 'inactive' && p.is_active) return false;
+          if (q) {
+            const hay = `${p.service_id} ${p.network} ${p.data_type} ${p.plan_name} ${p.validity}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        document.getElementById('data-results-meta').textContent = `Showing ${filtered.length} of ${state.data_plans.length} plans`;
+        tbody.textContent = '';
+
+        if (filtered.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 11;
+          td.style.textAlign = 'center';
+          td.style.padding = '20px';
+          td.textContent = 'No data plans match your filters.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        filtered.forEach((plan) => {
+          const tr = document.createElement('tr');
+          const profit = Number(plan.sell_price) - Number(plan.api_cost);
+
+          const tdId = document.createElement('td');
+          const idSpan = document.createElement('span');
+          idSpan.className = 'code-pill';
+          idSpan.textContent = plan.service_id;
+          tdId.appendChild(idSpan);
+
+          const tdNet = document.createElement('td');
+          tdNet.style.fontWeight = '800';
+          tdNet.textContent = String(plan.network || '').toUpperCase();
+
+          const tdType = document.createElement('td');
+          tdType.textContent = plan.data_type || '';
+
+          const tdPlan = document.createElement('td');
+          const strongPlan = document.createElement('strong');
+          strongPlan.textContent = plan.plan_name || '';
+          tdPlan.appendChild(strongPlan);
+          if (plan.validity) {
+            const valDiv = document.createElement('div');
+            valDiv.className = 'muted';
+            valDiv.textContent = plan.validity;
+            tdPlan.appendChild(valDiv);
+          }
+
+          const tdCost = document.createElement('td');
+          tdCost.textContent = fmtWhole(plan.api_cost);
+
+          const tdMarkup = document.createElement('td');
+          const markupIn = document.createElement('input');
+          markupIn.type = 'number';
+          markupIn.className = 'input compact-sm';
+          markupIn.min = '0';
+          markupIn.max = '100';
+          markupIn.step = '0.5';
+          markupIn.value = String(plan.markup_percent ?? 5);
+          tdMarkup.appendChild(markupIn);
+
+          const tdCustom = document.createElement('td');
+          const customIn = document.createElement('input');
+          customIn.type = 'number';
+          customIn.className = 'input compact';
+          customIn.min = '1';
+          customIn.step = '1';
+          customIn.placeholder = 'Auto';
+          customIn.value = plan.custom_sell_price !== null && plan.custom_sell_price !== undefined ? String(plan.custom_sell_price) : '';
+          tdCustom.appendChild(customIn);
+
+          const tdSell = document.createElement('td');
+          tdSell.style.fontWeight = '800';
+          tdSell.textContent = fmtWhole(plan.sell_price);
+
+          const tdProfit = document.createElement('td');
+          tdProfit.className = profit >= 0 ? 'profit-pos' : 'profit-neg';
+          tdProfit.textContent = (profit >= 0 ? '+' : '') + fmtWhole(profit);
+
+          const tdActive = document.createElement('td');
+          const activeChk = document.createElement('input');
+          activeChk.type = 'checkbox';
+          activeChk.checked = Boolean(plan.is_active);
+          tdActive.appendChild(activeChk);
+
+          const tdAct = document.createElement('td');
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn sm primary';
+          saveBtn.textContent = 'Save';
+          saveBtn.addEventListener('click', () => {
+            saveConfig('update_data_plan', {
+              service_id: plan.service_id,
+              markup_percent: Number(markupIn.value),
+              custom_sell_price: customIn.value.trim() === '' ? null : Number(customIn.value),
+              is_active: activeChk.checked
+            }, saveBtn);
+          });
+          tdAct.appendChild(saveBtn);
+
+          tr.append(tdId, tdNet, tdType, tdPlan, tdCost, tdMarkup, tdCustom, tdSell, tdProfit, tdActive, tdAct);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderAirtimeTable() {
+        const tbody = document.getElementById('tbody-airtime');
+        tbody.textContent = '';
+
+        state.airtime.forEach((row) => {
+          const tr = document.createElement('tr');
+          const netProfitPct = Number(row.api_discount_percent || 0) - Number(row.customer_discount_percent || 0);
+
+          const tdNet = document.createElement('td');
+          tdNet.style.fontWeight = '800';
+          tdNet.textContent = row.display_name || row.network.toUpperCase();
+
+          const tdId = document.createElement('td');
+          const idPill = document.createElement('span');
+          idPill.className = 'code-pill';
+          idPill.textContent = row.inlomax_service_id;
+          tdId.appendChild(idPill);
+
+          const tdApi = document.createElement('td');
+          tdApi.textContent = `${Number(row.api_discount_percent || 0).toFixed(2)}%`;
+
+          const tdCust = document.createElement('td');
+          const custIn = document.createElement('input');
+          custIn.type = 'number';
+          custIn.className = 'input compact-sm';
+          custIn.min = '0';
+          custIn.max = '10';
+          custIn.step = '0.1';
+          custIn.value = String(row.customer_discount_percent ?? 0);
+          tdCust.appendChild(custIn);
+
+          const tdNetPct = document.createElement('td');
+          tdNetPct.className = netProfitPct >= 0 ? 'profit-pos' : 'profit-neg';
+          tdNetPct.textContent = `${netProfitPct >= 0 ? '+' : ''}${netProfitPct.toFixed(2)}%`;
+
+          const tdMin = document.createElement('td');
+          const minIn = document.createElement('input');
+          minIn.type = 'number';
+          minIn.className = 'input compact';
+          minIn.min = '50';
+          minIn.value = String(row.min_amount ?? 100);
+          tdMin.appendChild(minIn);
+
+          const tdMax = document.createElement('td');
+          const maxIn = document.createElement('input');
+          maxIn.type = 'number';
+          maxIn.className = 'input compact';
+          maxIn.min = '100';
+          maxIn.value = String(row.max_amount ?? 50000);
+          tdMax.appendChild(maxIn);
+
+          const tdActChk = document.createElement('td');
+          const activeChk = document.createElement('input');
+          activeChk.type = 'checkbox';
+          activeChk.checked = Boolean(row.is_active);
+          tdActChk.appendChild(activeChk);
+
+          const tdBtn = document.createElement('td');
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn sm primary';
+          saveBtn.textContent = 'Save';
+          saveBtn.addEventListener('click', () => {
+            saveConfig('update_airtime', {
+              network: row.network,
+              customer_discount_percent: Number(custIn.value),
+              min_amount: Number(minIn.value),
+              max_amount: Number(maxIn.value),
+              is_active: activeChk.checked
+            }, saveBtn);
+          });
+          tdBtn.appendChild(saveBtn);
+
+          tr.append(tdNet, tdId, tdApi, tdCust, tdNetPct, tdMin, tdMax, tdActChk, tdBtn);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderCableTable() {
+        const tbody = document.getElementById('tbody-cable');
+        const provFilter = document.getElementById('filter-cable-provider').value;
+        const q = document.getElementById('filter-cable-search').value.trim().toLowerCase();
+
+        const filtered = state.cable_plans.filter((p) => {
+          if (provFilter !== 'all' && p.provider !== provFilter) return false;
+          if (q && !`${p.service_id} ${p.provider} ${p.plan_name}`.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        tbody.textContent = '';
+        if (filtered.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 10;
+          td.style.textAlign = 'center';
+          td.style.padding = '20px';
+          td.textContent = 'No cable TV packages match your filter.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        filtered.forEach((plan) => {
+          const tr = document.createElement('tr');
+          const estCost = Number(plan.face_value) * (1 - Number(plan.api_discount_percent || 0) / 100);
+          const profit = Number(plan.sell_price) - estCost;
+
+          const tdId = document.createElement('td');
+          const idPill = document.createElement('span');
+          idPill.className = 'code-pill';
+          idPill.textContent = plan.service_id;
+          tdId.appendChild(idPill);
+
+          const tdProv = document.createElement('td');
+          tdProv.style.fontWeight = '800';
+          tdProv.textContent = String(plan.provider || '').toUpperCase();
+
+          const tdName = document.createElement('td');
+          tdName.textContent = plan.plan_name || '';
+
+          const tdFace = document.createElement('td');
+          tdFace.textContent = fmtWhole(plan.face_value);
+
+          const tdDisc = document.createElement('td');
+          tdDisc.textContent = `${Number(plan.api_discount_percent || 0).toFixed(2)}%`;
+
+          const tdCustom = document.createElement('td');
+          const customIn = document.createElement('input');
+          customIn.type = 'number';
+          customIn.className = 'input compact';
+          customIn.min = '1';
+          customIn.placeholder = 'Face Val';
+          customIn.value = plan.custom_sell_price !== null && plan.custom_sell_price !== undefined ? String(plan.custom_sell_price) : '';
+          tdCustom.appendChild(customIn);
+
+          const tdSell = document.createElement('td');
+          tdSell.style.fontWeight = '800';
+          tdSell.textContent = fmtWhole(plan.sell_price);
+
+          const tdProfit = document.createElement('td');
+          tdProfit.className = profit >= 0 ? 'profit-pos' : 'profit-neg';
+          tdProfit.textContent = fmtSignedNaira(profit);
+
+          const tdActive = document.createElement('td');
+          const activeChk = document.createElement('input');
+          activeChk.type = 'checkbox';
+          activeChk.checked = Boolean(plan.is_active);
+          tdActive.appendChild(activeChk);
+
+          const tdAct = document.createElement('td');
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn sm primary';
+          saveBtn.textContent = 'Save';
+          saveBtn.addEventListener('click', () => {
+            saveConfig('update_cable_plan', {
+              service_id: plan.service_id,
+              custom_sell_price: customIn.value.trim() === '' ? null : Number(customIn.value),
+              is_active: activeChk.checked
+            }, saveBtn);
+          });
+          tdAct.appendChild(saveBtn);
+
+          tr.append(tdId, tdProv, tdName, tdFace, tdDisc, tdCustom, tdSell, tdProfit, tdActive, tdAct);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderElectricitySection() {
+        const es = state.electricity_settings || {};
+        document.getElementById('elec-flat-fee').value = String(es.flat_service_fee ?? 50);
+        document.getElementById('elec-min-amt').value = String(es.min_amount ?? 1000);
+        document.getElementById('elec-max-amt').value = String(es.max_amount ?? 500000);
+        document.getElementById('elec-enabled').checked = es.is_enabled !== false;
+
+        const tbody = document.getElementById('tbody-discos');
+        tbody.textContent = '';
+
+        state.electricity_discos.forEach((d) => {
+          const tr = document.createElement('tr');
+
+          const tdId = document.createElement('td');
+          const idPill = document.createElement('span');
+          idPill.className = 'code-pill';
+          idPill.textContent = d.service_id;
+          tdId.appendChild(idPill);
+
+          const tdName = document.createElement('td');
+          tdName.style.fontWeight = '700';
+          tdName.textContent = d.disco_name || '';
+
+          const tdCode = document.createElement('td');
+          tdCode.textContent = d.short_code || '';
+
+          const tdDisc = document.createElement('td');
+          tdDisc.textContent = `${Number(d.api_discount_percent || 0).toFixed(2)}%`;
+
+          const tdFee = document.createElement('td');
+          const feeIn = document.createElement('input');
+          feeIn.type = 'number';
+          feeIn.className = 'input compact';
+          feeIn.min = '0';
+          feeIn.step = '10';
+          feeIn.placeholder = `Global (₦${es.flat_service_fee ?? 50})`;
+          feeIn.value = d.custom_service_fee !== null && d.custom_service_fee !== undefined ? String(d.custom_service_fee) : '';
+          tdFee.appendChild(feeIn);
+
+          const tdActive = document.createElement('td');
+          const activeChk = document.createElement('input');
+          activeChk.type = 'checkbox';
+          activeChk.checked = Boolean(d.is_active);
+          tdActive.appendChild(activeChk);
+
+          const tdAct = document.createElement('td');
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn sm primary';
+          saveBtn.textContent = 'Save';
+          saveBtn.addEventListener('click', () => {
+            saveConfig('update_electricity_disco', {
+              service_id: d.service_id,
+              custom_service_fee: feeIn.value.trim() === '' ? null : Number(feeIn.value),
+              is_active: activeChk.checked
+            }, saveBtn);
+          });
+          tdAct.appendChild(saveBtn);
+
+          tr.append(tdId, tdName, tdCode, tdDisc, tdFee, tdActive, tdAct);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderPendingTable() {
+        const tbody = document.getElementById('tbody-pending');
+        tbody.textContent = '';
+
+        if (state.pending_orders.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 6;
+          td.style.textAlign = 'center';
+          td.style.padding = '20px';
+          td.className = 'muted';
+          td.textContent = 'All clear — no pending Inlomax VTU orders right now.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        state.pending_orders.forEach((tx) => {
+          const tr = document.createElement('tr');
+          const tdDate = document.createElement('td');
+          tdDate.textContent = new Date(tx.created_at).toLocaleString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+          const tdRef = document.createElement('td');
+          const pill = document.createElement('span');
+          pill.className = 'code-pill';
+          pill.textContent = tx.reference || 'N/A';
+          tdRef.appendChild(pill);
+
+          const tdSvc = document.createElement('td');
+          tdSvc.textContent = tx.service_type || '';
+
+          const tdRec = document.createElement('td');
+          tdRec.textContent = tx.recipient || '';
+
+          const tdAmt = document.createElement('td');
+          tdAmt.style.fontWeight = '800';
+          tdAmt.textContent = fmtNaira(tx.amount);
+
+          const tdSt = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'badge neutral';
+          badge.textContent = tx.status || 'Pending';
+          tdSt.appendChild(badge);
+
+          tr.append(tdDate, tdRef, tdSvc, tdRec, tdAmt, tdSt);
+          tbody.appendChild(tr);
+        });
+      }
+
+      async function loadProfitSummary() {
+        const { data, error } = await window.db.rpc('admin_get_vtu_profit_summary');
+        if (error) {
+          showToast('Failed to load profit summary: ' + error.message, 'error');
+          return;
+        }
+        profitData = data || null;
+        renderProfitSummaryCards();
+        renderServiceBreakdown();
+        renderPeriodLedger();
+        renderRecentSalesAudit();
+      }
+
+      async function loadOverview() {
+        const { data, error } = await window.db.rpc('admin_get_inlomax_overview');
+        if (error) {
+          showToast('Failed to load Inlomax data: ' + error.message, 'error');
+          return;
+        }
+        state = {
+          settings: data?.settings || null,
+          airtime: data?.airtime || [],
+          data_plans: data?.data_plans || [],
+          cable_plans: data?.cable_plans || [],
+          electricity_settings: data?.electricity_settings || null,
+          electricity_discos: data?.electricity_discos || [],
+          pending_orders: data?.pending_orders || []
+        };
+        renderHero();
+        populateDataTypeFilter();
+        renderDataTable();
+        renderAirtimeTable();
+        renderCableTable();
+        renderElectricitySection();
+        renderPendingTable();
+      }
+
+      async function loadAll() {
+        await Promise.all([loadOverview(), loadProfitSummary()]);
+      }
+
+      // Filter listeners
+      document.getElementById('filter-data-search').addEventListener('input', renderDataTable);
+      document.getElementById('filter-data-net').addEventListener('change', renderDataTable);
+      document.getElementById('filter-data-type').addEventListener('change', renderDataTable);
+      document.getElementById('filter-data-status').addEventListener('change', renderDataTable);
+      document.getElementById('filter-cable-provider').addEventListener('change', renderCableTable);
+      document.getElementById('filter-cable-search').addEventListener('input', renderCableTable);
+
+      // Save actions
+      document.getElementById('btn-apply-bulk-markup').addEventListener('click', (e) => {
+        const network = document.getElementById('bulk-data-network').value;
+        const markup = Number(document.getElementById('bulk-data-markup').value);
+        if (!Number.isFinite(markup) || markup < 0 || markup > 100) {
+          return showToast('Markup must be between 0% and 100%.', 'error');
+        }
+        saveConfig('bulk_data_markup', { network, markup_percent: markup }, e.currentTarget);
+      });
+
+      document.getElementById('btn-save-elec-settings').addEventListener('click', (e) => {
+        saveConfig('update_electricity_settings', {
+          flat_service_fee: Number(document.getElementById('elec-flat-fee').value),
+          min_amount: Number(document.getElementById('elec-min-amt').value),
+          max_amount: Number(document.getElementById('elec-max-amt').value),
+          is_enabled: document.getElementById('elec-enabled').checked
+        }, e.currentTarget);
+      });
+
+      document.getElementById('btn-save-monitor').addEventListener('click', (e) => {
+        saveConfig('update_monitor_settings', {
+          low_balance_threshold: Number(document.getElementById('mon-threshold').value),
+          alert_cooldown_minutes: Number(document.getElementById('mon-cooldown').value),
+          low_balance_alerts_enabled: document.getElementById('mon-alerts-enabled').checked,
+          pending_requery_enabled: document.getElementById('mon-requery-enabled').checked
+        }, e.currentTarget);
+      });
+
+      // Live Edge Function actions
+      document.getElementById('btn-refresh-balance').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Checking...';
+        try {
+          const { data, error } = await window.db.functions.invoke('inlomax-monitor', {
+            method: 'POST',
+            body: { task: 'balance' }
+          });
+          if (error) throw error;
+          if (!data?.success || data?.balance?.error) throw new Error(data?.balance?.error || 'Balance check failed.');
+          showToast('Live Balance: ' + fmtNaira(data.balance.funds), data.balance.is_low ? 'error' : 'success');
+          await loadOverview();
+        } catch (err) {
+          showToast(err?.message || 'Could not fetch balance.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Refresh Live Balance';
+        }
+      });
+
+      document.getElementById('btn-requery-pending').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Requerying...';
+        try {
+          const { data, error } = await window.db.functions.invoke('inlomax-monitor', {
+            method: 'POST',
+            body: { task: 'requery', force: true }
+          });
+          if (error) throw error;
+          if (!data?.success || data?.requery?.error) throw new Error(data?.requery?.error || 'Requery failed.');
+          const r = data.requery || {};
+          showToast(`Checked ${r.checked || 0} • Confirmed ${r.settled_success || 0} • Refunded ${r.settled_refunded || 0} • Pending ${r.still_pending || 0}`);
+          await loadAll();
+        } catch (err) {
+          showToast(err?.message || 'Requery failed.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Requery Pending Orders';
+        }
+      });
+
+      document.getElementById('btn-sync-catalog').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        btn.textContent = 'Syncing...';
+        try {
+          const { data, error } = await window.db.functions.invoke('sync-inlomax-services', {
+            method: 'POST',
+            body: { trigger: 'admin_inlomax_page' }
+          });
+          if (error) throw error;
+          if (!data?.success) throw new Error(data?.message || 'Sync failed.');
+          showToast(`Synced ${data.synced_data_plans || 0} Data, ${data.synced_cable_plans || 0} Cable & ${data.airtime_networks_updated || 0} Airtime networks.`);
+          await loadOverview();
+        } catch (err) {
+          showToast(err?.message || 'Catalog sync failed.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Sync All Plans from Inlomax';
+        }
+      });
+
+      document.getElementById('btn-reload-all').addEventListener('click', async () => {
+        await loadAll();
+        showToast('All data refreshed.');
+      });
+
+      loadAll();
+    }
+
+    if (window.__BRYT_ADMIN_VERIFIED__) {
+      initInlomaxManager();
+    } else {
+      document.addEventListener('bryt:admin-ready', initInlomaxManager, { once: true });
+    }
+  </script>
+</body>
+</html>

@@ -66,15 +66,15 @@
 
         .form-card { background: var(--card-bg); border-radius: 16px; padding: 20px; border: 1px solid var(--border-light); box-shadow: 0 4px 15px rgba(0, 0, 0, 0.02); transition: 0.3s; }
 
-        /* Network Grid */
-        .provider-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; margin-bottom: 20px; }
-        .provider-btn { background: var(--bg-color); border: 1.5px solid var(--border-light); border-radius: 12px; padding: 12px 4px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        /* 4-Column Provider Grid (DStv, GOtv, StarTimes, Showmax) */
+        .provider-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; margin-bottom: 20px; }
+        .provider-btn { background: var(--bg-color); border: 1.5px solid var(--border-light); border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
         .provider-btn.active { border-color: var(--bryt-primary); background: rgba(29, 94, 208, 0.05); }
         .provider-btn.active::after { content: '✓'; position: absolute; top: -6px; right: -6px; background: var(--bryt-primary); color: #ffffff; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid var(--card-bg); }
 
-        .provider-logo-wrap { width: 44px; height: 44px; background: #ffffff; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; margin-bottom: 6px; border: 1px solid var(--border-light); }
+        .provider-logo-wrap { width: 40px; height: 40px; background: #ffffff; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 5px; margin-bottom: 6px; border: 1px solid var(--border-light); }
         .provider-logo { width: 100%; height: 100%; object-fit: contain; }
-        .provider-btn-label { font-size: 0.75rem; font-weight: 800; color: var(--text-main); }
+        .provider-btn-label { font-size: 0.68rem; font-weight: 800; color: var(--text-main); }
 
         /* Custom Dropdown mapped to Dark Mode */
         .form-group label { font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; display: block; }
@@ -92,7 +92,7 @@
 
         /* Verify Input Logic */
         .input-verify-wrapper { position: relative; display: flex; align-items: center; }
-        .input-verify-wrapper input { width: 100%; padding: 14px 90px 14px 14px; border: 1.5px solid var(--border-light); border-radius: 12px; font-size: 0.95rem; font-weight: 700; color: var(--text-main); outline: none; transition: 0.2s; background: var(--bg-color); letter-spacing: 1px; }
+        .input-verify-wrapper input { width: 100%; padding: 14px 90px 14px 14px; border: 1.5px solid var(--border-light); border-radius: 12px; font-size: 0.95rem; font-weight: 700; color: var(--text-main); outline: none; transition: 0.2s; background: var(--bg-color); letter-spacing: 1px; box-sizing: border-box; }
         .input-verify-wrapper input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
         .input-verify-btn { position: absolute; right: 8px; background: var(--bryt-primary); color: white; border: none; padding: 8px 12px; border-radius: 8px; font-size: 0.7rem; font-weight: 800; cursor: pointer; transition: 0.2s; text-transform: uppercase; letter-spacing: 0.5px; }
         .input-verify-btn:disabled { background: #94a3b8; cursor: not-allowed; }
@@ -196,6 +196,10 @@
                             <div class="provider-logo-wrap"><img src="../../assets/img/startimes-logo.png" class="provider-logo" alt="StarTimes"></div>
                             <span class="provider-btn-label">StarTimes</span>
                         </div>
+                        <div class="provider-btn network-btn" data-network="showmax" data-logo="showmax-logo.png">
+                            <div class="provider-logo-wrap"><img src="../../assets/img/showmax-logo.png" class="provider-logo" alt="Showmax"></div>
+                            <span class="provider-btn-label">Showmax</span>
+                        </div>
                     </div>
                 </div>
 
@@ -214,7 +218,7 @@
                 <div class="form-group" style="margin-bottom: 28px;">
                     <label id="input-label" for="smartcard">3. Smartcard / IUC Number</label>
                     <div class="input-verify-wrapper">
-                        <input type="text" id="smartcard" placeholder="e.g. 1029384756" required>
+                        <input type="text" id="smartcard" inputmode="numeric" maxlength="14" placeholder="e.g. 1029384756" required>
                         <button type="button" id="verify-btn" class="input-verify-btn">Verify</button>
                     </div>
 
@@ -253,12 +257,10 @@
                 </div>
             </div>
 
-            <!-- PIN Dots Display -->
             <div class="pin-display">
                 <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
             </div>
 
-            <!-- Custom Numeric Keypad -->
             <div class="pin-keypad">
                 <button type="button" class="keypad-btn" data-val="1">1</button>
                 <button type="button" class="keypad-btn" data-val="2">2</button>
@@ -276,7 +278,6 @@
                 </button>
             </div>
 
-            <!-- Forgot PIN Link -->
             <div class="forgot-pin-wrap">
                 <a href="/dashboard/security/index.html" class="forgot-pin-link">Forgot PIN?</a>
             </div>
@@ -290,6 +291,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
-    <script src="../../assets/js/tv.js?v=2.0"></script>
+    <script src="../../assets/js/tv.js?v=2.1"></script>
 </body>
 </html>
