@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Cable TV — BRYT Pay</title>
-    
+
     <!-- Anti-Flash Dark Mode Script -->
     <script>
         if (localStorage.getItem('bryt_theme') === 'dark') {
@@ -38,20 +38,20 @@
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
-            padding-bottom: 20px !important; /* Adjusted padding since nav is removed */
+            padding-bottom: 20px !important;
             font-family: system-ui, -apple-system, sans-serif;
             margin: 0;
             transition: background-color 0.3s, color 0.3s;
         }
 
         /* Topbar Header */
-        .app-topbar { 
-            display: flex; align-items: center; gap: 16px; padding: 16px 20px; 
-            background: var(--card-bg); position: sticky; top: 0; z-index: 100; 
-            border-bottom: 1px solid var(--border-light); transition: background 0.3s, border 0.3s; 
+        .app-topbar {
+            display: flex; align-items: center; gap: 16px; padding: 16px 20px;
+            background: var(--card-bg); position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-light); transition: background 0.3s, border 0.3s;
         }
-        .smart-back { 
-            color: var(--text-main); display: flex; align-items: center; 
+        .smart-back {
+            color: var(--text-main); display: flex; align-items: center;
             text-decoration: none; padding: 4px; margin-left: -4px;
         }
         .page-title { font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin: 0; }
@@ -71,7 +71,7 @@
         .provider-btn { background: var(--bg-color); border: 1.5px solid var(--border-light); border-radius: 12px; padding: 12px 4px; text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
         .provider-btn.active { border-color: var(--bryt-primary); background: rgba(29, 94, 208, 0.05); }
         .provider-btn.active::after { content: '✓'; position: absolute; top: -6px; right: -6px; background: var(--bryt-primary); color: #ffffff; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid var(--card-bg); }
-        
+
         .provider-logo-wrap { width: 44px; height: 44px; background: #ffffff; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; margin-bottom: 6px; border: 1px solid var(--border-light); }
         .provider-logo { width: 100%; height: 100%; object-fit: contain; }
         .provider-btn-label { font-size: 0.75rem; font-weight: 800; color: var(--text-main); }
@@ -79,16 +79,16 @@
         /* Custom Dropdown mapped to Dark Mode */
         .form-group label { font-size: 0.7rem; font-weight: 800; color: #64748b; text-transform: uppercase; margin-bottom: 6px; display: block; }
         .custom-select-wrapper { position: relative; user-select: none; margin-top: 8px; }
-        .custom-select-trigger { background: var(--bg-color); border: 1.5px solid var(--border-light); padding: 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; color: var(--text-main); font-size: 0.85rem; font-weight: 700; transition: 0.2s; }
-        .custom-select-trigger svg { transition: transform 0.2s; color: #64748b; width: 18px; height: 18px; }
+        .custom-select-trigger { background: var(--bg-color); border: 1.5px solid var(--border-light); padding: 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; color: var(--text-main); font-size: 0.85rem; font-weight: 700; transition: 0.2s; gap: 8px; }
+        .custom-select-trigger svg { transition: transform 0.2s; color: #64748b; width: 18px; height: 18px; flex-shrink: 0; }
         .custom-select-wrapper.open .custom-select-trigger { border-color: var(--bryt-primary); background: var(--card-bg); }
         .custom-select-wrapper.open .custom-select-trigger svg { transform: rotate(180deg); color: var(--bryt-primary); }
-        
+
         .custom-options { position: absolute; display: none; top: calc(100% + 4px); left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px; z-index: 20; max-height: 240px; overflow-y: auto; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15); padding: 6px; }
         .custom-select-wrapper.open .custom-options { display: block; }
-        .custom-option { padding: 12px 14px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; color: var(--text-main); font-weight: 600; transition: background 0.15s; display: flex; justify-content: space-between; align-items: center; }
+        .custom-option { padding: 12px 14px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; color: var(--text-main); font-weight: 600; transition: background 0.15s; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
         .custom-option:hover { background: rgba(29, 94, 208, 0.05); color: var(--bryt-primary); }
-        .custom-option strong { font-size: 0.85rem; color: #10b981; font-weight: 800; }
+        .custom-option strong { font-size: 0.85rem; color: #10b981; font-weight: 800; flex-shrink: 0; }
 
         /* Verify Input Logic */
         .input-verify-wrapper { position: relative; display: flex; align-items: center; }
@@ -103,23 +103,23 @@
         .success-circle { width: 80px; height: 80px; border-radius: 50%; background: #10b981; color: #fff; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.15); animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
         .success-circle svg { width: 40px; height: 40px; }
         .success-title { font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 8px; animation: slideUp 0.5s ease 0.1s both; }
-        .success-desc { font-size: 0.85rem; color: #64748b; font-weight: 600; animation: slideUp 0.5s ease 0.2s both; }
+        .success-desc { font-size: 0.85rem; color: #64748b; font-weight: 600; animation: slideUp 0.5s ease 0.2s both; text-align: center; padding: 0 24px; }
         @keyframes popIn { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
         @keyframes slideUp { 0% { transform: translateY(10px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
 
-        /* 🚀 COMPACT PIN KEYPAD OVERLAY */
+        /* COMPACT PIN KEYPAD OVERLAY */
         .pin-modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.95); z-index: 20000; display: none; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity 0.25s ease; }
         .pin-modal-overlay.active { display: flex; opacity: 1; }
         .pin-bottom-sheet { background: var(--card-bg); width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 16px 20px 20px; text-align: center; transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15); box-sizing: border-box; }
         .pin-modal-overlay.active .pin-bottom-sheet { transform: translateY(0); }
-        
+
         .sheet-handle { width: 36px; height: 4px; background: #e2e8f0; border-radius: 10px; margin: 0 auto 12px; }
         html.dark-theme .sheet-handle { background: #334155; }
-        
+
         .modal-breakdown { background: var(--bg-color); border-radius: 12px; padding: 10px 12px; text-align: left; margin: 8px 0 12px; border: 1px solid var(--border-light); }
         .modal-row { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 6px; font-weight: 600; align-items: center; }
         .modal-row:last-child { margin-bottom: 0; }
-        
+
         .pin-display { display: flex; justify-content: center; gap: 12px; margin: 10px 0 16px; }
         .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1; transition: 0.2s; }
         .pin-dot.filled { background: var(--bryt-primary); border-color: var(--bryt-primary); transform: scale(1.15); }
@@ -127,14 +127,14 @@
         .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; max-width: 260px; margin: 0 auto 12px; }
         .keypad-btn { background: transparent; border: none; font-size: 1.35rem; font-weight: 800; color: var(--text-main); height: 48px; width: 48px; margin: 0 auto; cursor: pointer; border-radius: 50%; transition: background 0.15s; display: flex; align-items: center; justify-content: center; user-select: none; touch-action: manipulation; }
         .keypad-btn:active { background: rgba(29, 94, 208, 0.12); }
-        
+
         .forgot-pin-wrap { margin: 4px 0 12px; text-align: center; }
         .forgot-pin-link { font-size: 0.75rem; font-weight: 700; color: var(--bryt-primary); text-decoration: none; }
         .forgot-pin-link:active { opacity: 0.7; }
 
         .pin-actions { display: flex; gap: 10px; }
 
-        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 999999; transition: transform 0.4s;  }
+        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 10px; z-index: 999999; transition: transform 0.4s; }
         .bryt-toast.show { transform: translateY(0); }
         .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
         .toast-success .toast-icon { background: #16a34a; }
@@ -154,8 +154,8 @@
         <div class="success-circle">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
         </div>
-        <div class="success-title">Activated!</div>
-        <div class="success-desc">TV Subscription successful.</div>
+        <div class="success-title" id="success-title">Activated!</div>
+        <div class="success-desc" id="success-desc">TV Subscription successful.</div>
     </div>
 
     <header class="app-topbar">
@@ -180,7 +180,7 @@
 
         <div class="form-card">
             <form id="tv-form">
-                
+
                 <div class="form-group" style="margin-bottom: 20px;">
                     <label>1. Select Provider</label>
                     <div class="provider-grid">
@@ -217,7 +217,7 @@
                         <input type="text" id="smartcard" placeholder="e.g. 1029384756" required>
                         <button type="button" id="verify-btn" class="input-verify-btn">Verify</button>
                     </div>
-                    
+
                     <div id="customer-name-box" style="display: none; margin-top: 12px; padding: 12px 14px; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); border-radius: 10px; color: #16a34a; font-size: 0.85rem; font-weight: 700; align-items: center; gap: 8px;">
                     </div>
                 </div>
@@ -230,11 +230,11 @@
         </div>
     </main>
 
-    <!-- 🚀 COMPACT CUSTOM PIN KEYPAD MODAL -->
+    <!-- COMPACT CUSTOM PIN KEYPAD MODAL -->
     <div id="pin-modal-overlay" class="pin-modal-overlay">
         <div class="pin-bottom-sheet">
             <div class="sheet-handle"></div>
-            <img id="modal-network-logo" src="../../assets/img/dstv-logo.png" style="width: 36px; height: 36px; border-radius: 50%; margin: 0 auto 6px; object-fit: contain; background: var(--bg-color); border: 1px solid var(--border-light); padding: 4px;">
+            <img id="modal-network-logo" src="../../assets/img/dstv-logo.png" alt="TV Provider" style="width: 36px; height: 36px; border-radius: 50%; margin: 0 auto 6px; object-fit: contain; background: var(--bg-color); border: 1px solid var(--border-light); padding: 4px;">
             <h3 style="margin: 0 0 2px 0; font-size: 1.05rem; font-weight: 800;">Authorize Subscription</h3>
             <p style="font-size: 0.7rem; color: #64748b; margin: 0;">Enter your 4-digit PIN to confirm.</p>
 
@@ -290,6 +290,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
-    <script src="../../assets/js/tv.js"></script>
+    <script src="../../assets/js/tv.js?v=2.0"></script>
 </body>
 </html>

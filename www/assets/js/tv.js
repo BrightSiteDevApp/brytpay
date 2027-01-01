@@ -5,11 +5,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const user = session.user;
     let selectedNetwork = 'dstv';
     let selectedLogo = 'dstv-logo.png';
+    let selectedPlan = null;
     let verifiedCustomerName = null;
     let currentBalance = 0;
     let currentPinInput = '';
     let verifySeq = 0;
     let isProcessing = false;
+    let allCablePlans = [];
 
     const TV_LOGOS = {
         dstv: 'dstv-logo.png',
@@ -56,39 +58,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => toast.classList.remove('show'), 4000);
     }
 
-    const tvPlans = {
-        dstv: [
-            { code: 3, price: 4488, label: 'DStv Padi' },
-            { code: 6, price: 6120, label: 'DStv Yanga' },
-            { code: 7, price: 11220, label: 'DStv Confam' },
-            { code: 8, price: 19380, label: 'DStv Compact' },
-            { code: 9, price: 30600, label: 'DStv Compact Plus' },
-            { code: 10, price: 45390, label: 'DStv Premium' }
-        ],
-        gotv: [
-            { code: 4, price: 1938, label: 'GOtv Smallie - Monthly' },
-            { code: 11, price: 3978, label: 'GOtv Jinja' },
-            { code: 12, price: 5916, label: 'GOtv Jolli' },
-            { code: 13, price: 8670, label: 'GOtv Max' },
-            { code: 14, price: 11628, label: 'GOtv Supa' },
-            { code: 15, price: 17136, label: 'GOtv Supa Plus' }
-        ],
-        startimes: [
-            { code: 5, price: 714, label: 'Nova (Antenna) - 1 Week' },
-            { code: 16, price: 714, label: 'Nova (Dish) - 1 Week' },
-            { code: 17, price: 2142, label: 'Nova (Antenna) - 1 Month' },
-            { code: 18, price: 1428, label: 'Basic (Antenna) - 1 Week' },
-            { code: 19, price: 1734, label: 'Basic (Dish) - 1 Week' },
-            { code: 20, price: 4080, label: 'Basic (Antenna) - 1 Month' },
-            { code: 21, price: 5202, label: 'Basic (Dish) - 1 Month' },
-            { code: 22, price: 2550, label: 'Classic (Dish) - 1 Week' },
-            { code: 23, price: 7548, label: 'Classic (Dish) - 1 Month' },
-            { code: 25, price: 3264, label: 'Super (Antenna) - 1 Week' },
-            { code: 24, price: 3366, label: 'Super (Dish) - 1 Week' },
-            { code: 26, price: 9690, label: 'Super (Antenna) - 1 Month' }
-        ]
-    };
-
     const hiddenPlanInput = document.getElementById('tv-plan');
     const smartcardInput = document.getElementById('smartcard');
     const verifyBtn = document.getElementById('verify-btn');
@@ -108,6 +77,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnConfirm = document.getElementById('modal-confirm');
 
     const successOverlay = document.getElementById('success-overlay');
+    const successTitle = document.getElementById('success-title');
+    const successDesc = document.getElementById('success-desc');
 
     async function loadBalance() {
         const { data: wallet } = await window.db.from('wallets').select('balance').eq('user_id', user.id).single();
@@ -116,7 +87,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('user-balance').textContent = `₦${currentBalance.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
         }
     }
-    await loadBalance();
+
+    async function loadCablePlans() {
+        const { data, error } = await window.db
+            .from('cable_plans')
+            .select('service_id, provider, plan_name, sell_price')
+            .eq('is_active', true)
+            .order('sell_price', { ascending: true });
+
+        if (error) {
+            console.error('[tv] Failed to load cable plans:', error);
+            showToast('Could not load TV packages. Please refresh.', 'error');
+            allCablePlans = [];
+            return;
+        }
+
+        allCablePlans = (data || []).map((row) => ({
+            service_id: String(row.service_id),
+            provider: String(row.provider || '').toLowerCase(),
+            plan_name: String(row.plan_name || ''),
+            sell_price: Number(row.sell_price) || 0
+        }));
+    }
+
+    await Promise.all([loadBalance(), loadCablePlans()]);
 
     selectTrigger.addEventListener('click', () => selectWrapper.classList.toggle('open'));
     document.addEventListener('click', (e) => {
@@ -125,45 +119,50 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function updateButton() {
         const arrowSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>';
-        if (hiddenPlanInput.value) {
-            const [, priceStr] = hiddenPlanInput.value.split('|');
-            const amt = Number(priceStr);
-            if (Number.isFinite(amt) && amt > 0) {
-                submitBtn.innerHTML = `Pay ₦${amt.toLocaleString('en-NG')} ${arrowSvg}`;
-                return;
-            }
+        if (selectedPlan && selectedPlan.sell_price > 0) {
+            submitBtn.innerHTML = `Pay ₦${selectedPlan.sell_price.toLocaleString('en-NG')} ${arrowSvg}`;
+            return;
         }
         submitBtn.innerHTML = `Proceed ${arrowSvg}`;
     }
 
     function renderDropdownOptions() {
         optionsList.textContent = '';
-        const currentPlans = tvPlans[selectedNetwork] || [];
-
+        selectedPlan = null;
         hiddenPlanInput.value = '';
+        selectWrapper.classList.remove('open');
         updateButton();
 
+        const currentPlans = allCablePlans.filter((p) => p.provider === selectedNetwork);
         smartcardInput.disabled = false;
+
+        if (currentPlans.length === 0) {
+            selectText.textContent = 'No packages available right now';
+            selectText.style.opacity = '0.6';
+            resetVerification();
+            return;
+        }
+
         selectText.textContent = 'Select a package...';
         selectText.style.opacity = '0.6';
 
-        currentPlans.forEach(plan => {
-            const formattedPrice = `₦${plan.price.toLocaleString('en-NG')}`;
+        currentPlans.forEach((plan) => {
+            const formattedPrice = `₦${plan.sell_price.toLocaleString('en-NG')}`;
             const opt = document.createElement('div');
             opt.className = 'custom-option';
 
             const nameSpan = document.createElement('span');
-            nameSpan.textContent = plan.label;
+            nameSpan.textContent = plan.plan_name;
             const priceStrong = document.createElement('strong');
             priceStrong.textContent = formattedPrice;
 
             opt.appendChild(nameSpan);
             opt.appendChild(priceStrong);
-            opt.dataset.value = `${plan.code}|${plan.price}|${plan.label}`;
 
             opt.addEventListener('click', () => {
-                hiddenPlanInput.value = opt.dataset.value;
-                selectText.textContent = `${plan.label} — ${formattedPrice}`;
+                selectedPlan = plan;
+                hiddenPlanInput.value = plan.service_id;
+                selectText.textContent = `${plan.plan_name} — ${formattedPrice}`;
                 selectText.style.opacity = '1';
                 selectWrapper.classList.remove('open');
                 updateButton();
@@ -173,8 +172,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         resetVerification();
     }
-
-    renderDropdownOptions();
 
     function resetVerification() {
         verifySeq++;
@@ -192,6 +189,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         submitBtn.disabled = true;
         verifyBtn.textContent = 'Verify';
     }
+
+    renderDropdownOptions();
 
     document.querySelectorAll('.network-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -218,7 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         verifyBtn.disabled = true;
 
         try {
-            const { data: resData, error } = await window.db.functions.invoke('verify-tv-swift', {
+            const { data: resData, error } = await window.db.functions.invoke('verify-cable', {
                 method: 'POST',
                 body: { network: selectedNetwork, smartcard }
             });
@@ -228,6 +227,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (resData && !resData.success) throw new Error(resData.message);
 
             verifiedCustomerName = String(resData?.customer_name || 'Verified Account').trim();
+            const currentBouquet = resData?.current_bouquet ? ` (${resData.current_bouquet})` : '';
 
             nameBox.textContent = '';
             const svgNS = 'http://www.w3.org/2000/svg';
@@ -247,7 +247,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const strong = document.createElement('strong');
             strong.textContent = 'Account: ';
             labelSpan.appendChild(strong);
-            labelSpan.appendChild(document.createTextNode(verifiedCustomerName));
+            labelSpan.appendChild(document.createTextNode(`${verifiedCustomerName}${currentBouquet}`));
 
             nameBox.appendChild(svg);
             nameBox.appendChild(labelSpan);
@@ -286,11 +286,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.preventDefault();
 
         if (!verifiedCustomerName) return showToast('Please verify the Account first.', 'error');
-        if (!hiddenPlanInput.value) return showToast('Please select a package.', 'error');
+        if (!selectedPlan || !hiddenPlanInput.value) return showToast('Please select a package.', 'error');
 
-        const [, priceStr, label] = hiddenPlanInput.value.split('|');
-        const amount = Number(priceStr);
-
+        const amount = selectedPlan.sell_price;
         if (!Number.isFinite(amount) || amount <= 0) return showToast('Invalid package selected.', 'error');
         if (amount > currentBalance) {
             return showToast(`Insufficient balance. Requires ₦${amount.toLocaleString('en-NG')}.`, 'error');
@@ -298,7 +296,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         document.getElementById('modal-network-logo').src = `../../assets/img/${selectedLogo}`;
         document.getElementById('modal-name').textContent = verifiedCustomerName;
-        document.getElementById('modal-plan').textContent = label;
+        document.getElementById('modal-plan').textContent = `${selectedNetwork.toUpperCase()} — ${selectedPlan.plan_name}`;
         document.getElementById('modal-amount').textContent = `₦${amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
 
         currentPinInput = '';
@@ -315,42 +313,34 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     btnConfirm.addEventListener('click', async () => {
         if (!/^\d{4}$/.test(currentPinInput) || isProcessing) return;
-        if (!hiddenPlanInput.value || !verifiedCustomerName) return;
-
-        const [plan_code] = hiddenPlanInput.value.split('|');
-        const planId = parseInt(plan_code, 10);
-        if (!Number.isInteger(planId)) return;
+        if (!selectedPlan || !verifiedCustomerName) return;
 
         isProcessing = true;
         btnConfirm.disabled = true;
         btnCancel.disabled = true;
-        btnConfirm.textContent = 'Verifying PIN...';
+        btnConfirm.textContent = 'Processing...';
 
         try {
-            // Verify PIN server-side with shared 5-attempt lockout
-            const { data: pinCheck, error: pinErr } = await window.db.rpc('verify_user_pin', {
-                p_pin: currentPinInput
-            });
-            if (pinErr) throw pinErr;
-            if (!pinCheck || !pinCheck.success) {
-                currentPinInput = '';
-                showToast(pinCheck?.message || 'Incorrect PIN. Try again.', 'error');
-                return;
-            }
-
-            btnConfirm.textContent = 'Processing...';
-            const { data: resData, error } = await window.db.functions.invoke('vend-tv-swift', {
+            const { data: resData, error } = await window.db.functions.invoke('vend-cable', {
                 method: 'POST',
                 body: {
-                    network: selectedNetwork,
+                    network: selectedPlan.provider,
                     smartcard: smartcardInput.value.trim(),
-                    plan_id: planId,
+                    service_id: selectedPlan.service_id,
                     pin: currentPinInput
                 }
             });
 
             if (error) throw new Error(error.message || 'Connection to secure server failed.');
             if (resData && !resData.success) throw new Error(resData.message || 'Transaction failed.');
+
+            if (resData?.pending) {
+                if (successTitle) successTitle.textContent = 'Processing...';
+                if (successDesc) successDesc.textContent = resData.message || 'Your TV subscription is being processed.';
+            } else {
+                if (successTitle) successTitle.textContent = 'Activated!';
+                if (successDesc) successDesc.textContent = resData?.message || 'TV Subscription successful.';
+            }
 
             currentPinInput = '';
             pinModal.classList.remove('active');
