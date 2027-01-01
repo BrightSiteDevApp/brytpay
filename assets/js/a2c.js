@@ -11,8 +11,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     let isBusy = false;
 
     const RATES = {
-        mtn: { display_name: 'MTN', customer_rate: 70, min_amount: 500, max_amount: 50000, daily_limit_per_user: 100000, is_active: true },
-        airtel: { display_name: 'Airtel', customer_rate: 70, min_amount: 500, max_amount: 10000, daily_limit_per_user: 10000, is_active: true }
+        mtn: { display_name: 'MTN', customer_rate: 70, min_amount: 500, max_amount: 50000, daily_limit_per_user: 100000, min_kyc_tier: 2, is_active: true },
+        airtel: { display_name: 'Airtel', customer_rate: 70, min_amount: 500, max_amount: 10000, daily_limit_per_user: 10000, min_kyc_tier: 2, is_active: true }
     };
 
     const LOGOS = {
@@ -28,6 +28,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? '/dashboard/services/index.html'
             : '/dashboard/index.html';
     }
+
+    // Gate & layout containers
+    const loadingCard = document.getElementById('a2c-loading-card');
+    const kycBlocker = document.getElementById('a2c-kyc-blocker');
+    const mainFlow = document.getElementById('a2c-main-flow');
 
     // Elements
     const balanceEl = document.getElementById('user-balance');
@@ -209,7 +214,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadRates() {
         const { data, error } = await window.db
             .from('a2c_rates')
-            .select('network, display_name, customer_rate, min_amount, max_amount, daily_limit_per_user, is_active');
+            .select('network, display_name, customer_rate, min_amount, max_amount, daily_limit_per_user, min_kyc_tier, is_active');
 
         if (!error && Array.isArray(data)) {
             data.forEach((row) => {
@@ -221,6 +226,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         min_amount: Number(row.min_amount),
                         max_amount: Number(row.max_amount),
                         daily_limit_per_user: Number(row.daily_limit_per_user),
+                        min_kyc_tier: Number(row.min_kyc_tier ?? 2),
                         is_active: Boolean(row.is_active)
                     };
                 }
@@ -350,7 +356,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             right.append(payoutEl, pill);
 
-            // Action buttons for unresolved orders
             const ageMins = (Date.now() - new Date(order.created_at).getTime()) / 60000;
             if (!order.wallet_credited && (st === 'checking' || st === 'pending')) {
                 const chkBtn = document.createElement('button');
@@ -394,15 +399,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // Sanitize numeric inputs
-    phoneInput.addEventListener('input', () => {
-        phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 11);
-    });
-    otpInput.addEventListener('input', () => {
-        otpInput.value = otpInput.value.replace(/\D/g, '').slice(0, currentOtpLength);
-    });
-    sharePinInput.addEventListener('input', () => {
-        sharePinInput.value = sharePinInput.value.replace(/\D/g, '').slice(0, 4);
-    });
+    phoneInput.addEventListener('input', () => { phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 11); });
+    otpInput.addEventListener('input', () => { otpInput.value = otpInput.value.replace(/\D/g, '').slice(0, currentOtpLength); });
+    sharePinInput.addEventListener('input', () => { sharePinInput.value = sharePinInput.value.replace(/\D/g, '').slice(0, 4); });
     amountInput.addEventListener('input', updateCalculator);
 
     document.querySelectorAll('.amt-chip').forEach((chip) => {
@@ -433,11 +432,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnRequestOtp.textContent = 'Sending OTP...';
 
         try {
-            const res = await invokeA2C({
-                action: 'request_otp',
-                network: selectedNetwork,
-                phone
-            });
+            const res = await invokeA2C({ action: 'request_otp', network: selectedNetwork, phone });
 
             currentSessionId = res.session_id;
             currentPhone = res.phone || phone;
@@ -482,11 +477,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         btnConfirmOtp.textContent = 'Verifying OTP...';
 
         try {
-            const res = await invokeA2C({
-                action: 'confirm_otp',
-                session_id: currentSessionId,
-                otp
-            });
+            const res = await invokeA2C({ action: 'confirm_otp', session_id: currentSessionId, otp });
 
             if (res.sim_balance !== null && res.sim_balance !== undefined) {
                 simPhoneLabel.textContent = `${RATES[selectedNetwork].display_name} • ${currentPhone}`;
@@ -586,18 +577,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     btnCheckActiveStatus.addEventListener('click', () => {
         if (activeCheckingRef) checkOrderStatus(activeCheckingRef, btnCheckActiveStatus);
     });
-
     btnStartNewFromCheck.addEventListener('click', () => {
         checkingCard.classList.remove('active');
         activeCheckingRef = null;
     });
-
     btnSuccessDone.addEventListener('click', () => {
         successOverlay.classList.remove('active');
         loadBalance();
         loadRecentOrders();
     });
-
     btnRefreshOrders.addEventListener('click', () => {
         loadBalance();
         loadRecentOrders();
@@ -639,5 +627,40 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    await Promise.all([loadBalance(), loadRates(), loadRecentOrders()]);
+    // INITIALIZE: Load Balance, Rates & Check Tier Eligibility
+    const [, , profileRes] = await Promise.all([
+        loadBalance(),
+        loadRates(),
+        window.db.from('profiles').select('kyc_tier, kyc_status').eq('id', user.id).single()
+    ]);
+
+    const profile = profileRes?.data || { kyc_tier: 0, kyc_status: 'none' };
+    const userTier = Number(profile.kyc_tier || 0);
+    const activeTiers = Object.values(RATES).filter((r) => r.is_active).map((r) => Number(r.min_kyc_tier || 0));
+    const requiredTier = activeTiers.length > 0 ? Math.min(...activeTiers) : 2;
+
+    if (loadingCard) loadingCard.style.display = 'none';
+
+    if (userTier < requiredTier) {
+        const lockIcon = document.getElementById('a2c-lock-icon');
+        const titleEl = document.getElementById('a2c-blocker-title');
+        const descEl = document.getElementById('a2c-blocker-desc');
+        const ctaEl = document.getElementById('a2c-blocker-cta');
+
+        if (profile.kyc_status === 'pending_review') {
+            if (lockIcon) lockIcon.classList.add('pending');
+            if (titleEl) titleEl.textContent = `Tier ${requiredTier} Verification Pending`;
+            if (descEl) descEl.textContent = 'Your Tier 2 submission is currently under review and will be approved soon. Airtime-to-Cash unlocks automatically once approved.';
+            if (ctaEl) ctaEl.textContent = 'View Verification Status';
+        } else {
+            if (titleEl) titleEl.textContent = `Tier ${requiredTier} Verification Required`;
+            if (ctaEl) ctaEl.textContent = `Upgrade to Tier ${requiredTier}`;
+        }
+
+        if (kycBlocker) kycBlocker.style.display = 'block';
+        return;
+    }
+
+    if (mainFlow) mainFlow.style.display = 'block';
+    await loadRecentOrders();
 });

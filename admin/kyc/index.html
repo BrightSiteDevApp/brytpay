@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KYC Verification Desk — BRYT Pay Admin</title>
+
+  <script>
+    if (localStorage.getItem('bryt_theme') === 'dark') {
+      document.documentElement.classList.add('dark-theme');
+    }
+  </script>
+
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+  <link rel="stylesheet" href="../../assets/css/main.css" />
+
+  <style>
+    :root {
+      --bryt-primary: #1D5ED0;
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-main: #0B1220;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --input-bg: #f8fafc;
+    }
+
+    html.dark-theme {
+      --bryt-primary: #3b82f6;
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-light: #334155;
+      --input-bg: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      display: none;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding-bottom: 44px;
+    }
+
+    .app-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; background: var(--card-bg); position: sticky;
+      top: 0; z-index: 100; border-bottom: 1px solid var(--border-light);
+    }
+    .app-topbar-left { display: flex; align-items: center; gap: 10px; }
+    .smart-back { color: var(--text-main); display: inline-flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
+    .page-title { font-size: 0.98rem; font-weight: 800; margin: 0; }
+    .pill-tag { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; background: rgba(29, 94, 208, 0.12); color: var(--bryt-primary); }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 16px 14px; }
+
+    .section-card {
+      background: var(--card-bg); border: 1px solid var(--border-light);
+      border-radius: 14px; padding: 15px; margin-bottom: 14px;
+    }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-box { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 12px; padding: 12px; }
+    .kpi-box.alert { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.06); }
+    .kpi-box .k-label { font-size: 0.6rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+    .kpi-box .k-val { font-size: 1.35rem; font-weight: 900; color: var(--text-main); line-height: 1.1; }
+    .kpi-box.alert .k-val { color: #d97706; }
+    .kpi-box .k-sub { font-size: 0.64rem; color: var(--text-muted); font-weight: 600; margin-top: 3px; }
+
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .section-title { font-size: 0.88rem; font-weight: 800; margin: 0 0 3px 0; }
+    .section-sub { font-size: 0.68rem; color: var(--text-muted); margin: 0; }
+
+    .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .btn {
+      padding: 8px 12px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;
+      cursor: pointer; border: 1px solid var(--border-light); background: var(--input-bg);
+      color: var(--text-main); display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; text-decoration: none; white-space: nowrap;
+    }
+    .btn.primary { background: var(--bryt-primary); color: #fff; border-color: var(--bryt-primary); }
+    .btn.success { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .btn.danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .btn.sm { padding: 5px 10px; font-size: 0.66rem; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .input, .select, .textarea {
+      padding: 7px 9px; border-radius: 8px; border: 1px solid var(--border-light);
+      background: var(--input-bg); color: var(--text-main); font-size: 0.74rem;
+      font-weight: 700; outline: none; font-family: inherit;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--bryt-primary); }
+    .input.sm { width: 78px; }
+    .input.md { width: 102px; }
+    .input.search { width: 210px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border-light); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: var(--input-bg); padding: 9px 10px; text-align: left;
+      font-size: 0.6rem; font-weight: 800; text-transform: uppercase;
+      color: var(--text-muted); border-bottom: 1px solid var(--border-light); white-space: nowrap;
+    }
+    td { padding: 9px 10px; border-bottom: 1px solid var(--border-light); font-size: 0.74rem; vertical-align: middle; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+
+    .muted { color: var(--text-muted); font-size: 0.65rem; font-weight: 600; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.6rem; font-weight: 800; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; }
+    .badge.ok { background: rgba(22, 163, 74, 0.14); color: #16a34a; }
+    .badge.warn { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+    .badge.err { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
+    .badge.info { background: rgba(29, 94, 208, 0.12); color: var(--bryt-primary); }
+    .id-chip {
+      display: inline-block; font-family: monospace; font-size: 0.65rem; font-weight: 800;
+      padding: 2px 6px; border-radius: 5px; background: var(--input-bg);
+      border: 1px solid var(--border-light); margin-right: 4px;
+    }
+
+    /* Inspection Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(11, 18, 32, 0.78);
+      backdrop-filter: blur(4px); z-index: 9999; display: none;
+      align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal-card {
+      background: var(--card-bg); border: 1px solid var(--border-light);
+      border-radius: 18px; width: 100%; max-width: 560px; max-height: 92vh;
+      overflow-y: auto; padding: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-close {
+      width: 30px; height: 30px; border-radius: 50%; border: none;
+      background: var(--input-bg); color: var(--text-muted); font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    .review-top { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 14px; }
+    .selfie-frame {
+      width: 150px; height: 150px; border-radius: 14px; border: 2px solid var(--border-light);
+      background: var(--input-bg); overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      color: var(--text-muted); font-size: 0.7rem; font-weight: 700; position: relative;
+    }
+    .selfie-frame img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+
+    .detail-grid { flex: 1; min-width: 220px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .detail-item { background: var(--input-bg); border: 1px solid var(--border-light); border-radius: 9px; padding: 7px 9px; }
+    .detail-item.full { grid-column: 1 / -1; }
+    .detail-k { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }
+    .detail-v { font-size: 0.76rem; font-weight: 800; color: var(--text-main); word-break: break-word; }
+
+    .flag-banner {
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 10px; padding: 10px 12px; font-size: 0.73rem; font-weight: 700;
+      color: var(--text-main); margin-bottom: 12px; line-height: 1.4;
+    }
+    .match-box {
+      background: var(--input-bg); border: 1px solid var(--border-light);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 12px;
+      font-size: 0.72rem; line-height: 1.5;
+    }
+
+    .reason-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+    .reason-chip {
+      background: var(--input-bg); border: 1px solid var(--border-light);
+      color: var(--text-muted); font-size: 0.65rem; font-weight: 700;
+      padding: 4px 8px; border-radius: 999px; cursor: pointer;
+    }
+    .reason-chip:hover { border-color: #dc2626; color: #dc2626; }
+
+    .modal-actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .modal-actions .btn { flex: 1; padding: 11px 14px; font-size: 0.8rem; }
+
+    .toast {
+      position: fixed; top: 18px; left: 50%; transform: translate(-50%, -120px);
+      background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light);
+      padding: 10px 16px; border-radius: 12px; font-size: 0.76rem; font-weight: 800;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); z-index: 99999; transition: transform 0.3s ease;
+      max-width: 92%; text-align: center;
+    }
+    .toast.show { transform: translate(-50%, 0); }
+    .toast.success { border-color: rgba(22, 163, 74, 0.45); color: #16a34a; }
+    .toast.error { border-color: rgba(239, 68, 68, 0.45); color: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <div id="admin-toast" class="toast"></div>
+
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <a href="/admin/index.html" class="smart-back" aria-label="Back to Admin Hub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </a>
+      <h1 class="page-title">KYC Verification Desk</h1>
+      <span class="pill-tag">Tier 0 / 1 / 2</span>
+    </div>
+    <div class="controls-row">
+      <button type="button" id="btn-reload-kyc" class="btn sm">Refresh</button>
+      <a href="/admin/index.html" class="btn sm">Admin Hub</a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- KPI COUNTERS -->
+    <section class="kpi-grid">
+      <div class="kpi-box alert" id="kpi-pending-box">
+        <div class="k-label">Pending Tier 2 Review</div>
+        <div class="k-val" id="kpi-pending">0</div>
+        <div class="k-sub">Awaiting selfie approval</div>
+      </div>
+      <div class="kpi-box">
+        <div class="k-label">Tier 2 (Pro Verified)</div>
+        <div class="k-val" style="color: #16a34a;" id="kpi-t2">0</div>
+        <div class="k-sub">Bank Transfers + A2C unlocked</div>
+      </div>
+      <div class="kpi-box">
+        <div class="k-label">Tier 1 (BVN Verified)</div>
+        <div class="k-val" style="color: var(--bryt-primary);" id="kpi-t1">0</div>
+        <div class="k-sub">Aella MFB active</div>
+      </div>
+      <div class="kpi-box">
+        <div class="k-label">Tier 0 (Starter)</div>
+        <div class="k-val" id="kpi-t0">0</div>
+        <div class="k-sub">Basic 9PSB users</div>
+      </div>
+    </section>
+
+    <!-- TIER 2 SELFIE APPROVAL QUEUE -->
+    <section class="section-card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">KYC Submissions &amp; Tier 2 Queue</h2>
+          <p class="section-sub">Inspect compressed passport selfies and verified BVN/NIN match flags before approving Tier 2.</p>
+        </div>
+        <div class="controls-row">
+          <input type="text" id="kyc-search" class="input search" placeholder="Search name, email, ID..." />
+          <select id="kyc-filter" class="select">
+            <option value="pending_review">Pending Review</option>
+            <option value="all">All KYC Records</option>
+            <option value="verified">Tier 2 Verified</option>
+            <option value="rejected">Rejected</option>
+            <option value="tier1">Tier 1 Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Submitted / Updated</th>
+              <th>Customer</th>
+              <th>Current Tier</th>
+              <th>Identity Checks</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-submissions">
+            <tr><td colspan="6" style="text-align:center; padding:18px;" class="muted">Loading KYC submissions...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LIVE TIER LIMITS & FEES EDITOR -->
+    <section class="section-card">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Tier Limits, Fees &amp; Feature Gates</h2>
+          <p class="section-sub">Changes apply immediately across KYC Hub, Bank Transfers, and Airtime-to-Cash.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tier</th>
+              <th>Daily Limit (₦)</th>
+              <th>Max Balance (₦)</th>
+              <th>Single Transfer (₦)</th>
+              <th>Fee (₦)</th>
+              <th>Retry Fee (₦)</th>
+              <th>Bank Trf</th>
+              <th>A2C</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-tiers">
+            <tr><td colspan="9" style="text-align:center; padding:18px;" class="muted">Loading tier configuration...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- INSPECTION & APPROVAL MODAL -->
+  <div id="review-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="review-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="review-modal-title" style="margin: 0; font-size: 0.98rem; font-weight: 800;">Inspect KYC Submission</h3>
+        <button type="button" id="btn-close-modal" class="modal-close" aria-label="Close">✕</button>
+      </div>
+
+      <div id="modal-dob-flag" class="flag-banner" style="display: none;">
+        ⚠️ <strong>NIMC Date of Birth Notice:</strong> User's NIN matched Name (≥95%) and Gender, but NIMC returned a different DOB than BVN. Confirm their passport selfie carefully before approving.
+      </div>
+
+      <div class="review-top">
+        <div class="selfie-frame" id="modal-selfie-frame">Loading photo...</div>
+        <div class="detail-grid">
+          <div class="detail-item full">
+            <div class="detail-k">Verified Legal Name</div>
+            <div class="detail-v" id="m-name">---</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-k">Account ID</div>
+            <div class="detail-v" id="m-accid">---</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-k">Phone</div>
+            <div class="detail-v" id="m-phone">---</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-k">Date of Birth</div>
+            <div class="detail-v" id="m-dob">---</div>
+          </div>
+          <div class="detail-item">
+            <div class="detail-k">Gender</div>
+            <div class="detail-v" id="m-gender">---</div>
+          </div>
+          <div class="detail-item full">
+            <div class="detail-k">Email</div>
+            <div class="detail-v" id="m-email">---</div>
+          </div>
+          <div class="detail-item full">
+            <div class="detail-k">Residential Address</div>
+            <div class="detail-v" id="m-address">---</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="match-box" id="m-match-summary">---</div>
+
+      <div id="m-review-controls">
+        <label for="m-reason-input" style="display: block; font-size: 0.64rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 5px;">
+          Rejection Reason (Required only if rejecting — user retries selfie at ₦0)
+        </label>
+        <textarea id="m-reason-input" class="textarea" rows="2" style="width: 100%; resize: vertical;" maxlength="240" placeholder="e.g. Face not clear. Please retake passport selfie in bright light."></textarea>
+
+        <div class="reason-chips">
+          <button type="button" class="reason-chip" data-reason="Face not clearly visible. Retake in bright lighting.">Dark / Unclear Face</button>
+          <button type="button" class="reason-chip" data-reason="Remove sunglasses, face mask, or cap and retake your passport selfie.">Sunglasses / Cap</button>
+          <button type="button" class="reason-chip" data-reason="Blurry photo. Hold camera steady and retake your passport selfie.">Blurry Photo</button>
+          <button type="button" class="reason-chip" data-reason="Invalid photo. Please upload a real live selfie of yourself.">Not a Real Selfie</button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btn-reject-tier2" class="btn danger">Reject Selfie</button>
+          <button type="button" id="btn-approve-tier2" class="btn success">Approve Tier 2</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/js/supabase-client.js"></script>
+  <script src="../../assets/js/admin-guard.js?v=2.0"></script>
+
+  <script>
+    function initKycAdmin() {
+      let allSubmissions = [];
+      let allTiers = [];
+      let activeSub = null;
+      let toastTimer = null;
+
+      const toastEl = document.getElementById('admin-toast');
+      const reviewModal = document.getElementById('review-modal');
+      const selfieFrame = document.getElementById('modal-selfie-frame');
+      const reasonInput = document.getElementById('m-reason-input');
+      const btnApprove = document.getElementById('btn-approve-tier2');
+      const btnReject = document.getElementById('btn-reject-tier2');
+
+      function showToast(msg, type = 'success') {
+        toastEl.textContent = msg;
+        toastEl.className = 'toast show ' + (type === 'error' ? 'error' : 'success');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4000);
+      }
+
+      function renderCounts(c) {
+        const d = c || {};
+        const pendingCount = Number(d.pending_review || 0);
+        document.getElementById('kpi-pending').textContent = String(pendingCount);
+        document.getElementById('kpi-t2').textContent = String(d.tier_2 || 0);
+        document.getElementById('kpi-t1').textContent = String(d.tier_1 || 0);
+        document.getElementById('kpi-t0').textContent = String(d.tier_0 || 0);
+        document.getElementById('kpi-pending-box').classList.toggle('alert', pendingCount > 0);
+      }
+
+      function formatMatchLine(label, res) {
+        if (!res || typeof res !== 'object') return `${label}: No API match record`;
+        const nameRlt = res.name_match_rlt || 'N/A';
+        const pct = res.names_match_percentage !== undefined ? ` (${res.names_match_percentage}%)` : '';
+        const dobRlt = res.birthday_match_rlt || 'N/A';
+        const genRlt = res.gender_match_rlt || 'N/A';
+        return `${label}: Name ${nameRlt}${pct} • DOB ${dobRlt} • Gender ${genRlt}`;
+      }
+
+      async function openInspectModal(sub) {
+        activeSub = sub;
+        reasonInput.value = sub.kyc_rejection_reason || '';
+
+        document.getElementById('m-name').textContent = sub.full_name || 'N/A';
+        document.getElementById('m-accid').textContent = sub.account_id || 'N/A';
+        document.getElementById('m-phone').textContent = sub.phone_number || 'N/A';
+        document.getElementById('m-dob').textContent = sub.date_of_birth || 'Not provided';
+        document.getElementById('m-gender').textContent = sub.gender || 'Not provided';
+        document.getElementById('m-email').textContent = sub.email || 'N/A';
+        document.getElementById('m-address').textContent = sub.residential_address || 'Not provided';
+
+        document.getElementById('modal-dob-flag').style.display = sub.nin_dob_mismatch_flag ? 'block' : 'none';
+
+        const matchBox = document.getElementById('m-match-summary');
+        matchBox.textContent = '';
+        const l1 = document.createElement('div');
+        l1.textContent = formatMatchLine(`BVN (****${sub.bvn_last4 || '----'})`, sub.bvn_match_result);
+        const l2 = document.createElement('div');
+        l2.textContent = formatMatchLine(`NIN (****${sub.nin_last4 || '----'})`, sub.nin_match_result);
+        matchBox.append(l1, l2);
+
+        if (sub.reviewed_by) {
+          const l3 = document.createElement('div');
+          l3.className = 'muted';
+          l3.style.marginTop = '4px';
+          l3.textContent = `Last reviewed by ${sub.reviewed_by}${sub.review_notes ? ' — ' + sub.review_notes : ''}`;
+          matchBox.appendChild(l3);
+        }
+
+        const canApprove = Boolean(sub.bvn_verified && sub.nin_verified && sub.avatar_path);
+        const alreadyTier2 = Number(sub.kyc_tier || 0) >= 2 && sub.kyc_status === 'verified';
+        btnApprove.disabled = !canApprove || alreadyTier2;
+        btnApprove.textContent = alreadyTier2 ? 'Already Tier 2 Verified' : 'Approve Tier 2';
+        btnReject.disabled = !sub.avatar_path || alreadyTier2;
+
+        // Fetch private signed URL for passport selfie
+        selfieFrame.textContent = sub.avatar_path ? 'Loading passport photo...' : 'No selfie uploaded yet';
+        reviewModal.classList.add('active');
+
+        if (sub.avatar_path) {
+          try {
+            const { data, error } = await window.db.storage
+              .from('kyc-selfies')
+              .createSignedUrl(sub.avatar_path, 300);
+
+            if (error || !data?.signedUrl) throw error || new Error('Signed URL failed');
+
+            selfieFrame.textContent = '';
+            const img = document.createElement('img');
+            img.src = data.signedUrl;
+            img.alt = 'Passport selfie';
+            img.title = 'Click to open full size';
+            img.addEventListener('click', () => window.open(data.signedUrl, '_blank', 'noopener,noreferrer'));
+            selfieFrame.appendChild(img);
+          } catch (_) {
+            selfieFrame.textContent = 'Could not load passport image.';
+          }
+        }
+      }
+
+      function renderSubmissions() {
+        const tbody = document.getElementById('tbody-submissions');
+        const filterVal = document.getElementById('kyc-filter').value;
+        const searchVal = document.getElementById('kyc-search').value.trim().toLowerCase();
+        tbody.textContent = '';
+
+        const filtered = allSubmissions.filter((s) => {
+          if (filterVal === 'pending_review' && s.kyc_status !== 'pending_review') return false;
+          if (filterVal === 'verified' && !(Number(s.kyc_tier) >= 2 && s.kyc_status === 'verified')) return false;
+          if (filterVal === 'rejected' && s.kyc_status !== 'rejected') return false;
+          if (filterVal === 'tier1' && Number(s.kyc_tier) !== 1) return false;
+
+          if (searchVal) {
+            const hay = `${s.full_name || ''} ${s.email || ''} ${s.account_id || ''} ${s.phone_number || ''}`.toLowerCase();
+            if (!hay.includes(searchVal)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          const tr = document.createElement('tr');
+          const td = document.createElement('td');
+          td.colSpan = 6;
+          td.style.textAlign = 'center';
+          td.style.padding = '20px';
+          td.className = 'muted';
+          td.textContent = filterVal === 'pending_review'
+            ? 'No pending Tier 2 selfies to review right now.'
+            : 'No KYC records match this filter.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+          return;
+        }
+
+        filtered.forEach((s) => {
+          const tr = document.createElement('tr');
+
+          const tdDate = document.createElement('td');
+          const rawDt = s.kyc_submitted_at || s.kyc_verified_at;
+          tdDate.textContent = rawDt
+            ? new Date(rawDt).toLocaleString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+            : '—';
+
+          const tdCust = document.createElement('td');
+          const strong = document.createElement('strong');
+          strong.textContent = s.full_name || 'User';
+          const subLine = document.createElement('div');
+          subLine.className = 'muted';
+          subLine.textContent = `${s.email || ''}${s.account_id ? ' • ' + s.account_id : ''}`;
+          tdCust.append(strong, subLine);
+
+          const tdTier = document.createElement('td');
+          const tBadge = document.createElement('span');
+          const tNum = Number(s.kyc_tier || 0);
+          tBadge.className = 'badge ' + (tNum >= 2 ? 'ok' : tNum === 1 ? 'info' : 'warn');
+          tBadge.textContent = `Tier ${tNum}`;
+          tdTier.appendChild(tBadge);
+
+          const tdIds = document.createElement('td');
+          if (s.bvn_verified) {
+            const c1 = document.createElement('span');
+            c1.className = 'id-chip';
+            c1.textContent = `BVN ****${s.bvn_last4 || 'OK'}`;
+            tdIds.appendChild(c1);
+          }
+          if (s.nin_verified) {
+            const c2 = document.createElement('span');
+            c2.className = 'id-chip';
+            c2.textContent = `NIN ****${s.nin_last4 || 'OK'}`;
+            tdIds.appendChild(c2);
+          }
+          if (s.nin_dob_mismatch_flag) {
+            const warn = document.createElement('span');
+            warn.className = 'badge warn';
+            warn.textContent = 'DOB Diff';
+            tdIds.appendChild(warn);
+          }
+          if (!s.bvn_verified && !s.nin_verified) {
+            const dash = document.createElement('span');
+            dash.className = 'muted';
+            dash.textContent = 'None';
+            tdIds.appendChild(dash);
+          }
+
+          const tdSt = document.createElement('td');
+          const stBadge = document.createElement('span');
+          if (s.kyc_status === 'pending_review') { stBadge.className = 'badge warn'; stBadge.textContent = 'Pending Review'; }
+          else if (s.kyc_status === 'verified') { stBadge.className = 'badge ok'; stBadge.textContent = 'Verified'; }
+          else if (s.kyc_status === 'rejected') { stBadge.className = 'badge err'; stBadge.textContent = 'Rejected'; }
+          else { stBadge.className = 'badge info'; stBadge.textContent = 'Active Tier ' + tNum; }
+          tdSt.appendChild(stBadge);
+
+          const tdAct = document.createElement('td');
+          const btnInspect = document.createElement('button');
+          btnInspect.type = 'button';
+          btnInspect.className = s.kyc_status === 'pending_review' ? 'btn sm primary' : 'btn sm';
+          btnInspect.textContent = s.kyc_status === 'pending_review' ? 'Review Selfie' : 'Inspect';
+          btnInspect.addEventListener('click', () => openInspectModal(s));
+          tdAct.appendChild(btnInspect);
+
+          tr.append(tdDate, tdCust, tdTier, tdIds, tdSt, tdAct);
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderTiers() {
+        const tbody = document.getElementById('tbody-tiers');
+        tbody.textContent = '';
+
+        allTiers.forEach((t) => {
+          const tr = document.createElement('tr');
+
+          const tdName = document.createElement('td');
+          tdName.style.fontWeight = '800';
+          tdName.textContent = `Tier ${t.tier} (${t.name})`;
+
+          const makeNum = (val, cls, step = '1000') => {
+            const inp = document.createElement('input');
+            inp.type = 'number';
+            inp.className = 'input ' + cls;
+            inp.step = step;
+            inp.min = '0';
+            inp.value = String(val ?? 0);
+            return inp;
+          };
+
+          const dailyIn = makeNum(t.daily_limit, 'md', '5000');
+          const balIn = makeNum(t.max_balance, 'md', '10000');
+          const singleIn = makeNum(t.single_transfer_limit, 'md', '5000');
+          const feeIn = makeNum(t.verification_fee, 'sm', '10');
+          const retryIn = makeNum(t.retry_fee, 'sm', '10');
+
+          const bankChk = document.createElement('input');
+          bankChk.type = 'checkbox';
+          bankChk.checked = Boolean(t.can_bank_transfer);
+
+          const a2cChk = document.createElement('input');
+          a2cChk.type = 'checkbox';
+          a2cChk.checked = Boolean(t.can_a2c);
+
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'btn sm primary';
+          saveBtn.textContent = 'Save';
+          saveBtn.addEventListener('click', async () => {
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+            try {
+              const { error } = await window.db.rpc('admin_update_kyc_tier_limits', {
+                p_tier: Number(t.tier),
+                p_payload: {
+                  daily_limit: Number(dailyIn.value),
+                  max_balance: Number(balIn.value),
+                  single_transfer_limit: Number(singleIn.value),
+                  verification_fee: Number(feeIn.value),
+                  retry_fee: Number(retryIn.value),
+                  can_bank_transfer: bankChk.checked,
+                  can_a2c: a2cChk.checked
+                }
+              });
+              if (error) throw error;
+              showToast(`Tier ${t.tier} limits updated!`);
+              await loadOverview();
+            } catch (err) {
+              showToast(err?.message || 'Failed to save limits.', 'error');
+            } finally {
+              saveBtn.disabled = false;
+              saveBtn.textContent = 'Save';
+            }
+          });
+
+          const wrap = (el) => { const td = document.createElement('td'); td.appendChild(el); return td; };
+          tr.append(
+            tdName,
+            wrap(dailyIn),
+            wrap(balIn),
+            wrap(singleIn),
+            wrap(feeIn),
+            wrap(retryIn),
+            wrap(bankChk),
+            wrap(a2cChk),
+            wrap(saveBtn)
+          );
+          tbody.appendChild(tr);
+        });
+      }
+
+      async function loadOverview() {
+        const { data, error } = await window.db.rpc('admin_get_kyc_overview');
+        if (error) {
+          showToast('Failed to load KYC overview: ' + error.message, 'error');
+          return;
+        }
+        allTiers = data?.tiers || [];
+        allSubmissions = data?.submissions || [];
+        renderCounts(data?.counts);
+        renderSubmissions();
+        renderTiers();
+      }
+
+      async function handleDecision(decision) {
+        if (!activeSub) return;
+        const reason = reasonInput.value.trim();
+        if (decision === 'reject' && !reason) {
+          showToast('Please enter a rejection reason so the user knows what to fix.', 'error');
+          reasonInput.focus();
+          return;
+        }
+
+        btnApprove.disabled = true;
+        btnReject.disabled = true;
+
+        try {
+          const { error } = await window.db.rpc('admin_review_kyc_tier2', {
+            p_user_id: activeSub.user_id,
+            p_decision: decision,
+            p_reason: reason || null
+          });
+          if (error) throw error;
+
+          reviewModal.classList.remove('active');
+          showToast(decision === 'approve'
+            ? `${activeSub.full_name} upgraded to Tier 2!`
+            : `Submission rejected — ${activeSub.full_name} can retake their selfie at ₦0.`);
+          activeSub = null;
+          await loadOverview();
+        } catch (err) {
+          showToast(err?.message || 'Action failed.', 'error');
+          btnApprove.disabled = false;
+          btnReject.disabled = false;
+        }
+      }
+
+      btnApprove.addEventListener('click', () => handleDecision('approve'));
+      btnReject.addEventListener('click', () => handleDecision('reject'));
+
+      document.querySelectorAll('.reason-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          reasonInput.value = chip.getAttribute('data-reason') || '';
+        });
+      });
+
+      document.getElementById('btn-close-modal').addEventListener('click', () => reviewModal.classList.remove('active'));
+      reviewModal.addEventListener('click', (e) => {
+        if (e.target === reviewModal) reviewModal.classList.remove('active');
+      });
+
+      document.getElementById('kyc-filter').addEventListener('change', renderSubmissions);
+      document.getElementById('kyc-search').addEventListener('input', renderSubmissions);
+      document.getElementById('btn-reload-kyc').addEventListener('click', async () => {
+        await loadOverview();
+        showToast('KYC queue refreshed.');
+      });
+
+      loadOverview();
+    }
+
+    if (window.__BRYT_ADMIN_VERIFIED__) {
+      initKycAdmin();
+    } else {
+      document.addEventListener('bryt:admin-ready', initKycAdmin, { once: true });
+    }
+  </script>
+</body>
+</html>

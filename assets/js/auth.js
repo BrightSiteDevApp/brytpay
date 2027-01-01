@@ -204,23 +204,80 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // ==========================================
-    // --- SIGN UP LOGIC ---
+    // --- SIGN UP LOGIC (3-STEP WIZARD + FALLBACK) ---
     // ==========================================
     const signupForm = document.getElementById('signup-form');
     if (signupForm) {
         let regEmail = '';
         let regName = '';
         let regPhone = '';
+        let currentWizardStep = 1;
 
         const firstNameInput = document.getElementById('first-name');
         const lastNameInput = document.getElementById('last-name');
         const legacyFullNameInput = document.getElementById('fullname');
+        const phoneInput = document.getElementById('phone');
+        const emailInput = document.getElementById('email');
+        const refCodeInput = document.getElementById('referral-code');
         const pwdInput = document.getElementById('password');
         const confirmPwdInput = document.getElementById('confirm-password');
         const pwdHint = document.getElementById('pwd-hint');
         const pwdMatchHint = document.getElementById('pwd-match-hint');
 
+        // Auto-fill ?ref=CODE from referral links if present
+        if (refCodeInput) {
+            const urlRef = (new URLSearchParams(window.location.search).get('ref') || '')
+                .replace(/[^A-Za-z0-9]/g, '')
+                .toUpperCase()
+                .slice(0, 4);
+            if (urlRef.length === 4) refCodeInput.value = urlRef;
+        }
+
+        // Wizard elements (optional so older cached HTML still works seamlessly)
+        const wizardProgress = document.getElementById('signup-wizard-progress');
+        const wizardStepCount = document.getElementById('wizard-step-count');
+        const wizardStepName = document.getElementById('wizard-step-name');
+        const stepEls = [
+            document.getElementById('signup-step-1'),
+            document.getElementById('signup-step-2'),
+            document.getElementById('signup-step-3')
+        ];
+        const barEls = [
+            document.getElementById('wbar-1'),
+            document.getElementById('wbar-2'),
+            document.getElementById('wbar-3')
+        ];
+        const isWizardMode = stepEls.every(Boolean);
+        const STEP_LABELS = ['Legal Name', 'Contact Details', 'Account Security'];
+
+        const btnStep1Next = document.getElementById('btn-step1-next');
+        const btnStep2Back = document.getElementById('btn-step2-back');
+        const btnStep2Next = document.getElementById('btn-step2-next');
+        const btnStep3Back = document.getElementById('btn-step3-back');
+
+        const goToWizardStep = (stepNum) => {
+            if (!isWizardMode) return;
+            currentWizardStep = stepNum;
+            hideMessages();
+
+            stepEls.forEach((el, idx) => el.classList.toggle('active', idx + 1 === stepNum));
+            barEls.forEach((bar, idx) => {
+                if (!bar) return;
+                bar.classList.remove('active', 'done');
+                if (idx + 1 < stepNum) bar.classList.add('done');
+                else if (idx + 1 === stepNum) bar.classList.add('active');
+            });
+
+            if (wizardStepCount) wizardStepCount.textContent = `Step ${stepNum} of 3`;
+            if (wizardStepName) wizardStepName.textContent = STEP_LABELS[stepNum - 1] || '';
+
+            if (stepNum === 1 && firstNameInput) firstNameInput.focus();
+            else if (stepNum === 2 && phoneInput) phoneInput.focus();
+            else if (stepNum === 3 && pwdInput) pwdInput.focus();
+        };
+
         const checkMatch = () => {
+            if (!pwdMatchHint) return;
             if (!confirmPwdInput.value) {
                 pwdMatchHint.textContent = '';
                 pwdMatchHint.className = 'password-hint';
@@ -236,22 +293,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         pwdInput.addEventListener('input', () => {
-            if (PWD_REGEX.test(pwdInput.value)) {
-                pwdHint.textContent = '✓ Password is strong';
-                pwdHint.className = 'password-hint valid';
-            } else {
-                pwdHint.textContent = 'Min 8 chars, 1 uppercase, 1 lowercase, 1 number.';
-                pwdHint.className = 'password-hint invalid';
+            if (pwdHint) {
+                if (PWD_REGEX.test(pwdInput.value)) {
+                    pwdHint.textContent = '✓ Password is strong';
+                    pwdHint.className = 'password-hint valid';
+                } else {
+                    pwdHint.textContent = 'Min 8 chars, 1 uppercase, 1 lowercase, 1 number.';
+                    pwdHint.className = 'password-hint invalid';
+                }
             }
             checkMatch();
         });
 
         confirmPwdInput.addEventListener('input', checkMatch);
 
-        signupForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const btn = document.getElementById('signup-btn');
-
+        const validateNameFields = (isTestAccount = false) => {
             let firstName = '';
             let lastName = '';
 
@@ -261,46 +317,188 @@ document.addEventListener('DOMContentLoaded', async () => {
                 firstNameInput.value = firstName;
                 lastNameInput.value = lastName;
                 regName = `${firstName} ${lastName}`.trim();
-            } else if (legacyFullNameInput) {
-                regName = legacyFullNameInput.value.replace(/\s+/g, ' ').trim().slice(0, 80);
-            }
 
-            regPhone = document.getElementById('phone').value.replace(/\D/g, '').trim();
-            regEmail = document.getElementById('email').value.trim().toLowerCase().slice(0, 120);
-            const pwd = pwdInput.value;
-            const confirmPwd = confirmPwdInput.value;
-            const isTestAccount = TEST_REVIEWER_EMAILS.includes(regEmail);
-
-            const refCodeInput = document.getElementById('referral-code');
-            const refCode = refCodeInput ? refCodeInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';
-
-            // Fintech legal-name client checks
-            if (firstNameInput && lastNameInput) {
                 if (!SINGLE_NAME_REGEX.test(firstName)) {
                     firstNameInput.focus();
-                    return showError('Please enter a valid legal First Name (letters only, at least 2 characters).');
+                    showError('Please enter a valid legal First Name (letters only, at least 2 characters).');
+                    return null;
                 }
                 if (!SINGLE_NAME_REGEX.test(lastName)) {
                     lastNameInput.focus();
-                    return showError('Please enter a valid legal Surname (letters only, at least 2 characters).');
+                    showError('Please enter a valid legal Surname (letters only, at least 2 characters).');
+                    return null;
                 }
                 if (!isTestAccount && firstName.toLowerCase() === lastName.toLowerCase()) {
                     lastNameInput.focus();
-                    return showError('First Name and Surname cannot be identical. Enter your legal name as on your BVN/NIN.');
+                    showError('First Name and Surname cannot be identical. Enter your legal name as on your BVN/NIN.');
+                    return null;
                 }
-            } else if (regName.length < 4 || regName.split(' ').length < 2) {
-                return showError('Please enter both your legal First Name and Surname.');
+            } else if (legacyFullNameInput) {
+                regName = legacyFullNameInput.value.replace(/\s+/g, ' ').trim().slice(0, 80);
+                if (regName.length < 4 || regName.split(' ').length < 2) {
+                    showError('Please enter both your legal First Name and Surname.');
+                    return null;
+                }
             }
+            return { firstName, lastName, fullName: regName };
+        };
+
+        const validateContactFields = () => {
+            regPhone = phoneInput.value.replace(/\D/g, '').trim();
+            regEmail = emailInput.value.trim().toLowerCase().slice(0, 120);
 
             if (!/^0[789][01]\d{8}$/.test(regPhone) && !/^\d{11}$/.test(regPhone)) {
-                return showError('Please enter a valid 11-digit phone number (e.g. 08012345678).');
+                phoneInput.focus();
+                showError('Please enter a valid 11-digit phone number (e.g. 08012345678).');
+                return null;
             }
-            if (!EMAIL_REGEX.test(regEmail)) return showError('Please enter a valid email address.');
-            if (refCode && refCode.length !== 4) return showError('Referral code must be 4 characters, or leave it blank.');
+            if (!EMAIL_REGEX.test(regEmail)) {
+                emailInput.focus();
+                showError('Please enter a valid email address.');
+                return null;
+            }
+            return { phone: regPhone, email: regEmail };
+        };
+
+        // Step 1 -> Step 2 handler
+        if (isWizardMode && btnStep1Next) {
+            btnStep1Next.addEventListener('click', async () => {
+                hideMessages();
+                const nameData = validateNameFields(false);
+                if (!nameData) return;
+
+                btnStep1Next.disabled = true;
+                btnStep1Next.textContent = 'Checking name...';
+
+                try {
+                    const nameCheck = await window.db.rpc('check_legal_name', { p_full_name: nameData.fullName });
+                    if (nameCheck?.error) {
+                        showError('Could not verify your legal name right now. Please check your connection and try again.');
+                        return;
+                    }
+                    if (nameCheck?.data && nameCheck.data.valid === false) {
+                        showError(
+                            nameCheck.data.message ||
+                            'Business, brand, or invalid names are not allowed. Please enter your real legal name as on your BVN/NIN.'
+                        );
+                        if (firstNameInput) firstNameInput.focus();
+                        return;
+                    }
+                    goToWizardStep(2);
+                } catch (_) {
+                    showError('Connection issue while verifying your name. Please try again.');
+                } finally {
+                    btnStep1Next.disabled = false;
+                    btnStep1Next.textContent = 'Continue →';
+                }
+            });
+        }
+
+        // Step 2 Back & Next handlers
+        if (isWizardMode && btnStep2Back) {
+            btnStep2Back.addEventListener('click', () => goToWizardStep(1));
+        }
+
+        if (isWizardMode && btnStep2Next) {
+            btnStep2Next.addEventListener('click', async () => {
+                hideMessages();
+                const contactData = validateContactFields();
+                if (!contactData) return;
+
+                btnStep2Next.disabled = true;
+                btnStep2Next.textContent = 'Checking details...';
+
+                try {
+                    const [emailCheck, phoneCheck] = await Promise.all([
+                        window.db.rpc('check_email_exists', { lookup_email: contactData.email }),
+                        window.db.rpc('check_phone_exists', { lookup_phone: contactData.phone })
+                    ]);
+
+                    if (emailCheck?.data) {
+                        showError('This email address is already registered on BRYT Pay. Please sign in instead.');
+                        emailInput.focus();
+                        return;
+                    }
+                    if (phoneCheck?.data) {
+                        showError('This phone number is already registered on BRYT Pay with another account. Please sign in or use a different phone number.');
+                        phoneInput.focus();
+                        return;
+                    }
+
+                    goToWizardStep(3);
+                } catch (_) {
+                    showError('Connection issue while checking your details. Please try again.');
+                } finally {
+                    btnStep2Next.disabled = false;
+                    btnStep2Next.textContent = 'Continue →';
+                }
+            });
+        }
+
+        // Step 3 Back handler
+        if (isWizardMode && btnStep3Back) {
+            btnStep3Back.addEventListener('click', () => goToWizardStep(2));
+        }
+
+        // Pressing Enter inside Step 1 or Step 2 advances cleanly instead of submitting early
+        if (isWizardMode) {
+            [firstNameInput, lastNameInput].forEach((el) => {
+                if (el) el.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') { ev.preventDefault(); btnStep1Next?.click(); }
+                });
+            });
+            [phoneInput, emailInput].forEach((el) => {
+                if (el) el.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') { ev.preventDefault(); btnStep2Next?.click(); }
+                });
+            });
+        }
+
+        // Final Submit (Step 3 or legacy single form)
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (isWizardMode && currentWizardStep === 1) {
+                btnStep1Next?.click();
+                return;
+            }
+            if (isWizardMode && currentWizardStep === 2) {
+                btnStep2Next?.click();
+                return;
+            }
+
+            const btn = document.getElementById('signup-btn');
+            const rawEmailPreview = emailInput.value.trim().toLowerCase().slice(0, 120);
+            const isTestAccount = TEST_REVIEWER_EMAILS.includes(rawEmailPreview);
+
+            const nameData = validateNameFields(isTestAccount);
+            if (!nameData) {
+                if (isWizardMode) goToWizardStep(1);
+                return;
+            }
+
+            const contactData = validateContactFields();
+            if (!contactData) {
+                if (isWizardMode) goToWizardStep(2);
+                return;
+            }
+
+            const pwd = pwdInput.value;
+            const confirmPwd = confirmPwdInput.value;
+            const refCode = refCodeInput ? refCodeInput.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';
+
+            if (refCode && refCode.length !== 4) {
+                refCodeInput.focus();
+                return showError('Referral code must be 4 characters, or leave it blank.');
+            }
             if (!isTestAccount && !PWD_REGEX.test(pwd)) {
+                pwdInput.focus();
                 return showError('Password must be at least 8 characters with 1 uppercase letter, 1 lowercase letter, and 1 number.');
             }
-            if (pwd !== confirmPwd) return showError('Passwords do not match. Please re-enter them.');
+            if (pwd !== confirmPwd) {
+                confirmPwdInput.focus();
+                return showError('Passwords do not match. Please re-enter them.');
+            }
 
             btn.disabled = true;
             btn.textContent = 'Checking details...';
@@ -308,11 +506,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             try {
                 const checks = [
-                    window.db.rpc('check_email_exists', { lookup_email: regEmail }),
-                    window.db.rpc('check_phone_exists', { lookup_phone: regPhone })
+                    window.db.rpc('check_email_exists', { lookup_email: contactData.email }),
+                    window.db.rpc('check_phone_exists', { lookup_phone: contactData.phone })
                 ];
                 if (!isTestAccount) {
-                    checks.push(window.db.rpc('check_legal_name', { p_full_name: regName }));
+                    checks.push(window.db.rpc('check_legal_name', { p_full_name: nameData.fullName }));
                 }
 
                 const [emailCheck, phoneCheck, nameCheck] = await Promise.all(checks);
@@ -325,11 +523,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                         return;
                     }
                     if (nameCheck?.data && nameCheck.data.valid === false) {
+                        if (isWizardMode) goToWizardStep(1);
                         showError(
                             nameCheck.data.message ||
                             'Business, brand, or invalid names are not allowed. Please enter your real legal name as on your BVN/NIN.'
                         );
-                        if (firstNameInput) firstNameInput.focus();
                         btn.disabled = false;
                         btn.textContent = 'Create Account';
                         return;
@@ -337,12 +535,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 if (emailCheck?.data) {
+                    if (isWizardMode) goToWizardStep(2);
                     showError('This email address is already registered on BRYT Pay. Please sign in instead.');
                     btn.disabled = false;
                     btn.textContent = 'Create Account';
                     return;
                 }
                 if (phoneCheck?.data) {
+                    if (isWizardMode) goToWizardStep(2);
                     showError('This phone number is already registered on BRYT Pay with another account. Please sign in or use a different phone number.');
                     btn.disabled = false;
                     btn.textContent = 'Create Account';
@@ -361,14 +561,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             try {
                 const { error } = await window.db.auth.signUp({
-                    email: regEmail,
+                    email: contactData.email,
                     password: pwd,
                     options: {
                         data: {
-                            full_name: regName,
-                            first_name: firstName || undefined,
-                            last_name: lastName || undefined,
-                            phone_number: regPhone
+                            full_name: nameData.fullName,
+                            first_name: nameData.firstName || undefined,
+                            last_name: nameData.lastName || undefined,
+                            phone_number: contactData.phone
                         }
                     }
                 });
@@ -384,16 +584,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                     document.getElementById('signup-header'),
                     'Check your email',
                     'We sent a 6-digit code to ',
-                    regEmail
+                    contactData.email
                 );
 
-                sessionStorage.setItem('bryt_pending_email', regEmail);
-                sessionStorage.setItem('bryt_pending_name', regName);
-                sessionStorage.setItem('bryt_pending_phone', regPhone);
+                sessionStorage.setItem('bryt_pending_email', contactData.email);
+                sessionStorage.setItem('bryt_pending_name', nameData.fullName);
+                sessionStorage.setItem('bryt_pending_phone', contactData.phone);
                 sessionStorage.setItem('bryt_pending_refcode', refCode);
 
+                if (wizardProgress) wizardProgress.style.display = 'none';
                 signupForm.style.display = 'none';
-                document.getElementById('signup-otp-form').style.display = 'block';
+                const otpForm = document.getElementById('signup-otp-form');
+                otpForm.style.display = 'block';
+                const otpInput = document.getElementById('signup-otp-code');
+                if (otpInput) otpInput.focus();
             } catch (err) {
                 showError(formatAuthError(err, 'signup'));
                 btn.disabled = false;
@@ -453,7 +657,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         });
                     }
 
-                    // ignoreDuplicates avoids triggering UPDATE under our hardened INSERT-only wallet RLS
+                    // ignoreDuplicates avoids triggering UPDATE under hardened INSERT-only wallet RLS
                     await window.db
                         .from('wallets')
                         .upsert({ user_id: user.id, balance: 0.00 }, { onConflict: 'user_id', ignoreDuplicates: true });

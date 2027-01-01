@@ -63,34 +63,39 @@ document.addEventListener('DOMContentLoaded', async () => {
             };
         }
         if (profile.palmpay_account_number) {
-            return {
-                bank: 'PalmPay',
-                acc: String(profile.palmpay_account_number).trim(),
-                name: legacyTopifyName
-            };
+            return { bank: 'PalmPay', acc: String(profile.palmpay_account_number).trim(), name: legacyTopifyName };
         }
         if (profile.payvessel_palmpay_account_number) {
-            return {
-                bank: 'PalmPay',
-                acc: String(profile.payvessel_palmpay_account_number).trim(),
-                name: 'BRYT Pay (Nexpay)'
-            };
+            return { bank: 'PalmPay', acc: String(profile.payvessel_palmpay_account_number).trim(), name: 'BRYT Pay (Nexpay)' };
         }
         if (profile.moniepoint_account_number) {
-            return {
-                bank: 'Moniepoint',
-                acc: String(profile.moniepoint_account_number).trim(),
-                name: legacyTopifyName
-            };
+            return { bank: 'Moniepoint', acc: String(profile.moniepoint_account_number).trim(), name: legacyTopifyName };
         }
         if (profile.psb9_account_number) {
-            return {
-                bank: '9Payment Service Bank (9PSB)',
-                acc: String(profile.psb9_account_number).trim(),
-                name: 'PAYVESSEL/BRYT Pay'
-            };
+            return { bank: '9Payment Service Bank (9PSB)', acc: String(profile.psb9_account_number).trim(), name: 'PAYVESSEL/BRYT Pay' };
         }
         return null;
+    }
+
+    async function loadDashboardPassportAvatar(profile) {
+        if (!profile || !profile.avatar_path || Number(profile.kyc_tier || 0) < 2) return;
+        const avatarEl = document.querySelector('.profile-avatar');
+        if (!avatarEl) return;
+
+        try {
+            const { data: signed } = await window.db.storage
+                .from('kyc-selfies')
+                .createSignedUrl(profile.avatar_path, 3600);
+            if (signed?.signedUrl) {
+                avatarEl.style.overflow = 'hidden';
+                avatarEl.textContent = '';
+                const img = document.createElement('img');
+                img.src = signed.signedUrl;
+                img.alt = 'Profile photo';
+                img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;';
+                avatarEl.appendChild(img);
+            }
+        } catch (_) {}
     }
 
     function maybeShowAellaPrompt() {
@@ -102,6 +107,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const modal = document.getElementById('aella-upgrade-modal');
         if (!modal) return;
+
+        const goBtn = document.getElementById('btn-aella-generate');
+        if (goBtn) goBtn.href = '/dashboard/kyc/index.html';
 
         aellaPromptScheduled = true;
         setTimeout(() => {
@@ -200,11 +208,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         function handleInput(val) {
-            if (val === 'back') {
-                currentPin = currentPin.slice(0, -1);
-            } else if (/^\d$/.test(val) && currentPin.length < 4) {
-                currentPin += val;
-            }
+            if (val === 'back') currentPin = currentPin.slice(0, -1);
+            else if (/^\d$/.test(val) && currentPin.length < 4) currentPin += val;
             updateDots();
         }
 
@@ -273,7 +278,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function loadProfile() {
         const { data } = await window.db
             .from('profiles')
-            .select('full_name, account_id, transaction_pin, aella_account_number, aella_account_name, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
+            .select('full_name, account_id, transaction_pin, kyc_tier, avatar_path, aella_account_number, aella_account_name, psb9_account_number, palmpay_account_number, payvessel_palmpay_account_number, moniepoint_account_number, virtual_account_name')
             .eq('id', user.id)
             .single();
 
@@ -292,6 +297,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (svg) displayIdEl.appendChild(svg);
                 displayIdEl.appendChild(document.createTextNode(' ' + data.account_id));
             }
+
+            loadDashboardPassportAvatar(data);
 
             const primaryAcc = pickPrimaryAccount(data);
             const vaStrip = document.getElementById('wallet-va-strip');
@@ -383,12 +390,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
-        return (
-            ref.startsWith('DOC_') ||
-            p.includes('bryt documents') ||
-            s.includes('birth certificate') ||
-            s.includes('state of origin')
-        );
+        return ref.startsWith('DOC_') || p.includes('bryt documents') || s.includes('birth certificate') || s.includes('state of origin');
     };
 
     const isElectricityTx = (tx) => {
@@ -402,12 +404,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || '').toLowerCase();
         const ref = (tx.reference || tx.external_reference || '').toUpperCase();
-        return (
-            ref.startsWith('BRYT_TV_') ||
-            /\btv\b/.test(s) ||
-            s.includes('dstv') || s.includes('gotv') || s.includes('startimes') || s.includes('showmax') ||
-            p.includes('dstv') || p.includes('gotv') || p.includes('startimes') || p.includes('showmax')
-        );
+        return ref.startsWith('BRYT_TV_') || /\btv\b/.test(s) || s.includes('dstv') || s.includes('gotv') || s.includes('startimes') || s.includes('showmax') || p.includes('dstv') || p.includes('gotv') || p.includes('startimes') || p.includes('showmax');
     };
 
     const isInternalVendor = (val) => {
@@ -418,13 +415,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const extractShortDataSize = (tx) => {
         const notes = String(tx.admin_notes || '');
         const inlMatch = notes.match(/Inlomax Data \[[^\]]+\]:\s*([^|(]+)/i);
-        if (inlMatch && inlMatch[1]) {
-            return inlMatch[1].trim().toUpperCase();
-        }
+        if (inlMatch && inlMatch[1]) return inlMatch[1].trim().toUpperCase();
         const legacyMatch = notes.match(/Plan ID:\s*(\d+)/i);
-        if (legacyMatch && Object.hasOwn(LEGACY_DATA_PLANS, legacyMatch[1])) {
-            return LEGACY_DATA_PLANS[legacyMatch[1]];
-        }
+        if (legacyMatch && Object.hasOwn(LEGACY_DATA_PLANS, legacyMatch[1])) return LEGACY_DATA_PLANS[legacyMatch[1]];
         return '';
     };
 
@@ -461,15 +454,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         if (srvType.includes('certificate')) return srvType.toUpperCase();
         if (
-            srvType.includes('education') ||
-            srvType.includes('waec') ||
-            srvType.includes('neco') ||
-            srvType.includes('nabteb') ||
-            srvType.includes('nbais') ||
-            srvType.includes('examinify') ||
-            provLower.includes('nbais') ||
-            provLower.includes('examinify') ||
-            txType.includes('education')
+            srvType.includes('education') || srvType.includes('waec') || srvType.includes('neco') ||
+            srvType.includes('nabteb') || srvType.includes('nbais') || srvType.includes('examinify') ||
+            provLower.includes('nbais') || provLower.includes('examinify') || txType.includes('education')
         ) {
             let examName = provider;
             if (isInternalVendor(examName)) {

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Account Limits &amp; Verification — BRYT Pay</title>
+
+    <script>
+        if (localStorage.getItem('bryt_theme') === 'dark') {
+            document.documentElement.classList.add('dark-theme');
+        }
+    </script>
+
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../../assets/css/main.css">
+
+    <style>
+        :root {
+            --bryt-primary: #1D5ED0;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --surface-soft: #f1f5f9;
+            --text-main: #0B1220;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+        }
+        html.dark-theme {
+            --bryt-primary: #3b82f6;
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --surface-soft: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-light: #334155;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding-bottom: 42px !important;
+            font-family: system-ui, -apple-system, sans-serif;
+            transition: background-color 0.25s, color 0.25s;
+        }
+
+        .app-topbar {
+            display: flex; align-items: center; gap: 14px; padding: 15px 18px;
+            background: var(--card-bg); position: sticky; top: 0; z-index: 100;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .smart-back { color: var(--text-main); display: flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
+        .page-title { font-size: 1.08rem; font-weight: 800; margin: 0; }
+
+        .main-content { padding: 16px 18px; max-width: 560px; margin: 0 auto; }
+
+        /* Hero Current Tier Card */
+        .hero-card {
+            background: linear-gradient(135deg, #0D2D6E 0%, #1D5ED0 100%);
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 24px rgba(29, 94, 208, 0.22);
+        }
+        .hero-top { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; }
+        .hero-avatar {
+            width: 52px; height: 52px; border-radius: 50%;
+            background: rgba(255, 255, 255, 0.18); border: 2px solid rgba(255, 255, 255, 0.35);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; flex-shrink: 0; color: #ffffff;
+        }
+        .hero-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .hero-name { font-size: 1rem; font-weight: 800; margin: 0 0 4px 0; }
+        .hero-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tier-pill {
+            font-size: 0.64rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px;
+            padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.2); color: #ffffff;
+        }
+        .tier-pill.ok { background: rgba(16, 185, 129, 0.28); }
+        .tier-pill.warn { background: rgba(245, 158, 11, 0.32); }
+        .tier-pill.err { background: rgba(239, 68, 68, 0.35); }
+
+        .hero-limits {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+            padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .hero-stat-label { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.45px; opacity: 0.82; font-weight: 700; margin-bottom: 3px; }
+        .hero-stat-val { font-size: 1.04rem; font-weight: 900; }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border-light);
+            border-radius: 16px; padding: 18px; margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+        }
+        .card-title { font-size: 0.96rem; font-weight: 800; margin: 0 0 4px 0; }
+        .card-sub { font-size: 0.75rem; color: var(--text-muted); margin: 0 0 14px 0; line-height: 1.45; }
+
+        /* Banners */
+        .banner {
+            border-radius: 12px; padding: 11px 13px; margin-bottom: 14px;
+            font-size: 0.74rem; line-height: 1.45; font-weight: 600;
+        }
+        .banner.info { background: rgba(29, 94, 208, 0.08); border: 1px solid rgba(29, 94, 208, 0.22); color: var(--text-main); }
+        .banner.warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: var(--text-main); }
+        .banner.ok { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.32); color: #16a34a; }
+        .banner.err { background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); color: #dc2626; }
+
+        /* Form Elements */
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .form-group { margin-bottom: 13px; }
+        .form-label {
+            display: block; font-size: 0.64rem; font-weight: 800; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.45px; margin-bottom: 5px;
+        }
+        .form-input, .form-select, .form-textarea {
+            width: 100%; padding: 11px 12px; border: 1.5px solid var(--border-light);
+            border-radius: 11px; font-size: 0.88rem; font-weight: 700; color: var(--text-main);
+            background: var(--surface-soft); outline: none; font-family: inherit;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--bryt-primary); background: var(--card-bg);
+        }
+        .form-input.input-locked {
+            opacity: 0.82; cursor: not-allowed; border-style: dashed; color: var(--text-muted);
+        }
+
+        .btn-primary {
+            width: 100%; padding: 13px 16px; border-radius: 12px; border: none;
+            background: var(--bryt-primary); color: #ffffff; font-size: 0.88rem;
+            font-weight: 800; cursor: pointer; display: flex; align-items: center;
+            justify-content: center; gap: 8px; text-decoration: none;
+        }
+        .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        /* Passport Selfie Capture Widget */
+        .selfie-box {
+            border: 1.5px dashed var(--border-light); border-radius: 14px;
+            padding: 16px; text-align: center; background: var(--surface-soft);
+            margin-bottom: 14px;
+        }
+        .passport-preview {
+            width: 116px; height: 116px; border-radius: 16px; margin: 0 auto 10px;
+            background: var(--card-bg); border: 2px solid var(--border-light);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; color: var(--text-muted);
+        }
+        .passport-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .selfie-meta { font-size: 0.7rem; color: var(--text-muted); font-weight: 700; margin-bottom: 10px; }
+        .btn-outline {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 9px 14px; border-radius: 10px; border: 1.5px solid var(--bryt-primary);
+            background: rgba(29, 94, 208, 0.08); color: var(--bryt-primary);
+            font-size: 0.76rem; font-weight: 800; cursor: pointer;
+        }
+
+        /* Tier Comparison Cards */
+        .tier-list { display: flex; flex-direction: column; gap: 10px; }
+        .tier-card {
+            border: 1.5px solid var(--border-light); border-radius: 14px;
+            padding: 14px; background: var(--surface-soft); position: relative;
+        }
+        .tier-card.current { border-color: var(--bryt-primary); background: rgba(29, 94, 208, 0.05); }
+        .tier-card.completed { border-color: rgba(16, 185, 129, 0.35); }
+        .tier-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+        .tier-name { font-size: 0.88rem; font-weight: 800; color: var(--text-main); }
+        .tier-tag {
+            font-size: 0.6rem; font-weight: 800; text-transform: uppercase;
+            padding: 3px 8px; border-radius: 999px;
+        }
+        .tier-tag.cur { background: var(--bryt-primary); color: #ffffff; }
+        .tier-tag.done { background: rgba(16, 185, 129, 0.14); color: #16a34a; }
+        .tier-tag.lock { background: var(--border-light); color: var(--text-muted); }
+        .tier-limits-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+            margin: 8px 0; padding: 8px 10px; border-radius: 10px;
+            background: var(--card-bg); border: 1px solid var(--border-light);
+            font-size: 0.72rem;
+        }
+        .tier-limits-row span { color: var(--text-muted); display: block; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; }
+        .tier-limits-row strong { color: var(--text-main); font-size: 0.82rem; font-weight: 800; }
+        .tier-perks { margin: 6px 0 0 0; padding-left: 16px; font-size: 0.72rem; color: var(--text-muted); line-height: 1.5; font-weight: 600; }
+
+        /* Toast */
+        .bryt-toast {
+            position: fixed; top: 18px; left: 0; right: 0; margin: 0 auto; width: max-content;
+            max-width: 92%; transform: translateY(-150px); background: var(--card-bg);
+            color: var(--text-main); border: 1px solid var(--border-light);
+            padding: 12px 16px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+            display: flex; align-items: center; gap: 10px; z-index: 99999; transition: transform 0.35s ease;
+        }
+        .bryt-toast.show { transform: translateY(0); }
+        .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+        .toast-success .toast-icon { background: #16a34a; }
+        .toast-error .toast-icon { background: #dc2626; }
+        .toast-text { font-size: 0.78rem; font-weight: 700; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="bryt-toast" class="bryt-toast">
+        <div id="toast-icon-wrap" class="toast-icon"></div>
+        <div id="toast-text" class="toast-text">Message</div>
+    </div>
+
+    <header class="app-topbar">
+        <a href="/dashboard/account/index.html" class="smart-back" id="smart-back-btn" aria-label="Back">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+        </a>
+        <h1 class="page-title">Limits &amp; Verification</h1>
+    </header>
+
+    <main class="main-content">
+
+        <!-- Loading State -->
+        <div id="kyc-loading" class="card" style="text-align: center; padding: 36px 20px;">
+            <p style="margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--text-muted);">Loading your verification status...</p>
+        </div>
+
+        <div id="kyc-content" class="hidden">
+
+            <!-- Current Tier Hero Card -->
+            <section class="hero-card">
+                <div class="hero-top">
+                    <div class="hero-avatar" id="hero-avatar">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    </div>
+                    <div style="min-width: 0; flex: 1;">
+                        <h2 class="hero-name" id="hero-name">---</h2>
+                        <div class="hero-badges">
+                            <span class="tier-pill" id="hero-tier-badge">Tier 0 • Starter</span>
+                            <span class="tier-pill hidden" id="hero-status-badge"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hero-limits">
+                    <div>
+                        <div class="hero-stat-label">Daily Limit</div>
+                        <div class="hero-stat-val" id="hero-daily-limit">₦30,000</div>
+                    </div>
+                    <div>
+                        <div class="hero-stat-label">Max Wallet Balance</div>
+                        <div class="hero-stat-val" id="hero-max-balance">₦50,000</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANEL 1: TIER 1 UPGRADE (BASIC BVN + AELLA MFB) -->
+            <section id="panel-tier1" class="card hidden">
+                <h3 class="card-title">Upgrade to Tier 1 (Standard)</h3>
+                <p class="card-sub">Verify your BVN to raise your daily limit to <strong>₦100,000</strong> and generate your dedicated <strong>Aella MFB</strong> virtual account.</p>
+
+                <div id="t1-legacy-name-note" class="banner warn hidden">
+                    Your account profile needs your real legal <strong>First Name</strong> and <strong>Surname</strong> matching your BVN. Once verified, your legal name will be updated and locked.
+                </div>
+
+                <div id="t1-locked-name-note" class="banner info">
+                    Your name is locked to your registered BRYT Pay profile. Need a spelling fix? <a href="https://wa.me/2349153375488" target="_blank" rel="noopener noreferrer" style="color: var(--bryt-primary); font-weight: 800;">Contact Support</a>.
+                </div>
+
+                <div id="t1-fee-banner" class="banner info">
+                    First BVN verification is <strong>FREE (₦0)</strong>. Double-check your details match your bank BVN record — retries cost ₦50.
+                </div>
+
+                <form id="form-tier1">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="t1-first-name">First Name</label>
+                            <input type="text" id="t1-first-name" class="form-input" maxlength="35" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="t1-last-name">Surname</label>
+                            <input type="text" id="t1-last-name" class="form-input" maxlength="35" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="t1-bvn">11-Digit BVN</label>
+                        <input type="text" id="t1-bvn" class="form-input" inputmode="numeric" maxlength="11" placeholder="Enter your 11-digit BVN" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="t1-dob">Date of Birth</label>
+                            <input type="date" id="t1-dob" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="t1-gender">Gender</label>
+                            <select id="t1-gender" class="form-select" required>
+                                <option value="">Select...</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <p style="font-size: 0.68rem; color: var(--text-muted); margin: 0 0 14px 0; line-height: 1.45;">
+                        Used strictly for CBN-mandated identity verification (ages 16+). Your raw BVN is never stored on BRYT Pay.
+                    </p>
+
+                    <button type="submit" id="btn-submit-tier1" class="btn-primary">Verify BVN &amp; Upgrade to Tier 1</button>
+                </form>
+            </section>
+
+            <!-- PANEL 2A: TIER 2 STEP 1 (₦100 ONE-TIME FEE + BASIC NIN) -->
+            <section id="panel-tier2-nin" class="card hidden">
+                <h3 class="card-title">Upgrade to Tier 2 (Pro) — Step 1 of 2</h3>
+                <p class="card-sub">Verify your NIN to unlock <strong>External Bank Transfers</strong>, <strong>Airtime-to-Cash</strong>, and a <strong>₦500,000</strong> daily limit.</p>
+
+                <div class="banner info" id="t2-nin-fee-note">
+                    A one-time <strong>₦100 verification fee</strong> will be deducted from your BRYT Pay wallet to verify your NIN.
+                </div>
+
+                <form id="form-tier2-nin">
+                    <div class="form-group">
+                        <label class="form-label" for="t2-nin">11-Digit NIN</label>
+                        <input type="text" id="t2-nin" class="form-input" inputmode="numeric" maxlength="11" placeholder="Enter your 11-digit NIN" required>
+                    </div>
+
+                    <div id="t2-extra-dob-gender" class="form-row hidden">
+                        <div class="form-group">
+                            <label class="form-label" for="t2-dob">Date of Birth</label>
+                            <input type="date" id="t2-dob" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="t2-gender">Gender</label>
+                            <select id="t2-gender" class="form-select">
+                                <option value="">Select...</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-nin" class="btn-primary">Pay ₦100 &amp; Verify NIN</button>
+                </form>
+            </section>
+
+            <!-- PANEL 2B: TIER 2 STEP 2 (ADDRESS + COMPRESSED PASSPORT SELFIE) -->
+            <section id="panel-tier2-selfie" class="card hidden">
+                <h3 class="card-title">Upgrade to Tier 2 (Pro) — Step 2 of 2</h3>
+                <p class="card-sub">Your BVN and NIN are verified. Enter your address and take a clear passport-style selfie for final review.</p>
+
+                <div id="t2-rejected-banner" class="banner err hidden"></div>
+
+                <div class="banner ok">
+                    ✓ BVN Verified &nbsp;•&nbsp; ✓ NIN Verified <span id="t2-nin-last4"></span>
+                </div>
+
+                <form id="form-tier2-selfie">
+                    <div class="form-group">
+                        <label class="form-label" for="t2-address">Residential Address</label>
+                        <textarea id="t2-address" class="form-textarea" rows="2" maxlength="240" placeholder="House number, street name, city, and state" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Passport Selfie (Auto-Compressed)</label>
+                        <div class="selfie-box">
+                            <div class="passport-preview" id="passport-preview">
+                                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                            </div>
+                            <div class="selfie-meta" id="selfie-meta">Face the camera in bright light. No sunglasses or caps.</div>
+                            <input type="file" id="t2-selfie-input" accept="image/*" capture="user" class="hidden">
+                            <button type="button" id="btn-pick-selfie" class="btn-outline">Take / Upload Passport Selfie</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-submit-selfie" class="btn-primary" disabled>Submit for Tier 2 Approval</button>
+                </form>
+            </section>
+
+            <!-- PANEL 3: PENDING ADMIN REVIEW -->
+            <section id="panel-pending" class="card hidden" style="text-align: center;">
+                <div class="passport-preview" id="pending-selfie-preview" style="border-color: #f59e0b;">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </div>
+                <h3 class="card-title">Tier 2 Under Review</h3>
+                <p class="card-sub" style="margin-bottom: 12px;">Your submission has been received and will be reviewed and approved soon. Bank transfers and Airtime-to-Cash will unlock automatically once approved.</p>
+                <div class="banner warn" style="margin-bottom: 0; text-align: left;">
+                    ✓ BVN Verified &nbsp;•&nbsp; ✓ NIN Verified &nbsp;•&nbsp; ⏳ Passport Selfie Reviewing
+                </div>
+            </section>
+
+            <!-- PANEL 4: FULLY VERIFIED (TIER 2) -->
+            <section id="panel-verified" class="card hidden" style="text-align: center;">
+                <div class="banner ok" style="margin-bottom: 0;">
+                    <strong>Full KYC Verified (Tier 2 Pro)</strong><br>
+                    All BRYT Pay features including Aella MFB funding, External Bank Transfers, and Airtime-to-Cash are unlocked.
+                </div>
+            </section>
+
+            <!-- ALL 3 ACCOUNT TIERS & LIMITS -->
+            <section class="card">
+                <h3 class="card-title">Account Tiers &amp; Limits</h3>
+                <p class="card-sub">Compare limits and features across all BRYT Pay verification levels.</p>
+                <div id="tiers-list" class="tier-list"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../assets/js/supabase-client.js"></script>
+    <script src="../../assets/js/kyc.js?v=1.0"></script>
+</body>
+</html>

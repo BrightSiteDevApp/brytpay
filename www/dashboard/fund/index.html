@@ -39,587 +39,107 @@
 
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        /* Top Bar */
         .app-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 13px 18px;
-            background: var(--card-bg);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            border-bottom: 1px solid var(--border-light);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 13px 18px; background: var(--card-bg); position: sticky;
+            top: 0; z-index: 100; border-bottom: 1px solid var(--border-light);
         }
         .topbar-left { display: flex; align-items: center; gap: 12px; }
-        .smart-back {
-            color: var(--text-main);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            margin-left: -6px;
-        }
+        .smart-back { color: var(--text-main); display: flex; align-items: center; justify-content: center; text-decoration: none; width: 34px; height: 34px; border-radius: 10px; margin-left: -6px; }
         .smart-back:active { background: var(--surface-soft); }
         .page-title { font-size: 1.08rem; font-weight: 800; margin: 0; letter-spacing: -0.2px; }
-        .live-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            padding: 4px 9px;
-            border-radius: 999px;
-            background: rgba(16, 185, 129, 0.12);
-            color: #059669;
-            font-size: 0.62rem;
-            font-weight: 800;
-        }
+        .live-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 0.62rem; font-weight: 800; }
         html.dark-theme .live-chip { color: #34d399; background: rgba(16, 185, 129, 0.16); }
         .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; }
 
         .main-content { padding: 14px 18px; max-width: 500px; margin: 0 auto; }
 
-        /* Compact Balance Strip */
         .balance-strip {
-            background: var(--card-bg);
-            border: 1px solid var(--border-light);
-            border-radius: 14px;
-            padding: 12px 15px;
-            margin-bottom: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 2px 8px rgba(11, 18, 32, 0.03);
+            background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 14px;
+            padding: 12px 15px; margin-bottom: 14px; display: flex; align-items: center;
+            justify-content: space-between; box-shadow: 0 2px 8px rgba(11, 18, 32, 0.03);
         }
-        .balance-label {
-            font-size: 0.62rem;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            margin-bottom: 3px;
-        }
-        .balance-amount {
-            font-size: 1.28rem;
-            font-weight: 800;
-            letter-spacing: -0.3px;
-            line-height: 1.1;
-            font-variant-numeric: tabular-nums;
-        }
-        .balance-icon {
-            width: 36px;
-            height: 36px;
-            background: rgba(29, 94, 208, 0.1);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--bryt-primary);
-            flex-shrink: 0;
-        }
+        .balance-label { font-size: 0.62rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+        .balance-amount { font-size: 1.28rem; font-weight: 800; letter-spacing: -0.3px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+        .balance-icon { width: 36px; height: 36px; background: rgba(29, 94, 208, 0.1); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: var(--bryt-primary); flex-shrink: 0; }
 
-        /* Slim Top Aella Prompt Banner (Always visible without scrolling) */
         .aella-top-banner {
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            background: rgba(29, 94, 208, 0.06);
-            border: 1px solid rgba(29, 94, 208, 0.22);
-            border-radius: 13px;
-            padding: 10px 12px;
-            margin-bottom: 14px;
+            display: none; align-items: center; justify-content: space-between; gap: 10px;
+            background: rgba(29, 94, 208, 0.06); border: 1px solid rgba(29, 94, 208, 0.22);
+            border-radius: 13px; padding: 10px 12px; margin-bottom: 14px;
         }
-        html.dark-theme .aella-top-banner {
-            background: rgba(29, 94, 208, 0.14);
-            border-color: rgba(59, 130, 246, 0.32);
-        }
-        .aella-banner-left {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            min-width: 0;
-            flex: 1;
-        }
-        .aella-banner-icon {
-            width: 30px;
-            height: 30px;
-            border-radius: 9px;
-            background: var(--bryt-primary);
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .aella-banner-title {
-            font-size: 0.74rem;
-            font-weight: 800;
-            color: var(--text-main);
-            line-height: 1.25;
-            margin: 0 0 2px;
-        }
-        .aella-banner-desc {
-            font-size: 0.66rem;
-            font-weight: 500;
-            color: var(--text-muted);
-            line-height: 1.3;
-            margin: 0;
-        }
+        html.dark-theme .aella-top-banner { background: rgba(29, 94, 208, 0.14); border-color: rgba(59, 130, 246, 0.32); }
+        .aella-banner-left { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
+        .aella-banner-icon { width: 30px; height: 30px; border-radius: 9px; background: var(--bryt-primary); color: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .aella-banner-title { font-size: 0.74rem; font-weight: 800; color: var(--text-main); line-height: 1.25; margin: 0 0 2px; }
+        .aella-banner-desc { font-size: 0.66rem; font-weight: 500; color: var(--text-muted); line-height: 1.3; margin: 0; }
         .btn-banner-cta {
-            background: var(--bryt-primary);
-            color: #ffffff;
-            border: none;
-            border-radius: 9px;
-            padding: 8px 11px;
-            font-size: 0.7rem;
-            font-weight: 800;
-            cursor: pointer;
-            white-space: nowrap;
-            flex-shrink: 0;
-            transition: transform 0.15s, opacity 0.15s;
-        }
-        .btn-banner-cta:active { transform: scale(0.96); }
-
-        .section-caption {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 10px;
-        }
-        .section-caption-title {
-            font-size: 0.68rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.55px;
-            color: var(--text-muted);
+            background: var(--bryt-primary); color: #ffffff; border: none; border-radius: 9px;
+            padding: 8px 11px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
+            white-space: nowrap; flex-shrink: 0; text-decoration: none; display: inline-flex; align-items: center;
         }
 
-        /* Compact Fintech Account Cards */
-        .va-list-wrapper {
-            display: flex;
-            flex-direction: column;
-            gap: 11px;
-            margin-bottom: 14px;
-        }
+        .section-caption { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .section-caption-title { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.55px; color: var(--text-muted); }
 
-        .acct-card {
-            position: relative;
-            overflow: hidden;
-            border-radius: 16px;
-            padding: 13px 14px;
-        }
+        .va-list-wrapper { display: flex; flex-direction: column; gap: 11px; margin-bottom: 14px; }
+        .acct-card { position: relative; overflow: hidden; border-radius: 16px; padding: 13px 14px; }
+        .acct-card--primary { background: linear-gradient(135deg, #0D2D6E 0%, #1D5ED0 100%); color: #ffffff; box-shadow: 0 10px 22px rgba(29, 94, 208, 0.22); }
+        .acct-card--primary::before { content: ''; position: absolute; top: -32px; right: -28px; width: 108px; height: 108px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); pointer-events: none; }
+        .acct-card--secondary { background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); box-shadow: 0 3px 10px rgba(11, 18, 32, 0.03); }
 
-        /* Primary Card (Aella MFB — Sleek Deep Navy to Royal Blue) */
-        .acct-card--primary {
-            background: linear-gradient(135deg, #0D2D6E 0%, #1D5ED0 100%);
-            color: #ffffff;
-            box-shadow: 0 10px 22px rgba(29, 94, 208, 0.22);
-        }
-        .acct-card--primary::before {
-            content: '';
-            position: absolute;
-            top: -32px;
-            right: -28px;
-            width: 108px;
-            height: 108px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.08);
-            pointer-events: none;
-        }
-
-        /* Secondary Card (Clean Fintech Surface with Slim Accent Border) */
-        .acct-card--secondary {
-            background: var(--card-bg);
-            color: var(--text-main);
-            border: 1px solid var(--border-light);
-            box-shadow: 0 3px 10px rgba(11, 18, 32, 0.03);
-        }
-
-        /* Row 1: Full Bank Name (No Truncation) + Badge + Share Icon */
-        .acct-top {
-            position: relative;
-            z-index: 1;
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 10px;
-        }
-        .acct-bank-group {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex: 1;
-            min-width: 0;
-        }
-        .acct-bank-icon {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .acct-card--primary .acct-bank-icon {
-            background: rgba(255, 255, 255, 0.16);
-            color: #ffffff;
-        }
-        .acct-card--secondary .acct-bank-icon {
-            background: rgba(29, 94, 208, 0.1);
-            color: var(--bryt-primary);
-        }
-        .acct-bank-name {
-            font-size: 0.74rem;
-            font-weight: 800;
-            line-height: 1.25;
-            white-space: normal;
-            word-break: break-word;
-        }
+        .acct-top { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+        .acct-bank-group { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+        .acct-bank-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .acct-card--primary .acct-bank-icon { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+        .acct-card--secondary .acct-bank-icon { background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); }
+        .acct-bank-name { font-size: 0.74rem; font-weight: 800; line-height: 1.25; white-space: normal; word-break: break-word; }
         .acct-card--primary .acct-bank-name { color: #ffffff; }
         .acct-card--secondary .acct-bank-name { color: var(--text-main); }
 
-        .acct-top-right {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-        .acct-badge {
-            font-size: 0.56rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.45px;
-            padding: 3px 7px;
-            border-radius: 999px;
-        }
-        .acct-card--primary .acct-badge {
-            background: rgba(255, 255, 255, 0.2);
-            color: #ffffff;
-        }
-        .acct-card--secondary .acct-badge {
-            background: var(--surface-soft);
-            color: var(--text-muted);
-        }
-        .btn-icon-share {
-            width: 26px;
-            height: 26px;
-            border-radius: 8px;
-            border: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: transform 0.15s;
-        }
-        .btn-icon-share:active { transform: scale(0.92); }
-        .acct-card--primary .btn-icon-share {
-            background: rgba(255, 255, 255, 0.15);
-            color: #ffffff;
-        }
-        .acct-card--secondary .btn-icon-share {
-            background: var(--surface-soft);
-            color: var(--text-muted);
-        }
+        .acct-top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .acct-badge { font-size: 0.56rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.45px; padding: 3px 7px; border-radius: 999px; }
+        .acct-card--primary .acct-badge { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
+        .acct-card--secondary .acct-badge { background: var(--surface-soft); color: var(--text-muted); }
+        .btn-icon-share { width: 26px; height: 26px; border-radius: 8px; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+        .acct-card--primary .btn-icon-share { background: rgba(255, 255, 255, 0.15); color: #ffffff; }
+        .acct-card--secondary .btn-icon-share { background: var(--surface-soft); color: var(--text-muted); }
 
-        /* Row 2: Account Number + Inline Copy Icon Right Beside It */
-        .acct-num-row {
-            position: relative;
-            z-index: 1;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-        .acct-num-inline {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-        }
-        .acct-number {
-            font-size: 1.26rem;
-            font-weight: 800;
-            letter-spacing: 1.2px;
-            line-height: 1.1;
-            font-variant-numeric: tabular-nums;
-            user-select: text;
-        }
-        .btn-inline-copy {
-            width: 30px;
-            height: 30px;
-            border-radius: 9px;
-            border: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            flex-shrink: 0;
-            transition: transform 0.15s, background-color 0.2s, color 0.2s;
-        }
-        .btn-inline-copy:active { transform: scale(0.9); }
-        .acct-card--primary .btn-inline-copy {
-            background: rgba(255, 255, 255, 0.2);
-            color: #ffffff;
-        }
-        .acct-card--secondary .btn-inline-copy {
-            background: rgba(29, 94, 208, 0.1);
-            color: var(--bryt-primary);
-        }
-        html.dark-theme .acct-card--secondary .btn-inline-copy {
-            background: rgba(59, 130, 246, 0.18);
-            color: #60a5fa;
-        }
-        .btn-inline-copy.copied {
-            background: #10b981 !important;
-            color: #ffffff !important;
-        }
+        .acct-num-row { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+        .acct-num-inline { display: inline-flex; align-items: center; gap: 9px; }
+        .acct-number { font-size: 1.26rem; font-weight: 800; letter-spacing: 1.2px; line-height: 1.1; font-variant-numeric: tabular-nums; user-select: text; }
+        .btn-inline-copy { width: 30px; height: 30px; border-radius: 9px; border: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        .acct-card--primary .btn-inline-copy { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
+        .acct-card--secondary .btn-inline-copy { background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); }
+        html.dark-theme .acct-card--secondary .btn-inline-copy { background: rgba(59, 130, 246, 0.18); color: #60a5fa; }
+        .btn-inline-copy.copied { background: #10b981 !important; color: #ffffff !important; }
 
-        /* Row 3: Account Name + Fee Pill */
-        .acct-footer {
-            position: relative;
-            z-index: 1;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding-top: 9px;
-        }
+        .acct-footer { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 9px; }
         .acct-card--primary .acct-footer { border-top: 1px solid rgba(255, 255, 255, 0.15); }
         .acct-card--secondary .acct-footer { border-top: 1px solid var(--border-light); }
-
-        .acct-holder {
-            font-size: 0.74rem;
-            font-weight: 700;
-            min-width: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
+        .acct-holder { font-size: 0.74rem; font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .acct-card--primary .acct-holder { color: rgba(255, 255, 255, 0.92); }
         .acct-card--secondary .acct-holder { color: var(--text-muted); }
+        .acct-fee-pill { font-size: 0.63rem; font-weight: 800; padding: 3px 8px; border-radius: 7px; white-space: nowrap; flex-shrink: 0; }
+        .acct-card--primary .acct-fee-pill { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+        .acct-card--secondary .acct-fee-pill { background: rgba(29, 94, 208, 0.08); color: var(--bryt-primary); }
+        html.dark-theme .acct-card--secondary .acct-fee-pill { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
 
-        .acct-fee-pill {
-            font-size: 0.63rem;
-            font-weight: 800;
-            padding: 3px 8px;
-            border-radius: 7px;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-        .acct-card--primary .acct-fee-pill {
-            background: rgba(255, 255, 255, 0.16);
-            color: #ffffff;
-        }
-        .acct-card--secondary .acct-fee-pill {
-            background: rgba(29, 94, 208, 0.08);
-            color: var(--bryt-primary);
-        }
-        html.dark-theme .acct-card--secondary .acct-fee-pill {
-            background: rgba(59, 130, 246, 0.16);
-            color: #60a5fa;
-        }
-
-        /* Info Footnote */
-        .info-note {
-            display: flex;
-            align-items: flex-start;
-            gap: 9px;
-            padding: 11px 12px;
-            border-radius: 12px;
-            background: var(--card-bg);
-            border: 1px solid var(--border-light);
-            font-size: 0.71rem;
-            color: var(--text-muted);
-            line-height: 1.45;
-            font-weight: 500;
-        }
+        .info-note { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--border-light); font-size: 0.71rem; color: var(--text-muted); line-height: 1.45; font-weight: 500; }
         .info-note svg { flex-shrink: 0; color: var(--bryt-primary); margin-top: 1px; }
 
-        /* Fallback Unregistered Card */
-        .empty-state-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-light);
-            border-radius: 16px;
-            padding: 24px 18px;
-            text-align: center;
-        }
-        .btn-primary-action {
-            width: 100%;
-            padding: 12px 16px;
-            font-size: 0.84rem;
-            font-weight: 800;
-            border-radius: 12px;
-            background: var(--bryt-primary);
-            color: #ffffff;
-            border: none;
-            cursor: pointer;
-        }
+        .empty-state-card { background: var(--card-bg); border: 1px solid var(--border-light); border-radius: 16px; padding: 24px 18px; text-align: center; }
+        .btn-primary-action { width: 100%; padding: 12px 16px; font-size: 0.84rem; font-weight: 800; border-radius: 12px; background: var(--bryt-primary); color: #ffffff; border: none; cursor: pointer; }
         .btn-primary-action:disabled { opacity: 0.65; cursor: not-allowed; }
 
-        /* KYC Modal */
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(11, 18, 32, 0.72);
-            backdrop-filter: blur(4px);
-            z-index: 10000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            overflow-y: auto;
-        }
-        .modal-card {
-            background: var(--card-bg);
-            border-radius: 20px;
-            max-width: 400px;
-            width: 100%;
-            padding: 20px;
-            border: 1px solid var(--border-light);
-            max-height: 92vh;
-            overflow-y: auto;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
-        }
-        .modal-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 6px;
-        }
-        .modal-close-btn {
-            background: var(--surface-soft);
-            border: none;
-            cursor: pointer;
-            color: var(--text-muted);
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.9rem;
-            font-weight: 700;
-        }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .form-input, .form-select {
-            background: var(--surface-soft);
-            color: var(--text-main);
-            border: 1px solid var(--border-light);
-            padding: 10px 12px;
-            border-radius: 10px;
-            font-size: 0.84rem;
-            font-weight: 700;
-            width: 100%;
-            outline: none;
-            margin-bottom: 11px;
-        }
-        .form-input:focus, .form-select:focus { border-color: var(--bryt-primary); }
-        .form-input.input-locked {
-            opacity: 0.85;
-            cursor: not-allowed;
-            border-style: dashed;
-            color: var(--text-muted);
-            margin-bottom: 8px;
-        }
-        .form-input.input-locked:focus { border-color: var(--border-light); }
-        .form-label {
-            font-size: 0.62rem;
-            font-weight: 800;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            margin-bottom: 4px;
-            display: block;
-        }
-        .locked-name-note {
-            display: flex;
-            align-items: flex-start;
-            gap: 7px;
-            background: rgba(29, 94, 208, 0.06);
-            border: 1px solid rgba(29, 94, 208, 0.2);
-            color: var(--text-muted);
-            border-radius: 10px;
-            padding: 8px 10px;
-            font-size: 0.66rem;
-            font-weight: 600;
-            line-height: 1.4;
-            margin-bottom: 12px;
-        }
-        html.dark-theme .locked-name-note {
-            background: rgba(59, 130, 246, 0.12);
-            border-color: rgba(59, 130, 246, 0.26);
-        }
-        .locked-name-note svg { flex-shrink: 0; color: var(--bryt-primary); margin-top: 1px; }
-        .locked-name-note a { color: var(--bryt-primary); font-weight: 800; text-decoration: none; }
-        html.dark-theme .locked-name-note a { color: #60a5fa; }
-
-        .privacy-note { font-size: 0.66rem; color: var(--text-muted); line-height: 1.45; margin: 0 0 12px 0; }
-        .modal-error {
-            display: none;
-            background: rgba(220, 38, 38, 0.1);
-            color: #dc2626;
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 8px 10px;
-            border-radius: 10px;
-            margin-bottom: 12px;
-        }
-
-        /* Toast */
-        .bryt-toast {
-            position: fixed;
-            top: 20px;
-            left: 0;
-            right: 0;
-            margin: 0 auto;
-            width: max-content;
-            max-width: 90%;
-            transform: translateY(-150px);
-            background: var(--card-bg);
-            color: var(--text-main);
-            border: 1px solid var(--border-light);
-            padding: 11px 15px;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            z-index: 10001;
-            transition: transform 0.35s ease;
-        }
+        .bryt-toast { position: fixed; top: 20px; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 90%; transform: translateY(-150px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 11px 15px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16); display: flex; align-items: center; gap: 10px; z-index: 10001; transition: transform 0.35s ease; }
         .bryt-toast.show { transform: translateY(0); }
-        .toast-icon {
-            width: 20px;
-            height: 20px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #fff;
-            flex-shrink: 0;
-        }
+        .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
         .toast-success .toast-icon { background: #16a34a; }
         .toast-error .toast-icon { background: #dc2626; }
         .toast-text { font-size: 0.78rem; font-weight: 600; }
 
-        /* Bottom Nav */
-        .mobile-nav {
-            position: fixed !important;
-            bottom: 0 !important;
-            left: 0 !important;
-            right: 0 !important;
-            background: var(--card-bg) !important;
-            z-index: 9999 !important;
-            border-top: 1px solid var(--border-light) !important;
-            display: flex !important;
-            justify-content: space-around !important;
-            padding: 12px 0 10px 0 !important;
-            transition: background-color 0.25s;
-        }
+        .mobile-nav { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: var(--card-bg) !important; z-index: 9999 !important; border-top: 1px solid var(--border-light) !important; display: flex !important; justify-content: space-around !important; padding: 12px 0 10px 0 !important; transition: background-color 0.25s; }
         .mobile-nav .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #94a3b8; text-decoration: none; }
         .mobile-nav .nav-item span { font-size: 0.65rem; font-weight: 800; }
         .mobile-nav .nav-item svg { width: 22px; height: 22px; }
@@ -653,13 +173,11 @@
             </div>
         </div>
 
-        <!-- Loading State -->
         <div id="state-loading" style="text-align: center; padding: 40px 20px;">
             <div style="display: inline-block; width: 26px; height: 26px; border: 3px solid var(--border-light); border-top-color: var(--bryt-primary); border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
             <p style="font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-top: 10px;">Loading accounts...</p>
         </div>
 
-        <!-- Fallback Unregistered State -->
         <div id="state-unregistered" style="display: none;">
             <div class="empty-state-card">
                 <div style="width: 44px; height: 44px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px;">
@@ -671,20 +189,19 @@
             </div>
         </div>
 
-        <!-- Active Accounts State -->
         <div id="state-active" style="display: none;">
-            <!-- SLIM TOP AELLA PROMPT (Shown at top until Aella account is generated) -->
+            <!-- Routes directly to dedicated KYC Hub -->
             <div id="inline-upgrade-box" class="aella-top-banner">
                 <div class="aella-banner-left">
                     <div class="aella-banner-icon">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M3 10h18"/><path d="M5 6l7-3 7 3"/><path d="M4 10v11"/><path d="M20 10v11"/></svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
                     </div>
                     <div style="min-width: 0;">
                         <h4 id="upgrade-title" class="aella-banner-title">Get Aella MFB Account</h4>
-                        <p id="upgrade-desc" class="aella-banner-desc">Personal account • 1.5% fee capped at ₦500</p>
+                        <p id="upgrade-desc" class="aella-banner-desc">Verify BVN for Aella MFB &amp; ₦100k daily limit</p>
                     </div>
                 </div>
-                <button type="button" id="btn-upgrade-kyc-inline" class="btn-banner-cta">Generate</button>
+                <a href="/dashboard/kyc/index.html" id="btn-upgrade-kyc-inline" class="btn-banner-cta">Upgrade</a>
             </div>
 
             <div class="section-caption">
@@ -700,57 +217,6 @@
         </div>
     </main>
 
-    <!-- AELLA / BVN KYC MODAL -->
-    <div id="kyc-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="kyc-modal-title">
-        <div class="modal-card">
-            <div class="modal-head">
-                <h3 id="kyc-modal-title" style="font-size: 0.98rem; font-weight: 800; margin: 0;">Generate Aella MFB Account</h3>
-                <button type="button" id="modal-close" class="modal-close-btn" aria-label="Close">✕</button>
-            </div>
-            <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0 0 13px 0; line-height: 1.45;">Your account will be created under your registered legal name below. Deposit fee is <strong>1.5% capped at ₦500</strong>.</p>
-            <form id="kyc-form">
-                <div class="form-row">
-                    <div>
-                        <label class="form-label" for="kyc-first-name">First Name</label>
-                        <input type="text" id="kyc-first-name" class="form-input input-locked" readonly tabindex="-1" aria-readonly="true" required>
-                    </div>
-                    <div>
-                        <label class="form-label" for="kyc-last-name">Surname</label>
-                        <input type="text" id="kyc-last-name" class="form-input input-locked" readonly tabindex="-1" aria-readonly="true" required>
-                    </div>
-                </div>
-
-                <div id="kyc-name-lock-note" class="locked-name-note">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                    <span>Locked to your BRYT Pay profile name. Need a spelling correction? <a href="https://wa.me/2349153375488" target="_blank" rel="noopener noreferrer">Contact Support</a>.</span>
-                </div>
-
-                <label class="form-label" for="kyc-bvn">11-Digit BVN</label>
-                <input type="text" id="kyc-bvn" class="form-input" inputmode="numeric" maxlength="11" pattern="\d{11}" placeholder="Enter your 11-digit BVN" required>
-
-                <div class="form-row">
-                    <div>
-                        <label class="form-label" for="kyc-dob">Date of Birth</label>
-                        <input type="date" id="kyc-dob" class="form-input" required>
-                    </div>
-                    <div>
-                        <label class="form-label" for="kyc-gender">Gender</label>
-                        <select id="kyc-gender" class="form-select" required>
-                            <option value="">Select...</option>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                        </select>
-                    </div>
-                </div>
-
-                <p class="privacy-note">Used strictly for CBN-mandated account verification. Your BVN is never stored on BRYT Pay.</p>
-
-                <div id="modal-error" class="modal-error"></div>
-                <button type="submit" id="btn-submit-kyc" class="btn-primary-action">Verify &amp; Generate Account</button>
-            </form>
-        </div>
-    </div>
-
     <nav class="mobile-nav no-print">
         <a href="/dashboard/index.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></a>
         <a href="/dashboard/services/index.html" class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg><span>Services</span></a>
@@ -761,6 +227,6 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
-    <script src="../../assets/js/fund.js"></script>
+    <script src="../../assets/js/fund.js?v=2.0"></script>
 </body>
 </html>
