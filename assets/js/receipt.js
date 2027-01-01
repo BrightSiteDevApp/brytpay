@@ -102,6 +102,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('payvessel') || p.includes('topup');
     };
 
+    const isA2cTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return Boolean(tx.metadata && tx.metadata.a2c) || ref.startsWith('BRYT_A2C_') || s.includes('airtime to cash');
+    };
+
     const isCivilDocTx = (tx) => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || '').toLowerCase();
@@ -203,6 +209,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (isElectricityTx(tx)) return 'brytpay-logo.png';
         if (isCivilDocTx(tx)) return 'brytpay-logo1.png';
+        if (isA2cTx(tx)) return raw.includes('airtel') ? 'airtel-logo.png' : 'mtn-logo.png';
         if (raw.includes('cbt')) return 'brytcbtsim-logo.png';
         if (raw.includes('dgm')) return 'brytdgm-logo.png';
         if (isCreditTx(tx)) return 'brytpay-logo.png';
@@ -277,7 +284,23 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (pinContainer) pinContainer.style.display = 'none';
 
-        if (isCreditTx(data)) {
+        if (isA2cTx(data)) {
+            const net = (data.metadata?.network || data.provider || data.network_or_operator || 'MTN').toString().toUpperCase();
+            const airtimeSent = Number(data.metadata?.airtime_amount || 0);
+            const ratePct = Number(data.metadata?.customer_rate || 0);
+
+            displayService = `${net} AIRTIME TO CASH`;
+            displayProvider = net;
+            recipientLabel = 'Phone Number';
+            displayRecipient = data.recipient || data.metadata?.phone || 'N/A';
+
+            if (airtimeSent > 0) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Airtime Converted</div><div class="receipt-value">${escapeHtml(formatNaira(airtimeSent))}</div></div>`;
+            }
+            if (ratePct > 0) {
+                extraRowsHtml += `<div class="receipt-row"><div class="receipt-key">Payout Rate</div><div class="receipt-value">${escapeHtml(ratePct)}%</div></div>`;
+            }
+        } else if (isCreditTx(data)) {
             displayService = 'WALLET FUNDING';
             displayProvider = 'FUNDING GATEWAY';
             displayRecipient = user.email || 'Your Wallet';

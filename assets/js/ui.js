@@ -373,6 +373,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || s.includes('topup') || p.includes('paystack') || p.includes('flutterwave') || p.includes('payvessel') || p.includes('topup');
     };
 
+    const isA2cTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return Boolean(tx.metadata && tx.metadata.a2c) || ref.startsWith('BRYT_A2C_') || s.includes('airtime to cash');
+    };
+
     const isCivilDocTx = (tx) => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || '').toLowerCase();
@@ -429,7 +435,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const getCleanTitle = (tx) => {
+        if (isA2cTx(tx)) {
+            const net = (tx.metadata?.network || tx.provider || 'MTN').toString().toUpperCase();
+            return `${net} AIRTIME TO CASH`;
+        }
         if (isCreditTx(tx)) return 'WALLET FUNDING';
+
         const txType = (tx.type || '').toLowerCase();
         const srvType = (tx.service_type || '').toLowerCase();
         const provider = (tx.provider || tx.network_or_operator || '').toUpperCase();
@@ -512,6 +523,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let logoFile = null;
         if (isCivilDocTx(tx)) logoFile = 'brytpay-logo1.png';
+        else if (isA2cTx(tx)) logoFile = raw.includes('airtel') ? 'airtel-logo.png' : 'mtn-logo.png';
         else if (raw.includes('cbt')) logoFile = 'brytcbtsim-logo.png';
         else if (raw.includes('dgm')) logoFile = 'brytdgm-logo.png';
         else if (raw.includes('mtn')) logoFile = 'mtn-logo.png';
@@ -553,7 +565,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const date = new Date(tx.created_at).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const brandLogo = getTransactionIcon(tx);
             const serviceName = escapeHtml(getCleanTitle(tx));
-            const isCredit = isCreditTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
+            const isCredit = isCreditTx(tx) || isA2cTx(tx) || (tx.status || '').toLowerCase() === 'refunded';
 
             const st = (tx.status || '').toLowerCase();
             let displayStatus = 'Successful';

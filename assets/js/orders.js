@@ -39,6 +39,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         return isMetadataCredit || t === 'credit' || s.includes('fund') || s.includes('deposit') || p.includes('paystack') || p.includes('flutterwave') || p.includes('payvessel');
     };
 
+    const isA2cTx = (tx) => {
+        const s = (tx.service_type || '').toLowerCase();
+        const ref = (tx.reference || tx.external_reference || '').toUpperCase();
+        return Boolean(tx.metadata && tx.metadata.a2c) || ref.startsWith('BRYT_A2C_') || s.includes('airtime to cash');
+    };
+
     const isCivilDocTx = (tx) => {
         const s = (tx.service_type || '').toLowerCase();
         const p = (tx.provider || '').toLowerCase();
@@ -94,6 +100,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const getCleanTitle = (tx) => {
+        if (isA2cTx(tx)) {
+            const net = (tx.metadata?.network || tx.provider || 'MTN').toString().toUpperCase();
+            return `${net} AIRTIME TO CASH`;
+        }
         if (isCreditTx(tx)) return 'WALLET FUNDING';
 
         const txType = (tx.type || '').toLowerCase();
@@ -185,6 +195,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let logoFile = null;
         if (isCivilDocTx(tx)) logoFile = 'brytpay-logo1.png';
+        else if (isA2cTx(tx)) logoFile = raw.includes('airtel') ? 'airtel-logo.png' : 'mtn-logo.png';
         else if (raw.includes('mtn')) logoFile = 'mtn-logo.png';
         else if (raw.includes('airtel')) logoFile = 'airtel-logo.png';
         else if (raw.includes('glo')) logoFile = 'glo-logo.png';
@@ -222,6 +233,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const t = (tx.type || '').toLowerCase();
         const ref = (tx.reference || '').toUpperCase();
 
+        if (isA2cTx(tx)) return 'a2c';
         if (isCreditTx(tx)) return 'funding';
         if (isCivilDocTx(tx)) return 'documents';
         if (isElectricityTx(tx)) return 'electricity';
@@ -275,7 +287,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const counts = {
             education: 0, certificates: 0, documents: 0, jamb: 0,
-            airtime: 0, data: 0, electricity: 0, nin: 0, tv: 0, funding: 0, transfers: 0
+            airtime: 0, a2c: 0, data: 0, electricity: 0, nin: 0, tv: 0, funding: 0, transfers: 0
         };
 
         allTransactions.forEach(tx => {
@@ -316,7 +328,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const serviceName = escapeHtml(getCleanTitle(tx));
 
             const st = (tx.status || '').toLowerCase();
-            const isCredit = categoryCode === 'funding' || st === 'refunded';
+            const isCredit = categoryCode === 'funding' || categoryCode === 'a2c' || st === 'refunded';
             const sign = isCredit ? '+' : '-';
             const amountColor = isCredit ? '#10b981' : 'var(--text-main)';
 
