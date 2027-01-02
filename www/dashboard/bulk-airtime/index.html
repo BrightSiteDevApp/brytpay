@@ -36,7 +36,8 @@
             --border-light: #334155;
         }
 
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { width: 100%; overflow-x: hidden; }
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
@@ -54,9 +55,9 @@
         .topbar-left { display: flex; align-items: center; gap: 12px; }
         .smart-back { color: var(--text-main); display: flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
         .page-title { font-size: 1.1rem; font-weight: 800; margin: 0; }
-        .cap-pill { font-size: 0.64rem; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); }
+        .cap-pill { font-size: 0.64rem; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); white-space: nowrap; }
 
-        .main-content { padding: 16px 18px; max-width: 580px; margin: 0 auto; }
+        .main-content { padding: 16px 14px; max-width: 580px; width: 100%; margin: 0 auto; }
 
         .balance-pill {
             background: var(--card-bg); border: 1px solid var(--border-light);
@@ -65,29 +66,33 @@
         }
         .balance-label { font-size: 0.64rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
         .balance-amount { font-size: 1.35rem; font-weight: 800; line-height: 1; }
-        .balance-icon { width: 40px; height: 40px; background: rgba(29, 94, 208, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--bryt-primary); }
+        .balance-icon { width: 40px; height: 40px; background: rgba(29, 94, 208, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--bryt-primary); flex-shrink: 0; }
 
         .card {
             background: var(--card-bg); border: 1px solid var(--border-light);
             border-radius: 16px; padding: 16px; margin-bottom: 14px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            overflow: hidden;
         }
         .section-lbl {
-            display: flex; justify-content: space-between; align-items: center;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
             font-size: 0.68rem; font-weight: 800; color: var(--text-muted);
-            text-transform: uppercase; letter-spacing: 0.45px; margin-bottom: 8px;
+            text-transform: uppercase; letter-spacing: 0.45px; margin-bottom: 10px;
         }
 
         .paste-box {
-            width: 100%; padding: 12px; border: 1.5px solid var(--border-light);
-            border-radius: 12px; font-size: 0.85rem; font-weight: 600; color: var(--text-main);
-            background: var(--surface-soft); outline: none; font-family: inherit; resize: vertical;
+            width: 100% !important; padding: 12px !important; margin: 0 !important;
+            border: 1.5px solid var(--border-light) !important;
+            border-radius: 12px !important; font-size: 0.85rem !important; font-weight: 600 !important;
+            color: var(--text-main) !important; background: var(--surface-soft) !important;
+            outline: none; font-family: inherit; resize: vertical;
         }
-        .paste-box:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+        .paste-box:focus { border-color: var(--bryt-primary) !important; background: var(--card-bg) !important; }
 
         .action-row { display: flex; gap: 8px; margin-top: 10px; }
         .btn-soft {
-            flex: 1; padding: 10px 12px; border-radius: 10px;
+            flex: 1; width: auto !important; margin: 0 !important;
+            padding: 10px 12px !important; border-radius: 10px;
             border: 1.5px solid var(--border-light); background: var(--surface-soft);
             color: var(--text-main); font-size: 0.76rem; font-weight: 800;
             cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -96,47 +101,113 @@
 
         /* Same Amount Toolbar */
         .same-amt-row { display: flex; gap: 8px; align-items: center; }
-        .amt-input-wrap { position: relative; flex: 1; display: flex; align-items: center; }
-        .amt-prefix { position: absolute; left: 12px; font-weight: 800; font-size: 0.9rem; color: var(--text-main); }
+        .amt-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; }
+        .amt-prefix { position: absolute; left: 12px; font-weight: 800; font-size: 0.9rem; color: var(--text-main); pointer-events: none; z-index: 1; }
         .amt-input {
-            width: 100%; padding: 11px 12px 11px 28px; border: 1.5px solid var(--border-light);
-            border-radius: 10px; font-size: 0.9rem; font-weight: 800;
-            color: var(--text-main); background: var(--surface-soft); outline: none;
+            width: 100% !important; margin: 0 !important;
+            padding: 11px 12px 11px 28px !important; border: 1.5px solid var(--border-light) !important;
+            border-radius: 10px !important; font-size: 0.9rem !important; font-weight: 800 !important;
+            color: var(--text-main) !important; background: var(--surface-soft) !important; outline: none;
         }
-        .amt-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+        .amt-input:focus { border-color: var(--bryt-primary) !important; background: var(--card-bg) !important; }
 
-        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
         .preset-chip {
-            padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-light);
+            width: auto !important; margin: 0 !important;
+            padding: 6px 10px !important; border-radius: 8px; border: 1px solid var(--border-light);
             background: var(--surface-soft); color: var(--text-main);
             font-size: 0.72rem; font-weight: 800; cursor: pointer;
         }
         .preset-chip:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); }
 
-        /* Recipient Rows */
-        .recipient-list { display: flex; flex-direction: column; gap: 8px; }
+        /* Recipient Rows — Mobile-Safe 2-Line Layout (Zero Clipping) */
+        .recipient-list { display: flex; flex-direction: column; gap: 9px; width: 100%; }
         .rec-row {
-            display: grid; grid-template-columns: 1fr auto auto auto;
-            gap: 6px; align-items: center;
-            padding: 9px 10px; border-radius: 12px;
-            background: var(--surface-soft); border: 1px solid var(--border-light);
+            width: 100%;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+            grid-template-areas:
+                "phone phone del"
+                "net amt amt";
+            gap: 8px;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-light);
+            overflow: hidden;
         }
-        .rec-phone { font-family: monospace; font-size: 0.84rem; font-weight: 800; color: var(--text-main); }
+        .rec-phone {
+            grid-area: phone;
+            min-width: 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--text-main);
+            letter-spacing: 0.4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
         .rec-net {
-            padding: 6px 7px; border-radius: 8px; border: 1px solid var(--border-light);
-            background: var(--card-bg); color: var(--text-main);
-            font-size: 0.7rem; font-weight: 800; outline: none;
+            grid-area: net;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: 36px !important;
+            margin: 0 !important;
+            padding: 0 8px !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--border-light) !important;
+            background: var(--card-bg) !important;
+            color: var(--text-main) !important;
+            font-size: 0.76rem !important;
+            font-weight: 800 !important;
+            outline: none;
         }
         .rec-amt {
-            width: 78px; padding: 6px 8px; border-radius: 8px;
-            border: 1px solid var(--border-light); background: var(--card-bg);
-            color: var(--text-main); font-size: 0.78rem; font-weight: 800;
-            text-align: right; outline: none;
+            grid-area: amt;
+            width: 100% !important;
+            min-width: 0 !important;
+            height: 36px !important;
+            margin: 0 !important;
+            padding: 0 10px !important;
+            border-radius: 8px !important;
+            border: 1px solid var(--border-light) !important;
+            background: var(--card-bg) !important;
+            color: var(--text-main) !important;
+            font-size: 0.84rem !important;
+            font-weight: 800 !important;
+            text-align: right !important;
+            outline: none;
         }
+        .rec-net:focus, .rec-amt:focus { border-color: var(--bryt-primary) !important; }
         .rec-del {
-            width: 28px; height: 28px; border-radius: 8px; border: none;
-            background: rgba(239, 68, 68, 0.12); color: #ef4444;
-            font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            grid-area: del;
+            justify-self: end;
+            width: 28px !important;
+            min-width: 28px !important;
+            height: 28px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border-radius: 8px;
+            border: none;
+            background: rgba(239, 68, 68, 0.12);
+            color: #ef4444;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Single-line row on wider screens */
+        @media (min-width: 500px) {
+            .rec-row {
+                grid-template-columns: minmax(0, 1fr) 98px 92px 30px;
+                grid-template-areas: "phone net amt del";
+            }
         }
 
         /* Summary Box */
@@ -150,7 +221,8 @@
         .sum-row.total strong { color: #10b981; font-size: 1.04rem; font-weight: 900; }
 
         .btn-primary-full {
-            width: 100%; padding: 14px; border-radius: 12px; border: none;
+            width: 100% !important; margin: 0 !important;
+            padding: 14px !important; border-radius: 12px; border: none;
             background: var(--bryt-primary); color: #fff; font-size: 0.9rem;
             font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
         }
@@ -189,7 +261,7 @@
             padding: 10px 12px; border-radius: 10px; background: var(--surface-soft);
             border: 1px solid var(--border-light); margin-bottom: 8px; font-size: 0.78rem;
         }
-        .res-pill { font-size: 0.62rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; }
+        .res-pill { font-size: 0.62rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; flex-shrink: 0; }
         .res-pill.ok { background: rgba(16, 185, 129, 0.14); color: #16a34a; }
         .res-pill.pend { background: rgba(245, 158, 11, 0.16); color: #d97706; }
         .res-pill.fail { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
@@ -218,7 +290,7 @@
                 <div id="res-list" style="text-align: left; margin-bottom: 18px;"></div>
                 <div style="display: flex; gap: 10px;">
                     <a href="/dashboard/history/index.html" class="btn-soft" style="text-decoration: none;">View History</a>
-                    <button type="button" id="btn-new-batch" class="btn-primary-full" style="flex: 1.4; padding: 12px;">Send Another Batch</button>
+                    <button type="button" id="btn-new-batch" class="btn-primary-full" style="flex: 1.4; padding: 12px !important;">Send Another Batch</button>
                 </div>
             </div>
         </div>
@@ -230,11 +302,11 @@
             <div class="sheet-handle"></div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800;">Add Saved Contacts</h3>
-                <button type="button" id="close-beneficiaries" style="background: none; border: none; color: var(--text-muted); font-size: 1.1rem; font-weight: 800; cursor: pointer;">✕</button>
+                <button type="button" id="close-beneficiaries" style="background: none; border: none; color: var(--text-muted); font-size: 1.1rem; font-weight: 800; cursor: pointer; width: auto !important; padding: 4px !important; margin: 0 !important;">✕</button>
             </div>
-            <input type="text" id="search-beneficiary" class="paste-box" style="margin-bottom: 12px; padding: 10px 12px;" placeholder="Search saved contacts...">
+            <input type="text" id="search-beneficiary" class="paste-box" style="margin-bottom: 12px !important; padding: 10px 12px !important;" placeholder="Search saved contacts...">
             <div id="beneficiaries-list" style="flex: 1; overflow-y: auto; max-height: 42vh;"></div>
-            <button type="button" id="done-beneficiaries" class="btn-primary-full" style="margin-top: 12px; padding: 12px;">Done</button>
+            <button type="button" id="done-beneficiaries" class="btn-primary-full" style="margin-top: 12px !important; padding: 12px !important;">Done</button>
         </div>
     </div>
 
@@ -280,7 +352,7 @@
                     <span class="amt-prefix">₦</span>
                     <input type="number" id="default-amount" class="amt-input" min="50" max="50000" value="200" placeholder="200">
                 </div>
-                <button type="button" id="btn-apply-all-amt" class="btn-soft primary" style="flex: 0 0 auto; padding: 11px 14px;">Apply All</button>
+                <button type="button" id="btn-apply-all-amt" class="btn-soft primary" style="flex: 0 0 auto; padding: 11px 14px !important;">Apply All</button>
             </div>
             <div class="chip-row">
                 <button type="button" class="preset-chip" data-amt="100">₦100</button>
@@ -295,7 +367,7 @@
         <section class="card">
             <div class="section-lbl">
                 <span>3. Recipients Queue</span>
-                <button type="button" id="btn-clear-list" style="background:none; border:none; color:#ef4444; font-size:0.68rem; font-weight:800; cursor:pointer; display:none;">Clear All</button>
+                <button type="button" id="btn-clear-list" style="background:none; border:none; color:#ef4444; font-size:0.68rem; font-weight:800; cursor:pointer; display:none; width:auto !important; padding:0 !important; margin:0 !important;">Clear All</button>
             </div>
 
             <div id="recipient-list" class="recipient-list" style="margin-bottom: 14px;">
@@ -351,7 +423,7 @@
 
             <div class="pin-actions">
                 <button type="button" id="modal-cancel" class="btn-soft">Cancel</button>
-                <button type="button" id="modal-confirm" class="btn-primary-full" style="flex: 1.5; padding: 12px;" disabled>Send Now</button>
+                <button type="button" id="modal-confirm" class="btn-primary-full" style="flex: 1.5; padding: 12px !important;" disabled>Send Now</button>
             </div>
         </div>
     </div>

@@ -15,7 +15,6 @@
   <meta name="theme-color" content="#ffffff" />
   <link rel="icon" href="/favicon.ico" type="image/x-icon" />
 
-  <!-- Crisp Fintech Typography for both Studio UI & 1080p Canvas -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -227,6 +226,7 @@
       transition: 0.15s;
       font-family: inherit;
     }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn.primary { background: var(--bryt-primary); color: #fff; border-color: var(--bryt-primary); }
     .btn.success { background: #16a34a; color: #fff; border-color: #16a34a; }
     .btn.sm { padding: 6px 10px; font-size: 0.68rem; }
@@ -270,8 +270,33 @@
       resize: vertical;
     }
 
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.77rem; font-weight: 700; padding: 5px 0; gap: 10px; }
-    .toggle-row input { width: 16px; height: 16px; accent-color: var(--bryt-primary); flex-shrink: 0; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.77rem; font-weight: 700; padding: 6px 0; gap: 10px; }
+    .toggle-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--bryt-primary); flex-shrink: 0; cursor: pointer; }
+
+    /* Clean Switch for Watermark */
+    .switch-wrap { position: relative; display: inline-block; width: 42px; height: 24px; flex-shrink: 0; }
+    .switch-wrap input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: var(--border-light); border-radius: 999px; transition: 0.2s;
+    }
+    .switch-slider::before {
+      content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background-color: #ffffff; border-radius: 50%; transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+    .switch-wrap input:checked + .switch-slider { background-color: var(--bryt-primary); }
+    .switch-wrap input:checked + .switch-slider::before { transform: translateX(18px); }
+
+    .wm-slider-box {
+      margin: 4px 0 8px 0; padding: 9px 11px; border-radius: 10px;
+      background: var(--input-bg); border: 1px solid var(--border-light);
+    }
+    .wm-slider-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.68rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;
+    }
+    .wm-range { width: 100%; accent-color: var(--bryt-primary); cursor: pointer; margin: 0; }
 
     .toast {
       position: fixed; top: 18px; left: 14px; right: 14px; max-width: 420px; margin: 0 auto;
@@ -442,6 +467,23 @@
           <input type="text" id="inp-subtitle" class="input" value="Fast, affordable &amp; auto-delivered in seconds on BRYT Pay." maxlength="90" />
         </div>
 
+        <!-- Tiled Logo Watermark Switch + Visibility Slider -->
+        <div class="toggle-row" style="border-top: 1px solid var(--border-light); padding-top: 10px; margin-top: 6px;">
+          <span>BRYT Pay Background Watermark</span>
+          <label class="switch-wrap" aria-label="Toggle Background Logo Watermark">
+            <input type="checkbox" id="chk-watermark" checked />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div id="wm-slider-box" class="wm-slider-box">
+          <div class="wm-slider-head">
+            <span>Watermark Subtlety</span>
+            <strong id="wm-opacity-val" style="color: var(--bryt-primary);">5%</strong>
+          </div>
+          <input type="range" id="rng-watermark-opacity" class="wm-range" min="2" max="12" step="1" value="5" />
+        </div>
+
         <div class="toggle-row">
           <span>Show Google Play Badge (playstore.png)</span>
           <input type="checkbox" id="chk-playstore" checked />
@@ -563,6 +605,8 @@
 
       const imgCache = {};
       let darkModeBrytLogoCache = null;
+      let monoWhiteLogoCache = null;
+      let monoNavyLogoCache = null;
 
       function loadImg(file) {
         if (!file) return Promise.resolve(null);
@@ -592,9 +636,7 @@
             if (a < 15) continue;
             const isBlueAccent = b > 125 && (b - r) > 45;
             if (!isBlueAccent && r < 115 && g < 125 && b < 145) {
-              d[i] = 255;
-              d[i + 1] = 255;
-              d[i + 2] = 255;
+              d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
             }
           }
           octx.putImageData(idata, 0, 0);
@@ -605,11 +647,69 @@
         }
       }
 
+      // Build clean monochrome silhouette of brytpay-logo.png for subtle background watermarking
+      function getMonoWatermarkLogo(img, useDarkInk) {
+        if (!img) return null;
+        if (useDarkInk && monoNavyLogoCache) return monoNavyLogoCache;
+        if (!useDarkInk && monoWhiteLogoCache) return monoWhiteLogoCache;
+        try {
+          const off = document.createElement('canvas');
+          off.width = img.naturalWidth || img.width;
+          off.height = img.naturalHeight || img.height;
+          const octx = off.getContext('2d');
+          octx.drawImage(img, 0, 0);
+          octx.globalCompositeOperation = 'source-in';
+          octx.fillStyle = useDarkInk ? '#071A3A' : '#FFFFFF';
+          octx.fillRect(0, 0, off.width, off.height);
+          if (useDarkInk) monoNavyLogoCache = off;
+          else monoWhiteLogoCache = off;
+          return off;
+        } catch (_) {
+          return img;
+        }
+      }
+
+      // Tile the BRYT Pay logo diagonally in a brick pattern inside any clipped rectangle
+      function drawTiledLogoWatermark(c, logoImg, rx, ry, rw, rh, opacity, isLightSurface) {
+        if (!logoImg || opacity <= 0) return;
+        const wmImg = getMonoWatermarkLogo(logoImg, isLightSurface);
+        if (!wmImg) return;
+
+        c.save();
+        c.beginPath();
+        c.rect(rx, ry, rw, rh);
+        c.clip();
+
+        c.globalAlpha = opacity;
+        const cx = rx + rw / 2;
+        const cy = ry + rh / 2;
+        c.translate(cx, cy);
+        c.rotate(-22 * Math.PI / 180);
+
+        const aspect = (logoImg.naturalWidth || logoImg.width) / Math.max(1, (logoImg.naturalHeight || logoImg.height));
+        const tileW = 215;
+        const tileH = tileW / aspect;
+        const stepX = 300;
+        const stepY = 175;
+        const diag = Math.hypot(rw, rh) * 0.72;
+
+        let rowIdx = 0;
+        for (let y = -diag; y <= diag; y += stepY) {
+          const rowShift = (rowIdx % 2 === 1) ? stepX * 0.5 : 0;
+          for (let x = -diag - stepX; x <= diag + stepX; x += stepX) {
+            c.drawImage(wmImg, x + rowShift - tileW / 2, y - tileH / 2, tileW, tileH);
+          }
+          rowIdx++;
+        }
+
+        c.restore();
+      }
+
       function showToast(msg, type = 'success') {
         toastEl.textContent = msg;
         toastEl.className = 'toast show ' + (type === 'error' ? 'error' : 'success');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3600);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3800);
       }
 
       function fmtMoney(n) {
@@ -681,9 +781,26 @@
       const inpHeadline = document.getElementById('inp-headline');
       const inpSubtitle = document.getElementById('inp-subtitle');
       const inpWhatsapp = document.getElementById('inp-whatsapp');
+      const chkWatermark = document.getElementById('chk-watermark');
+      const wmSliderBox = document.getElementById('wm-slider-box');
+      const rngWatermarkOpacity = document.getElementById('rng-watermark-opacity');
+      const wmOpacityVal = document.getElementById('wm-opacity-val');
       const chkPlaystore = document.getElementById('chk-playstore');
       const chkWeblink = document.getElementById('chk-weblink');
       const captionEl = document.getElementById('auto-caption');
+      const downloadBtn = document.getElementById('btn-download-png');
+
+      // Detect Capacitor Android/iOS native wrapper vs regular browser
+      const isCapacitorNative = Boolean(
+        window.Capacitor &&
+        (
+          (typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+          window.Capacitor.Plugins?.Filesystem
+        )
+      );
+      if (isCapacitorNative) {
+        downloadBtn.textContent = 'Save / Share High-Res PNG';
+      }
 
       function getActiveBrandKey() {
         if (currentService === 'data') return dataNetSel.value;
@@ -703,6 +820,7 @@
         if (currentTheme === 'exec_light') {
           return {
             isLight: true,
+            boardIsLight: true,
             bg1: '#F7FAFF', bg2: '#EAF1FC',
             glow1: 'rgba(29, 94, 208, 0.12)', glow2: 'rgba(21, 159, 227, 0.10)',
             dotColor: 'rgba(29, 94, 208, 0.08)',
@@ -723,6 +841,7 @@
         if (currentTheme === 'network_hero') {
           return {
             isLight: false,
+            boardIsLight: false,
             bg1: bAccent.deep1, bg2: bAccent.deep2,
             glow1: bAccent.glow, glow2: 'rgba(255, 255, 255, 0.08)',
             dotColor: 'rgba(255, 255, 255, 0.06)',
@@ -743,6 +862,7 @@
         if (currentTheme === 'carbon_pro') {
           return {
             isLight: false,
+            boardIsLight: false,
             bg1: '#050811', bg2: '#0E172A',
             glow1: 'rgba(29, 94, 208, 0.30)', glow2: 'rgba(16, 185, 129, 0.20)',
             dotColor: 'rgba(148, 163, 184, 0.07)',
@@ -762,6 +882,7 @@
 
         return {
           isLight: false,
+          boardIsLight: true,
           bg1: '#041029', bg2: '#1246AD',
           glow1: 'rgba(21, 159, 227, 0.38)', glow2: 'rgba(29, 94, 208, 0.32)',
           dotColor: 'rgba(255, 255, 255, 0.065)',
@@ -1024,6 +1145,11 @@
         const padX = 62;
         const t = getThemeConfig();
 
+        const showWatermark = chkWatermark.checked;
+        const wmOpacity = (Number(rngWatermarkOpacity.value) || 5) / 100;
+        const footerH = isTall ? 210 : isSquare ? 156 : 176;
+        const footerY = H - footerH;
+
         const brandKey = getActiveBrandKey();
         const [brytLogo, playImg, mainBrandLogo] = await Promise.all([
           loadImg(LOGO_FILES.bryt),
@@ -1054,7 +1180,7 @@
         ctx.fillStyle = t.dotColor;
         const step = 36;
         for (let gx = 24; gx < W; gx += step) {
-          for (let gy = 24; gy < H - 170; gy += step) {
+          for (let gy = 24; gy < footerY; gy += step) {
             ctx.beginPath();
             ctx.arc(gx, gy, 1.8, 0, Math.PI * 2);
             ctx.fill();
@@ -1069,13 +1195,21 @@
         ctx.fillStyle = t.isLight ? 'rgba(29, 94, 208, 0.035)' : 'rgba(255, 255, 255, 0.03)';
         ctx.fill();
 
-        const wmText = (brandKey && BRAND_ACCENTS[brandKey]?.label) || 'BRYT PAY';
-        ctx.font = '800 210px "Sora", system-ui, sans-serif';
-        ctx.fillStyle = t.watermarkColor;
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(wmText, W + 24, H * 0.34);
+        // Only show giant text watermark when tiled logo watermark is OFF
+        if (!showWatermark) {
+          const wmText = (brandKey && BRAND_ACCENTS[brandKey]?.label) || 'BRYT PAY';
+          ctx.font = '800 210px "Sora", system-ui, sans-serif';
+          ctx.fillStyle = t.watermarkColor;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(wmText, W + 24, H * 0.34);
+        }
         ctx.restore();
+
+        // Tiled BRYT Pay Logo Watermark across entire backdrop (when toggled ON)
+        if (showWatermark && brytLogo) {
+          drawTiledLogoWatermark(ctx, brytLogo, 0, 10, W, footerY - 10, wmOpacity, t.isLight);
+        }
 
         const topBarGrad = ctx.createLinearGradient(0, 0, W, 0);
         topBarGrad.addColorStop(0, '#1D5ED0');
@@ -1191,8 +1325,6 @@
           afterHeroY += subLines.length * 33;
         }
 
-        const footerH = isTall ? 210 : isSquare ? 156 : 176;
-        const footerY = H - footerH;
         const boardTop = Math.max(afterHeroY + (isTall ? 44 : 28), showSingleEmblem ? heroY + 126 : 0);
         const boardMaxH = footerY - boardTop - (isTall ? 44 : 30);
 
@@ -1225,6 +1357,11 @@
           ctx.save();
           drawRoundRect(ctx, padX, boardY, W - padX * 2, boardH, 26);
           ctx.clip();
+
+          // Subtle logo watermark inside the rate card too (behind text, only on opaque light cards so it doesn't double-up on transparent glass)
+          if (showWatermark && brytLogo && t.boardIsLight) {
+            drawTiledLogoWatermark(ctx, brytLogo, padX, boardY + headerStripH, W - padX * 2, boardH - headerStripH, wmOpacity * 0.72, true);
+          }
 
           ctx.fillStyle = t.boardHeaderBg;
           ctx.fillRect(padX, boardY, W - padX * 2, headerStripH);
@@ -1261,7 +1398,7 @@
               const cy = boardY + headerStripH + row * rowH;
 
               if (row % 2 === 1) {
-                ctx.fillStyle = t.rowAltBg;
+                ctx.fillStyle = t.boardIsLight ? 'rgba(240, 246, 255, 0.55)' : t.rowAltBg;
                 ctx.fillRect(cx, cy, cellW, rowH);
               }
 
@@ -1367,6 +1504,14 @@
             ctx.fill();
             ctx.restore();
 
+            ctx.save();
+            drawRoundRect(ctx, x, y, cardW, cardH, 24);
+            ctx.clip();
+            if (showWatermark && brytLogo && t.boardIsLight) {
+              drawTiledLogoWatermark(ctx, brytLogo, x, y, cardW, cardH, wmOpacity * 0.68, true);
+            }
+            ctx.restore();
+
             drawRoundRect(ctx, x, y, cardW, cardH, 24);
             ctx.lineWidth = 2;
             ctx.strokeStyle = t.boardBorder;
@@ -1425,6 +1570,14 @@
             ctx.fill();
             ctx.restore();
 
+            ctx.save();
+            drawRoundRect(ctx, x, y, cardW, rateCardH, 24);
+            ctx.clip();
+            if (showWatermark && brytLogo && t.boardIsLight) {
+              drawTiledLogoWatermark(ctx, brytLogo, x, y, cardW, rateCardH, wmOpacity * 0.68, true);
+            }
+            ctx.restore();
+
             drawRoundRect(ctx, x, y, cardW, rateCardH, 24);
             ctx.lineWidth = 2;
             ctx.strokeStyle = t.boardBorder;
@@ -1460,20 +1613,24 @@
           ctx.fill();
           ctx.clip();
 
+          if (showWatermark && brytLogo && t.boardIsLight) {
+            drawTiledLogoWatermark(ctx, brytLogo, padX, tblY + headH, W - padX * 2, tblH - headH, wmOpacity * 0.72, true);
+          }
+
           ctx.fillStyle = t.boardHeaderBg;
           ctx.fillRect(padX, tblY, W - padX * 2, headH);
           ctx.fillStyle = t.boardHeaderText;
           ctx.font = '800 18px "Plus Jakarta Sans", system-ui, sans-serif';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(`AIRTIME AMOUNT`, padX + 30, tblY + headH / 2);
+          ctx.fillText('AIRTIME AMOUNT', padX + 30, tblY + headH / 2);
           ctx.textAlign = 'right';
           ctx.fillText(`INSTANT CASH (${sampleRate}%)`, W - padX - 30, tblY + headH / 2);
 
           samples.forEach((amt, idx) => {
             const ry = tblY + headH + idx * rowH;
             if (idx % 2 === 1) {
-              ctx.fillStyle = t.rowAltBg;
+              ctx.fillStyle = t.boardIsLight ? 'rgba(240, 246, 255, 0.55)' : t.rowAltBg;
               ctx.fillRect(padX, ry, W - padX * 2, rowH);
             }
             const cash = Math.round(amt * (sampleRate / 100));
@@ -1656,6 +1813,16 @@
       [inpBadge, inpHeadline, inpSubtitle, inpWhatsapp].forEach((el) => el.addEventListener('input', renderFlyer));
       [chkPlaystore, chkWeblink].forEach((el) => el.addEventListener('change', renderFlyer));
 
+      chkWatermark.addEventListener('change', () => {
+        wmSliderBox.style.display = chkWatermark.checked ? 'block' : 'none';
+        renderFlyer();
+      });
+
+      rngWatermarkOpacity.addEventListener('input', () => {
+        wmOpacityVal.textContent = `${rngWatermarkOpacity.value}%`;
+        renderFlyer();
+      });
+
       document.getElementById('btn-pick-top6').addEventListener('click', () => {
         selectableItems.forEach((it, idx) => { it.checked = idx < 6; });
         renderPickerList();
@@ -1693,13 +1860,89 @@
         showToast('Live prices synced from Supabase!');
       });
 
-      document.getElementById('btn-download-png').addEventListener('click', () => {
+      // Capacitor-Aware High-Res PNG Export (Native Filesystem + Share on Android, Blob download on Web)
+      downloadBtn.addEventListener('click', async () => {
         const slug = `${currentService}_${getActiveBrandKey() || 'all'}_${currentTheme}_${canvasW}x${canvasH}`.replace(/[^a-z0-9_]/gi, '');
-        const link = document.createElement('a');
-        link.download = `BRYTPay_Flyer_${slug}.png`;
-        link.href = canvas.toDataURL('image/png', 1.0);
-        link.click();
-        showToast('High-res 1080p flyer downloaded!');
+        const fileName = `BRYTPay_Flyer_${slug}_${Date.now().toString().slice(-4)}.png`;
+        const prevText = downloadBtn.textContent;
+
+        downloadBtn.disabled = true;
+        downloadBtn.textContent = isCapacitorNative ? 'Preparing Flyer...' : 'Downloading...';
+
+        try {
+          if (isCapacitorNative && window.Capacitor?.Plugins?.Filesystem) {
+            const base64data = canvas.toDataURL('image/png', 1.0).split(',')[1];
+            const Filesystem = window.Capacitor.Plugins.Filesystem;
+            const Share = window.Capacitor.Plugins.Share;
+
+            const savedFile = await Filesystem.writeFile({
+              path: fileName,
+              data: base64data,
+              directory: 'CACHE'
+            });
+
+            if (Share && typeof Share.share === 'function') {
+              await Share.share({
+                title: inpHeadline.value.trim() || 'BRYT Pay Flyer',
+                text: captionEl.value.trim(),
+                url: savedFile.uri,
+                dialogTitle: 'Save or Share BRYT Pay Flyer'
+              });
+              showToast('Flyer ready to save or share!');
+            } else {
+              // Fallback if Share plugin is absent: write directly to Documents folder
+              await Filesystem.writeFile({
+                path: `BRYTPay/${fileName}`,
+                data: base64data,
+                directory: 'DOCUMENTS',
+                recursive: true
+              });
+              showToast(`Saved to Documents/BRYTPay/${fileName}`);
+            }
+          } else {
+            await new Promise((resolve) => {
+              if (canvas.toBlob) {
+                canvas.toBlob((blob) => {
+                  if (!blob) {
+                    const fallbackLink = document.createElement('a');
+                    fallbackLink.download = fileName;
+                    fallbackLink.href = canvas.toDataURL('image/png', 1.0);
+                    fallbackLink.click();
+                    resolve();
+                    return;
+                  }
+                  const blobUrl = URL.createObjectURL(blob);
+                  const link = document.createElement('a');
+                  link.download = fileName;
+                  link.href = blobUrl;
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                  setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+                  resolve();
+                }, 'image/png', 1.0);
+              } else {
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = canvas.toDataURL('image/png', 1.0);
+                link.click();
+                resolve();
+              }
+            });
+            showToast('High-res 1080p flyer downloaded!');
+          }
+        } catch (err) {
+          const msg = String(err?.message || err || '').toLowerCase();
+          if (msg.includes('cancel') || msg.includes('abort')) {
+            // User dismissed Android share sheet — do not show an error
+          } else {
+            console.error('[flyer-studio] Export failed:', err);
+            showToast('Could not save flyer image. Please try again.', 'error');
+          }
+        } finally {
+          downloadBtn.disabled = false;
+          downloadBtn.textContent = prevText;
+        }
       });
 
       document.getElementById('btn-copy-caption').addEventListener('click', async () => {
