@@ -27,7 +27,6 @@
             --border-light: #f1f5f9;
         }
 
-        /* FIX: Added Dark Theme Variables to mute the borders */
         html.dark-theme {
             --bryt-navy: #ffffff;
             --bg-color: #0f172a;
@@ -71,14 +70,6 @@
         .utility-icon svg { width: 24px; height: 24px; }
         .utility-label { font-size: 0.7rem; font-weight: 700; color: var(--text-main); text-align: center; }
 
-        /* Future Feature Badge */
-        .badge-soon {
-            position: absolute; top: -8px; right: -4px; background: #e2e8f0; color: #64748b;
-            font-size: 0.55rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;
-            text-transform: uppercase; z-index: 2; border: 2px solid var(--bg-color);
-        }
-        html.dark-theme .badge-soon { background: #334155; color: #94a3b8; border-color: var(--bg-color); }
-
         /* Native Bottom Nav */
         .mobile-nav { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: var(--card-bg) !important; z-index: 9999 !important; border-top: 1px solid var(--border-light) !important; display: flex !important; justify-content: space-around !important; padding: 12px 0 10px 0 !important; transition: background 0.3s, border 0.3s; }
         .mobile-nav .nav-item { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #94a3b8; text-decoration: none; transition: color 0.2s; }
@@ -116,6 +107,12 @@
                 <div class="utility-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></div>
                 <span class="utility-label">NIN</span>
             </a>
+            <a href="/dashboard/airtime-to-cash/index.html" class="utility-item">
+                <div class="utility-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                </div>
+                <span class="utility-label">Airtime to Cash</span>
+            </a>
             <a href="/dashboard/documents/index.html" class="utility-item">
                 <div class="utility-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><circle cx="10" cy="14" r="2"></circle><path d="M14 17l2 2"></path></svg></div>
                 <span class="utility-label">Documents</span>
@@ -148,13 +145,6 @@
                 <div class="utility-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.1);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
                 <span class="utility-label">Referrals</span>
             </a>
-
-            <!-- Inactive Module -->
-            <div class="utility-item" style="opacity: 0.5; cursor: not-allowed;">
-                <span class="badge-soon">Soon</span>
-                <div class="utility-icon" style="color: #94a3b8; background: transparent;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path></svg></div>
-                <span class="utility-label">Electricity</span>
-            </div>
         </section>
     </main>
 

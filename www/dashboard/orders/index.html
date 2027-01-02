@@ -64,7 +64,7 @@
         .category-card { background: var(--card-bg); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; min-height: 90px; cursor: pointer; transition: 0.3s; text-decoration: none; border: 1px solid var(--border-light); box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
         .cat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
         .cat-count { font-size: 1.35rem; font-weight: 800; color: var(--text-main); line-height: 1; }
-        .cat-icon-wrap { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: rgba(29, 94, 208, 0.05); color: var(--bryt-primary); overflow: hidden; }
+        .cat-icon-wrap { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: rgba(29, 94, 208, 0.05); color: var(--bryt-primary); overflow: hidden; flex-shrink: 0; }
         html.dark-theme .cat-icon-wrap { background: rgba(29, 94, 208, 0.1); }
         .cat-icon-wrap svg { width: 18px; height: 18px; }
         .cat-title { font-size: 0.75rem; font-weight: 700; line-height: 1.2; color: var(--text-main); }
@@ -137,7 +137,7 @@
                 <div class="category-card" data-category="electricity">
                     <div class="cat-top">
                         <span class="cat-count" id="count-electricity">0</span>
-                        <div class="cat-icon-wrap" style="background: rgba(245, 158, 11, 0.12); color: #f59e0b;">
+                        <div class="cat-icon-wrap">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                         </div>
                     </div>
@@ -175,8 +175,8 @@
                 <div class="category-card" data-category="documents">
                     <div class="cat-top">
                         <span class="cat-count" id="count-documents">0</span>
-                        <div class="cat-icon-wrap" style="background: #ffffff; border: 1px solid var(--border-light); padding: 6px;">
-                            <img src="../../assets/img/brytpay-logo1.png" alt="BRYT Pay" style="width: 100%; height: 100%; object-fit: contain; display: block;" onerror="this.onerror=null;this.src='../../assets/img/brytpay-logo.png'">
+                        <div class="cat-icon-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><circle cx="10" cy="14" r="2"></circle><path d="M14 17l2 2"></path></svg>
                         </div>
                     </div>
                     <div class="cat-title">Official Documents</div>
@@ -191,18 +191,16 @@
                     <div class="cat-title">Education PINs</div>
                 </div>
 
+                <!-- Airtime to Cash -->
                 <div class="category-card" data-category="a2c">
-    <div class="cat-icon" style="background: rgba(16, 185, 129, 0.12); color: #10b981;">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="17 1 21 5 17 9"></polyline>
-            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
-            <polyline points="7 23 3 19 7 15"></polyline>
-            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
-        </svg>
-    </div>
-    <div class="cat-title">Airtime to Cash</div>
-    <div class="cat-count" id="count-a2c">0</div>
-</div>
+                    <div class="cat-top">
+                        <span class="cat-count" id="count-a2c">0</span>
+                        <div class="cat-icon-wrap" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+                        </div>
+                    </div>
+                    <div class="cat-title">Airtime to Cash</div>
+                </div>
 
                 <!-- Certificates -->
                 <div class="category-card" data-category="certificates">
@@ -252,7 +250,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../../assets/js/supabase-client.js"></script>
-    <script src="../../assets/js/orders.js?v=2.0"></script>
+    <script src="../../assets/js/orders.js?v=2.1"></script>
 
 </body>
 </html>
