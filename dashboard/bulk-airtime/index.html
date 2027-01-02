@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bulk Airtime — BRYT Pay</title>
+
+    <script>
+        if (localStorage.getItem('bryt_theme') === 'dark') {
+            document.documentElement.classList.add('dark-theme');
+        }
+    </script>
+
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" href="/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="../../assets/css/main.css">
+
+    <style>
+        :root {
+            --bryt-primary: #1D5ED0;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --surface-soft: #f8fafc;
+            --text-main: #0B1220;
+            --text-muted: #64748b;
+            --border-light: #e2e8f0;
+        }
+        html.dark-theme {
+            --bryt-primary: #3b82f6;
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --surface-soft: #0f172a;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-light: #334155;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding-bottom: 36px !important;
+            font-family: system-ui, -apple-system, sans-serif;
+            transition: background-color 0.25s, color 0.25s;
+        }
+
+        .app-topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 15px 18px; background: var(--card-bg); position: sticky;
+            top: 0; z-index: 100; border-bottom: 1px solid var(--border-light);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .smart-back { color: var(--text-main); display: flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
+        .page-title { font-size: 1.1rem; font-weight: 800; margin: 0; }
+        .cap-pill { font-size: 0.64rem; font-weight: 800; padding: 4px 9px; border-radius: 999px; background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); }
+
+        .main-content { padding: 16px 18px; max-width: 580px; margin: 0 auto; }
+
+        .balance-pill {
+            background: var(--card-bg); border: 1px solid var(--border-light);
+            padding: 14px 18px; border-radius: 16px; margin-bottom: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .balance-label { font-size: 0.64rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+        .balance-amount { font-size: 1.35rem; font-weight: 800; line-height: 1; }
+        .balance-icon { width: 40px; height: 40px; background: rgba(29, 94, 208, 0.1); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--bryt-primary); }
+
+        .card {
+            background: var(--card-bg); border: 1px solid var(--border-light);
+            border-radius: 16px; padding: 16px; margin-bottom: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+        }
+        .section-lbl {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 0.68rem; font-weight: 800; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.45px; margin-bottom: 8px;
+        }
+
+        .paste-box {
+            width: 100%; padding: 12px; border: 1.5px solid var(--border-light);
+            border-radius: 12px; font-size: 0.85rem; font-weight: 600; color: var(--text-main);
+            background: var(--surface-soft); outline: none; font-family: inherit; resize: vertical;
+        }
+        .paste-box:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+
+        .action-row { display: flex; gap: 8px; margin-top: 10px; }
+        .btn-soft {
+            flex: 1; padding: 10px 12px; border-radius: 10px;
+            border: 1.5px solid var(--border-light); background: var(--surface-soft);
+            color: var(--text-main); font-size: 0.76rem; font-weight: 800;
+            cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-soft.primary { border-color: rgba(29, 94, 208, 0.3); background: rgba(29, 94, 208, 0.08); color: var(--bryt-primary); }
+
+        /* Same Amount Toolbar */
+        .same-amt-row { display: flex; gap: 8px; align-items: center; }
+        .amt-input-wrap { position: relative; flex: 1; display: flex; align-items: center; }
+        .amt-prefix { position: absolute; left: 12px; font-weight: 800; font-size: 0.9rem; color: var(--text-main); }
+        .amt-input {
+            width: 100%; padding: 11px 12px 11px 28px; border: 1.5px solid var(--border-light);
+            border-radius: 10px; font-size: 0.9rem; font-weight: 800;
+            color: var(--text-main); background: var(--surface-soft); outline: none;
+        }
+        .amt-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+
+        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .preset-chip {
+            padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-light);
+            background: var(--surface-soft); color: var(--text-main);
+            font-size: 0.72rem; font-weight: 800; cursor: pointer;
+        }
+        .preset-chip:hover { border-color: var(--bryt-primary); color: var(--bryt-primary); }
+
+        /* Recipient Rows */
+        .recipient-list { display: flex; flex-direction: column; gap: 8px; }
+        .rec-row {
+            display: grid; grid-template-columns: 1fr auto auto auto;
+            gap: 6px; align-items: center;
+            padding: 9px 10px; border-radius: 12px;
+            background: var(--surface-soft); border: 1px solid var(--border-light);
+        }
+        .rec-phone { font-family: monospace; font-size: 0.84rem; font-weight: 800; color: var(--text-main); }
+        .rec-net {
+            padding: 6px 7px; border-radius: 8px; border: 1px solid var(--border-light);
+            background: var(--card-bg); color: var(--text-main);
+            font-size: 0.7rem; font-weight: 800; outline: none;
+        }
+        .rec-amt {
+            width: 78px; padding: 6px 8px; border-radius: 8px;
+            border: 1px solid var(--border-light); background: var(--card-bg);
+            color: var(--text-main); font-size: 0.78rem; font-weight: 800;
+            text-align: right; outline: none;
+        }
+        .rec-del {
+            width: 28px; height: 28px; border-radius: 8px; border: none;
+            background: rgba(239, 68, 68, 0.12); color: #ef4444;
+            font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Summary Box */
+        .summary-box {
+            background: var(--surface-soft); border: 1px solid var(--border-light);
+            border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+        }
+        .sum-row { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+        .sum-row strong { color: var(--text-main); }
+        .sum-row.total { margin-top: 8px; padding-top: 8px; margin-bottom: 0; border-top: 1px dashed var(--border-light); font-size: 0.88rem; }
+        .sum-row.total strong { color: #10b981; font-size: 1.04rem; font-weight: 900; }
+
+        .btn-primary-full {
+            width: 100%; padding: 14px; border-radius: 12px; border: none;
+            background: var(--bryt-primary); color: #fff; font-size: 0.9rem;
+            font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-primary-full:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        /* Modals & PIN Keypad */
+        .pin-modal-overlay { position: fixed; inset: 0; background: rgba(11, 18, 32, 0.92); z-index: 20000; display: none; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity 0.25s ease; }
+        .pin-modal-overlay.active { display: flex; opacity: 1; }
+        .pin-bottom-sheet { background: var(--card-bg); width: 100%; max-width: 480px; border-radius: 24px 24px 0 0; padding: 16px 20px 22px; text-align: center; transform: translateY(100%); transition: transform 0.3s ease; }
+        .pin-modal-overlay.active .pin-bottom-sheet { transform: translateY(0); }
+        .sheet-handle { width: 36px; height: 4px; background: var(--border-light); border-radius: 10px; margin: 0 auto 12px; }
+        .modal-breakdown { background: var(--surface-soft); border-radius: 12px; padding: 10px 12px; text-align: left; margin: 10px 0 12px; border: 1px solid var(--border-light); }
+        .modal-row { display: flex; justify-content: space-between; font-size: 0.76rem; margin-bottom: 6px; font-weight: 600; }
+        .modal-row:last-child { margin-bottom: 0; }
+        .pin-display { display: flex; justify-content: center; gap: 12px; margin: 10px 0 14px; }
+        .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #cbd5e1; transition: 0.2s; }
+        .pin-dot.filled { background: var(--bryt-primary); border-color: var(--bryt-primary); transform: scale(1.15); }
+        .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 16px; max-width: 260px; margin: 0 auto 12px; }
+        .keypad-btn { background: transparent; border: none; font-size: 1.35rem; font-weight: 800; color: var(--text-main); height: 48px; width: 48px; margin: 0 auto; cursor: pointer; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+        .keypad-btn:active { background: rgba(29, 94, 208, 0.12); }
+        .pin-actions { display: flex; gap: 10px; }
+
+        /* Beneficiaries Picker */
+        .ben-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border-radius: 12px; background: var(--surface-soft); border: 1px solid var(--border-light); margin-bottom: 8px; cursor: pointer; text-align: left; }
+        .ben-item.added { border-color: #10b981; background: rgba(16, 185, 129, 0.08); }
+
+        /* Results Overlay */
+        .results-overlay {
+            position: fixed; inset: 0; background: var(--bg-color); z-index: 25000;
+            display: none; flex-direction: column; overflow-y: auto; padding: 20px;
+        }
+        .results-overlay.active { display: flex; }
+        .results-inner { max-width: 520px; width: 100%; margin: 20px auto; }
+        .res-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            padding: 10px 12px; border-radius: 10px; background: var(--surface-soft);
+            border: 1px solid var(--border-light); margin-bottom: 8px; font-size: 0.78rem;
+        }
+        .res-pill { font-size: 0.62rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; }
+        .res-pill.ok { background: rgba(16, 185, 129, 0.14); color: #16a34a; }
+        .res-pill.pend { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+        .res-pill.fail { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+
+        .bryt-toast { position: fixed; top: 20px; left: 14px; right: 14px; max-width: 440px; margin: 0 auto; transform: translateY(-200px); background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light); padding: 12px 14px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.16); display: flex; align-items: flex-start; gap: 10px; z-index: 999999; transition: transform 0.35s; }
+        .bryt-toast.show { transform: translateY(0); }
+        .toast-icon { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+        .toast-success .toast-icon { background: #16a34a; }
+        .toast-error .toast-icon { background: #dc2626; }
+        .toast-text { font-size: 0.78rem; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <div id="bryt-toast" class="bryt-toast">
+        <div id="toast-icon-wrap" class="toast-icon"></div>
+        <div id="toast-text" class="toast-text">Message</div>
+    </div>
+
+    <!-- BATCH RESULTS OVERLAY -->
+    <div id="results-overlay" class="results-overlay">
+        <div class="results-inner">
+            <div class="card" style="text-align: center; padding: 24px 18px;">
+                <h2 id="res-heading" style="margin: 0 0 6px 0; font-size: 1.25rem; font-weight: 900;">Bulk Airtime Complete</h2>
+                <p id="res-sub" style="margin: 0 0 16px 0; font-size: 0.82rem; color: var(--text-muted); font-weight: 600;"></p>
+                <div id="res-list" style="text-align: left; margin-bottom: 18px;"></div>
+                <div style="display: flex; gap: 10px;">
+                    <a href="/dashboard/history/index.html" class="btn-soft" style="text-decoration: none;">View History</a>
+                    <button type="button" id="btn-new-batch" class="btn-primary-full" style="flex: 1.4; padding: 12px;">Send Another Batch</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BENEFICIARIES PICKER SHEET -->
+    <div id="beneficiaries-modal" class="pin-modal-overlay">
+        <div class="pin-bottom-sheet" style="min-height: 50vh; display: flex; flex-direction: column;">
+            <div class="sheet-handle"></div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800;">Add Saved Contacts</h3>
+                <button type="button" id="close-beneficiaries" style="background: none; border: none; color: var(--text-muted); font-size: 1.1rem; font-weight: 800; cursor: pointer;">✕</button>
+            </div>
+            <input type="text" id="search-beneficiary" class="paste-box" style="margin-bottom: 12px; padding: 10px 12px;" placeholder="Search saved contacts...">
+            <div id="beneficiaries-list" style="flex: 1; overflow-y: auto; max-height: 42vh;"></div>
+            <button type="button" id="done-beneficiaries" class="btn-primary-full" style="margin-top: 12px; padding: 12px;">Done</button>
+        </div>
+    </div>
+
+    <header class="app-topbar">
+        <div class="topbar-left">
+            <a href="/dashboard/index.html" class="smart-back" id="smart-back-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </a>
+            <h1 class="page-title">Bulk Airtime</h1>
+        </div>
+        <span class="cap-pill">Up to 15 Numbers</span>
+    </header>
+
+    <main class="main-content">
+        <div class="balance-pill">
+            <div>
+                <div class="balance-label">Wallet Balance</div>
+                <div class="balance-amount" id="user-balance">₦0.00</div>
+            </div>
+            <div class="balance-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </div>
+        </div>
+
+        <!-- STEP 1: ADD NUMBERS -->
+        <section class="card">
+            <div class="section-lbl">
+                <span>1. Paste or Pick Phone Numbers</span>
+                <span id="batch-count-label">0 / 15</span>
+            </div>
+            <textarea id="bulk-paste-input" class="paste-box" rows="3" placeholder="Paste Nigerian phone numbers separated by spaces, commas, or new lines&#10;e.g. 08031234567, 08029876543, 08051112222"></textarea>
+            <div class="action-row">
+                <button type="button" id="btn-parse-numbers" class="btn-soft primary">+ Add Numbers</button>
+                <button type="button" id="btn-open-beneficiaries" class="btn-soft">Saved Contacts</button>
+            </div>
+        </section>
+
+        <!-- STEP 2: DEFAULT AMOUNT FOR ALL -->
+        <section class="card">
+            <div class="section-lbl"><span>2. Amount Per Number (Apply to All or Edit Individually)</span></div>
+            <div class="same-amt-row">
+                <div class="amt-input-wrap">
+                    <span class="amt-prefix">₦</span>
+                    <input type="number" id="default-amount" class="amt-input" min="50" max="50000" value="200" placeholder="200">
+                </div>
+                <button type="button" id="btn-apply-all-amt" class="btn-soft primary" style="flex: 0 0 auto; padding: 11px 14px;">Apply All</button>
+            </div>
+            <div class="chip-row">
+                <button type="button" class="preset-chip" data-amt="100">₦100</button>
+                <button type="button" class="preset-chip" data-amt="200">₦200</button>
+                <button type="button" class="preset-chip" data-amt="500">₦500</button>
+                <button type="button" class="preset-chip" data-amt="1000">₦1,000</button>
+                <button type="button" class="preset-chip" data-amt="2000">₦2,000</button>
+            </div>
+        </section>
+
+        <!-- STEP 3: RECIPIENT LIST & SUMMARY -->
+        <section class="card">
+            <div class="section-lbl">
+                <span>3. Recipients Queue</span>
+                <button type="button" id="btn-clear-list" style="background:none; border:none; color:#ef4444; font-size:0.68rem; font-weight:800; cursor:pointer; display:none;">Clear All</button>
+            </div>
+
+            <div id="recipient-list" class="recipient-list" style="margin-bottom: 14px;">
+                <div style="text-align:center; padding: 18px 10px; font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">
+                    No recipients added yet. Paste numbers above or pick from Saved Contacts.
+                </div>
+            </div>
+
+            <div class="summary-box">
+                <div class="sum-row"><span>Recipients</span><strong id="sum-count">0</strong></div>
+                <div class="sum-row"><span>Total Airtime Value</span><strong id="sum-face">₦0.00</strong></div>
+                <div class="sum-row" id="sum-disc-row" style="display: none;"><span>Total Discount</span><strong id="sum-disc" style="color: #10b981;">-₦0.00</strong></div>
+                <div class="sum-row total"><span>Total Wallet Debit</span><strong id="sum-debit">₦0.00</strong></div>
+            </div>
+
+            <button type="button" id="btn-review-bulk" class="btn-primary-full" disabled>Send Bulk Airtime</button>
+        </section>
+    </main>
+
+    <!-- PIN AUTHORIZATION SHEET -->
+    <div id="pin-modal-overlay" class="pin-modal-overlay">
+        <div class="pin-bottom-sheet">
+            <div class="sheet-handle"></div>
+            <h3 style="margin: 0 0 2px 0; font-size: 1.05rem; font-weight: 800;">Authorize Bulk Airtime</h3>
+            <p style="font-size: 0.7rem; color: var(--text-muted); margin: 0;">Enter your 4-digit PIN once for the entire batch.</p>
+
+            <div class="modal-breakdown">
+                <div class="modal-row"><span style="color: var(--text-muted);">Recipients</span><strong id="modal-count">0 numbers</strong></div>
+                <div class="modal-row"><span style="color: var(--text-muted);">Airtime Value</span><strong id="modal-face">₦0.00</strong></div>
+                <div class="modal-row" style="padding-top: 8px; margin-top: 6px; border-top: 1px dashed var(--border-light);"><span style="color: var(--text-muted);">Total Debit</span><strong id="modal-debit" style="color: #10b981; font-size: 0.95rem;">₦0.00</strong></div>
+            </div>
+
+            <div class="pin-display">
+                <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+            </div>
+
+            <div class="pin-keypad">
+                <button type="button" class="keypad-btn" data-val="1">1</button>
+                <button type="button" class="keypad-btn" data-val="2">2</button>
+                <button type="button" class="keypad-btn" data-val="3">3</button>
+                <button type="button" class="keypad-btn" data-val="4">4</button>
+                <button type="button" class="keypad-btn" data-val="5">5</button>
+                <button type="button" class="keypad-btn" data-val="6">6</button>
+                <button type="button" class="keypad-btn" data-val="7">7</button>
+                <button type="button" class="keypad-btn" data-val="8">8</button>
+                <button type="button" class="keypad-btn" data-val="9">9</button>
+                <div></div>
+                <button type="button" class="keypad-btn" data-val="0">0</button>
+                <button type="button" class="keypad-btn" data-val="back">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path><line x1="18" y1="9" x2="12" y2="15"></line><line x1="12" y1="9" x2="18" y2="15"></line></svg>
+                </button>
+            </div>
+
+            <div class="pin-actions">
+                <button type="button" id="modal-cancel" class="btn-soft">Cancel</button>
+                <button type="button" id="modal-confirm" class="btn-primary-full" style="flex: 1.5; padding: 12px;" disabled>Send Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../assets/js/supabase-client.js"></script>
+    <script src="../../assets/js/bulk-airtime.js?v=1.0"></script>
+</body>
+</html>

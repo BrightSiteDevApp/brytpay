@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- Ultra SEO -->
-    <title>Buy Cheap SME & CG Data Bundles | BRYT Pay</title>
-    <meta name="title" content="Buy Cheap SME & CG Data Bundles | BRYT Pay">
+    <title>Buy Cheap SME &amp; CG Data Bundles | BRYT Pay</title>
+    <meta name="title" content="Buy Cheap SME &amp; CG Data Bundles | BRYT Pay">
     <meta name="description" content="Buy affordable SME, Corporate Gifting (CG), and Direct Data plans for MTN, Glo, Airtel, and 9mobile instantly. Real pricing directly connected to networks.">
     <meta name="keywords" content="buy data online, cheap SME data, MTN data, Glo data bundle, Airtel data plan, 9mobile data, BRYT Pay data">
     <meta name="robots" content="index, follow">
@@ -34,7 +34,7 @@
             padding: 0 !important;
             background-color: var(--bg-light) !important;
             color: var(--text-main);
-            font-family: 'Sora', sans-serif;
+            font-family: 'Sora', system-ui, -apple-system, sans-serif;
             overflow-x: hidden;
         }
         section { padding: 64px 20px; }
@@ -44,12 +44,12 @@
         body.landing-page .section-header {
             display: block !important;
             text-align: center;
-            margin-bottom: 40px;
-            max-width: 600px;
+            margin-bottom: 32px;
+            max-width: 640px;
             margin-inline: auto;
         }
-        body.landing-page .section-header h2 { font-size: 1.9rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 12px; letter-spacing: -0.5px; }
-        body.landing-page .section-header p { font-size: 0.98rem; color: var(--text-muted); line-height: 1.6; }
+        body.landing-page .section-header h2 { font-size: 1.9rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 10px; letter-spacing: -0.5px; }
+        body.landing-page .section-header p { font-size: 0.98rem; color: var(--text-muted); line-height: 1.6; margin: 0; }
         
         /* Transparent Header -> Frosted Glass on Scroll -> Solid White when Menu Open */
         body.landing-page header#navbar.bryt-header {
@@ -133,7 +133,6 @@
         .btn-nav-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(29, 94, 208, 0.35); }
         .mobile-toggle { display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: var(--bryt-navy); cursor: pointer; padding: 6px; }
         
-        /* Flush Mobile Drawer */
         .mobile-menu {
             position: absolute;
             top: 100%;
@@ -170,18 +169,112 @@
         .desktop-phone-img { width: 100%; max-width: 280px; height: auto; position: relative; z-index: 2; border-radius: 36px; transform: rotate(-2deg); transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px rgba(7, 26, 58, 0.15); }
         .desktop-phone-img:hover { transform: rotate(0deg) translateY(-10px) scale(1.02); box-shadow: 0 30px 60px rgba(7, 26, 58, 0.2); }
 
-        .pricing-grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1100px; margin: 0 auto; }
-        .price-card { background: #FFFFFF; padding: 24px; border-radius: 14px; border: 1px solid #E2E8F0; transition: 0.25s ease; display: flex; flex-direction: column; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
-        .price-card:hover { border-color: var(--bryt-primary); box-shadow: 0 10px 25px rgba(7, 26, 58, 0.08); transform: translateY(-4px); }
-        .net-logo { width: 56px; height: 56px; object-fit: contain; margin: 0 auto 16px; border-radius: 50%; padding: 4px; border: 1px solid #f1f5f9; }
-        .price-card h3 { font-size: 1.1rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 16px; }
-        
-        .plan-list { list-style: none; padding: 0; margin: 0 0 20px; text-align: left; }
-        .plan-list li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
-        .plan-list li span { color: var(--bryt-primary); font-weight: 800; }
-        
-        .btn-buy { background: #eff6ff; color: var(--bryt-primary); padding: 12px; border-radius: 8px; text-decoration: none !important; font-weight: 800; font-size: 0.85rem; transition: 0.2s; width: 100%; display: block; border: 1px solid #bfdbfe; }
-        .btn-buy:hover { background: var(--bryt-primary); color: #fff; border-color: var(--bryt-primary); }
+        /* Live Pricing Explorer */
+        .live-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(16, 185, 129, 0.12); color: #059669;
+            font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+            padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+        }
+        .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+
+        .explorer-shell {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 8px 30px rgba(7, 26, 58, 0.05);
+        }
+
+        .net-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .net-tab {
+            display: flex; align-items: center; justify-content: center; gap: 9px;
+            padding: 12px 14px; border-radius: 12px;
+            border: 1.5px solid #e2e8f0; background: #f8fafc;
+            color: var(--bryt-navy); font-weight: 800; font-size: 0.88rem;
+            cursor: pointer; transition: 0.2s; font-family: inherit;
+        }
+        .net-tab img { width: 26px; height: 26px; border-radius: 50%; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; }
+        .net-tab .tab-count {
+            font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+            background: #e2e8f0; color: #475569;
+        }
+        .net-tab.active {
+            border-color: var(--bryt-primary);
+            background: rgba(29, 94, 208, 0.07);
+            color: var(--bryt-primary);
+        }
+        .net-tab.active .tab-count { background: var(--bryt-primary); color: #ffffff; }
+
+        .filter-toolbar {
+            display: flex; flex-direction: column; gap: 12px;
+            margin-bottom: 18px; padding-bottom: 16px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .type-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .type-chip {
+            border: 1px solid #cbd5e1; background: #ffffff; color: #475569;
+            padding: 7px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+            cursor: pointer; transition: 0.2s; font-family: inherit;
+        }
+        .type-chip.active { background: var(--bryt-primary); border-color: var(--bryt-primary); color: #ffffff; }
+
+        .plan-search {
+            width: 100%; max-width: 320px; padding: 10px 14px;
+            border: 1.5px solid #e2e8f0; border-radius: 10px;
+            font-size: 0.85rem; font-weight: 600; color: var(--bryt-navy);
+            background: #f8fafc; outline: none; box-sizing: border-box; font-family: inherit;
+        }
+        .plan-search:focus { border-color: var(--bryt-primary); background: #ffffff; }
+
+        .plans-summary {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+            font-size: 0.78rem; color: #64748b; font-weight: 600; margin-bottom: 14px;
+        }
+
+        .live-plans-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        .live-plan-card {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 14px 16px; border-radius: 12px;
+            border: 1px solid #e2e8f0; background: #f8fafc;
+            transition: 0.2s;
+        }
+        .live-plan-card:hover {
+            border-color: var(--bryt-primary);
+            background: #ffffff;
+            box-shadow: 0 6px 18px rgba(29, 94, 208, 0.08);
+            transform: translateY(-2px);
+        }
+        .plan-left { min-width: 0; flex: 1; }
+        .plan-size { font-size: 0.96rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 4px; word-break: break-word; }
+        .plan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; color: #64748b; }
+        .plan-type-tag {
+            font-size: 0.64rem; font-weight: 800; text-transform: uppercase;
+            padding: 2px 7px; border-radius: 6px;
+            background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary);
+        }
+        .plan-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+        .plan-price { font-size: 1.05rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+        .plan-buy-link {
+            font-size: 0.72rem; font-weight: 800; color: var(--bryt-primary);
+            text-decoration: none !important; padding: 4px 10px; border-radius: 7px;
+            background: #eff6ff; border: 1px solid #bfdbfe; transition: 0.2s;
+        }
+        .plan-buy-link:hover { background: var(--bryt-primary); color: #ffffff; border-color: var(--bryt-primary); }
+
+        .plans-state-box {
+            grid-column: 1 / -1; text-align: center; padding: 42px 16px;
+            color: #64748b; font-size: 0.9rem; font-weight: 600;
+        }
 
         .final-cta { text-align: center; padding: 80px 20px; background: var(--surface-white); }
         .final-cta h2 { font-size: 2rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 16px; letter-spacing: -0.5px; }
@@ -202,7 +295,11 @@
         .footer-legal-inner .footer-bottom { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: #94a3b8; text-align: left; }
         .regulatory-text { color: #64748b; font-size: 0.85rem; line-height: 1.6; max-width: 750px; margin: 0; }
 
-        @media (min-width: 600px) { .pricing-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 640px) {
+            .net-tabs { grid-template-columns: repeat(4, 1fr); }
+            .live-plans-grid { grid-template-columns: repeat(2, 1fr); }
+            .filter-toolbar { flex-direction: row; justify-content: space-between; align-items: center; }
+        }
         @media (min-width: 900px) {
             .nav-links { display: flex; }
             .mobile-toggle, .mobile-menu { display: none !important; }
@@ -212,7 +309,7 @@
             .hero-container { grid-template-columns: 1fr 1fr; text-align: left; }
             .hero-content p { margin: 0 0 28px 0; }
             .hero-content h1 { font-size: 3.3rem; }
-            .pricing-grid { grid-template-columns: repeat(4, 1fr); }
+            .live-plans-grid { grid-template-columns: repeat(3, 1fr); }
             .footer-legal-inner .footer-bottom { flex-direction: row; justify-content: flex-start; gap: 32px; }
         }
     </style>
@@ -252,7 +349,7 @@
         <div class="hero-container">
             <div class="hero-content">
                 <h1>Ultra-Fast, <span class="text-gradient">Cheap Data.</span></h1>
-                <p>Buy highly affordable SME, Corporate Gifting, and Direct Data plans across all major Nigerian networks. Auto-connected directly to telecom gateways for 1-second delivery.</p>
+                <p>Buy highly affordable SME, Corporate Gifting, Data Share, and Direct Data plans across all major Nigerian networks. Auto-synced with live telecom pricing for instant delivery.</p>
                 <a href="/auth/signup.html" class="btn-nav-primary" style="font-size: 1rem; padding: 14px 28px;">Top Up Data</a>
             </div>
             <div class="hero-visual">
@@ -261,60 +358,53 @@
         </div>
     </section>
 
-    <section style="background: var(--bg-light);">
+    <section id="live-pricing" style="background: var(--bg-light);">
         <div class="container">
             <div class="section-header">
-                <h2>Our Data Pricing</h2>
-                <p>Transparent, wholesale pricing applied to your dashboard automatically.</p>
+                <div class="live-badge"><span class="live-dot"></span> Live Synced Pricing</div>
+                <h2>All Data Plans &amp; Current Prices</h2>
+                <p>Real-time pricing synced directly from our dashboard—no account required to browse.</p>
             </div>
-            
-            <div class="pricing-grid">
-                <div class="price-card">
-                    <img src="../../assets/img/mtn-logo.png" alt="MTN" class="net-logo">
-                    <h3>MTN SME</h3>
-                    <ul class="plan-list">
-                        <li>1.0 GB <span>₦599</span></li>
-                        <li>2.0 GB <span>₦1,208</span></li>
-                        <li>3.0 GB <span>₦1,439</span></li>
-                        <li>5.0 GB <span>₦2,153</span></li>
-                    </ul>
-                    <a href="/auth/login.html" class="btn-buy">Buy MTN Data</a>
-                </div>
-                
-                <div class="price-card">
-                    <img src="../../assets/img/airtel-logo.png" alt="Airtel" class="net-logo">
-                    <h3>Airtel CG</h3>
-                    <ul class="plan-list">
-                        <li>1.0 GB <span>₦525</span></li>
-                        <li>2.0 GB <span>₦840</span></li>
-                        <li>5.0 GB <span>₦1,565</span></li>
-                        <li>10.0 GB <span>₦2,058</span></li>
-                    </ul>
-                    <a href="/auth/login.html" class="btn-buy">Buy Airtel Data</a>
+
+            <div class="explorer-shell">
+                <!-- Network Tabs -->
+                <div class="net-tabs" id="public-net-tabs">
+                    <button type="button" class="net-tab active" data-network="mtn">
+                        <img src="../../assets/img/mtn-logo.png" alt="MTN">
+                        <span>MTN</span>
+                        <span class="tab-count" id="tab-count-mtn">0</span>
+                    </button>
+                    <button type="button" class="net-tab" data-network="airtel">
+                        <img src="../../assets/img/airtel-logo.png" alt="Airtel">
+                        <span>Airtel</span>
+                        <span class="tab-count" id="tab-count-airtel">0</span>
+                    </button>
+                    <button type="button" class="net-tab" data-network="glo">
+                        <img src="../../assets/img/glo-logo.png" alt="Glo">
+                        <span>Glo</span>
+                        <span class="tab-count" id="tab-count-glo">0</span>
+                    </button>
+                    <button type="button" class="net-tab" data-network="9mobile">
+                        <img src="../../assets/img/9mob-logo.png" alt="9mobile">
+                        <span>9mobile</span>
+                        <span class="tab-count" id="tab-count-9mobile">0</span>
+                    </button>
                 </div>
 
-                <div class="price-card">
-                    <img src="../../assets/img/glo-logo.png" alt="Glo" class="net-logo">
-                    <h3>Glo CG</h3>
-                    <ul class="plan-list">
-                        <li>1.0 GB <span>₦263</span></li>
-                        <li>2.0 GB <span>₦447</span></li>
-                        <li>5.0 GB <span>₦893</span></li>
-                        <li>10.0 GB <span>₦1,365</span></li>
-                    </ul>
-                    <a href="/auth/login.html" class="btn-buy">Buy Glo Data</a>
+                <!-- Data Type Filter + Search -->
+                <div class="filter-toolbar">
+                    <div class="type-chips" id="public-type-chips"></div>
+                    <input type="search" id="public-plan-search" class="plan-search" placeholder="Search plan size or validity (e.g. 1GB, 30 days)..." />
                 </div>
 
-                <div class="price-card">
-                    <img src="../../assets/img/9mob-logo.png" alt="9Mobile" class="net-logo">
-                    <h3>9Mobile</h3>
-                    <ul class="plan-list">
-                        <li>1.0 GB <span>₦160</span></li>
-                        <li>2.0 GB <span>₦320</span></li>
-                        <li>3.0 GB <span>₦480</span></li>
-                        <li>5.0 GB <span>₦800</span></li>
-                    </ul>
-                    <a href="/auth/login.html" class="btn-buy">Buy 9Mobile Data</a>
+                <div class="plans-summary">
+                    <span id="plans-count-label">Loading live plans...</span>
+                    <a href="/auth/login.html?redirect=/dashboard/data/index.html" style="color: var(--bryt-primary); font-weight: 800; text-decoration: none;">Sign in to purchase &rarr;</a>
+                </div>
+
+                <!-- All Plans Grid -->
+                <div class="live-plans-grid" id="public-plans-grid">
+                    <div class="plans-state-box">Fetching live data prices...</div>
                 </div>
             </div>
         </div>
@@ -363,7 +453,7 @@
             <div class="footer-regulatory-watermark">BRYT</div>
             <div class="footer-legal-inner">
                 <div class="footer-bottom">
-                    <span>&copy; <span id="footer-year">2026</span> BRYT Pay. All rights reserved.</span>
+                    <span>&copy; <span id="footer-year">2027</span> BRYT Pay. All rights reserved.</span>
                     <span>A product of <a href="https://bryttechnologies.name.ng" target="_blank" rel="noopener" style="color: var(--bryt-accent); text-decoration: none;">BRYT Technologies</a></span>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -378,6 +468,8 @@
         </div>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../assets/js/supabase-client.js"></script>
     <script>
         document.getElementById('footer-year').textContent = String(new Date().getFullYear());
         const nav = document.getElementById('navbar');
@@ -395,6 +487,179 @@
         document.querySelectorAll('.mobile-link').forEach(link => link.addEventListener('click', closeMobileMenu));
         window.addEventListener('resize', () => { if (window.innerWidth >= 900) closeMobileMenu(); });
         window.addEventListener('scroll', () => { nav.classList.toggle('scrolled', window.scrollY > 24); });
+
+        // Live Public Data Pricing Explorer (No Sign-In Required)
+        document.addEventListener('DOMContentLoaded', async () => {
+            const TYPE_ORDER = ['SME', 'DATA SHARE', 'CORPORATE GIFTING', 'AWOOF', 'GIFTING', 'SOCIAL BUNDLE', 'BROADBAND'];
+            const TYPE_LABELS = {
+                'SME': 'SME',
+                'DATA SHARE': 'Data Share',
+                'CORPORATE GIFTING': 'Corporate Gifting',
+                'AWOOF': 'Awoof',
+                'GIFTING': 'Gifting',
+                'SOCIAL BUNDLE': 'Social Bundle',
+                'BROADBAND': 'Broadband'
+            };
+
+            const fmtType = (t) => {
+                const up = String(t || '').trim().toUpperCase();
+                return Object.hasOwn(TYPE_LABELS, up) ? TYPE_LABELS[up] : up.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+            };
+
+            let allPlans = [];
+            let activeNet = 'mtn';
+            let activeType = 'ALL';
+            let searchTerm = '';
+
+            const gridEl = document.getElementById('public-plans-grid');
+            const chipsEl = document.getElementById('public-type-chips');
+            const searchEl = document.getElementById('public-plan-search');
+            const countLabelEl = document.getElementById('plans-count-label');
+
+            function updateNetworkCounts() {
+                ['mtn', 'airtel', 'glo', '9mobile'].forEach((net) => {
+                    const el = document.getElementById(`tab-count-${net}`);
+                    if (el) el.textContent = String(allPlans.filter((p) => p.network === net).length);
+                });
+            }
+
+            function renderTypeChips() {
+                chipsEl.textContent = '';
+                const netPlans = allPlans.filter((p) => p.network === activeNet);
+                const types = Array.from(new Set(netPlans.map((p) => p.data_type))).sort((a, b) => {
+                    const ia = TYPE_ORDER.indexOf(a);
+                    const ib = TYPE_ORDER.indexOf(b);
+                    if (ia !== -1 && ib !== -1) return ia - ib;
+                    if (ia !== -1) return -1;
+                    if (ib !== -1) return 1;
+                    return a.localeCompare(b);
+                });
+
+                if (activeType !== 'ALL' && !types.includes(activeType)) activeType = 'ALL';
+
+                const makeChip = (key, label) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'type-chip' + (activeType === key ? ' active' : '');
+                    btn.textContent = label;
+                    btn.addEventListener('click', () => {
+                        activeType = key;
+                        chipsEl.querySelectorAll('.type-chip').forEach((c) => c.classList.remove('active'));
+                        btn.classList.add('active');
+                        renderPlans();
+                    });
+                    chipsEl.appendChild(btn);
+                };
+
+                makeChip('ALL', `All (${netPlans.length})`);
+                types.forEach((t) => {
+                    const cnt = netPlans.filter((p) => p.data_type === t).length;
+                    makeChip(t, `${fmtType(t)} (${cnt})`);
+                });
+            }
+
+            function renderPlans() {
+                gridEl.textContent = '';
+                const filtered = allPlans.filter((p) => {
+                    if (p.network !== activeNet) return false;
+                    if (activeType !== 'ALL' && p.data_type !== activeType) return false;
+                    if (searchTerm) {
+                        const hay = `${p.plan_name} ${p.data_type} ${p.validity} ${p.sell_price}`.toLowerCase();
+                        if (!hay.includes(searchTerm)) return false;
+                    }
+                    return true;
+                });
+
+                countLabelEl.textContent = `Showing ${filtered.length} active ${activeNet.toUpperCase()} data plan${filtered.length === 1 ? '' : 's'}`;
+
+                if (filtered.length === 0) {
+                    const box = document.createElement('div');
+                    box.className = 'plans-state-box';
+                    box.textContent = searchTerm
+                        ? `No ${activeNet.toUpperCase()} plans matched "${searchTerm}".`
+                        : `No active ${activeNet.toUpperCase()} plans available right now.`;
+                    gridEl.appendChild(box);
+                    return;
+                }
+
+                filtered.forEach((p) => {
+                    const card = document.createElement('div');
+                    card.className = 'live-plan-card';
+
+                    const left = document.createElement('div');
+                    left.className = 'plan-left';
+
+                    const sizeEl = document.createElement('div');
+                    sizeEl.className = 'plan-size';
+                    sizeEl.textContent = p.plan_name;
+
+                    const meta = document.createElement('div');
+                    meta.className = 'plan-meta';
+
+                    const tag = document.createElement('span');
+                    tag.className = 'plan-type-tag';
+                    tag.textContent = fmtType(p.data_type);
+                    meta.appendChild(tag);
+
+                    if (p.validity) {
+                        const val = document.createElement('span');
+                        val.textContent = p.validity;
+                        meta.appendChild(val);
+                    }
+
+                    left.append(sizeEl, meta);
+
+                    const right = document.createElement('div');
+                    right.className = 'plan-right';
+
+                    const priceEl = document.createElement('div');
+                    priceEl.className = 'plan-price';
+                    priceEl.textContent = `₦${Number(p.sell_price || 0).toLocaleString('en-NG')}`;
+
+                    const buyLink = document.createElement('a');
+                    buyLink.className = 'plan-buy-link';
+                    buyLink.href = '/auth/login.html?redirect=/dashboard/data/index.html';
+                    buyLink.textContent = 'Buy Now';
+
+                    right.append(priceEl, buyLink);
+                    card.append(left, right);
+                    gridEl.appendChild(card);
+                });
+            }
+
+            document.querySelectorAll('#public-net-tabs .net-tab').forEach((tab) => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('#public-net-tabs .net-tab').forEach((t) => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    activeNet = tab.getAttribute('data-network') || 'mtn';
+                    activeType = 'ALL';
+                    renderTypeChips();
+                    renderPlans();
+                });
+            });
+
+            searchEl.addEventListener('input', (e) => {
+                searchTerm = e.target.value.trim().toLowerCase();
+                renderPlans();
+            });
+
+            try {
+                const { data, error } = await window.db.rpc('get_public_data_plans');
+                if (error) throw error;
+                allPlans = Array.isArray(data) ? data : [];
+                updateNetworkCounts();
+                renderTypeChips();
+                renderPlans();
+            } catch (err) {
+                console.error('[public-data] Failed to fetch plans:', err);
+                countLabelEl.textContent = 'Unable to load live prices right now.';
+                gridEl.textContent = '';
+                const errBox = document.createElement('div');
+                errBox.className = 'plans-state-box';
+                errBox.textContent = 'Could not connect to live pricing. Please refresh the page.';
+                gridEl.appendChild(errBox);
+            }
+        });
     </script>
 </body>
 </html>
