@@ -10,6 +10,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     ];
     const TEST_OTP = '123456';
 
+    const PENDING_SIGNUP_KEY = 'bryt_pending_signup_v1';
+    const PENDING_SIGNUP_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+
     const PWD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     const SINGLE_NAME_REGEX = /^[A-Za-z][A-Za-z'-]{1,34}$/;
@@ -25,6 +28,151 @@ document.addEventListener('DOMContentLoaded', async () => {
         return cleaned
             .toLowerCase()
             .replace(/(^|['-])([a-z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+    };
+
+    // Persist pending signup across mobile tab refreshes (2-hour TTL)
+    const savePendingSignup = (data) => {
+        try {
+            localStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify({
+                email: data.email || '',
+                name: data.name || '',
+                phone: data.phone || '',
+                refcode: data.refcode || '',
+                expiresAt: Date.now() + PENDING_SIGNUP_TTL_MS
+            }));
+        } catch (_) {}
+        sessionStorage.setItem('bryt_pending_email', data.email || '');
+        sessionStorage.setItem('bryt_pending_name', data.name || '');
+        sessionStorage.setItem('bryt_pending_phone', data.phone || '');
+        sessionStorage.setItem('bryt_pending_refcode', data.refcode || '');
+    };
+
+    const getPendingSignup = () => {
+        try {
+            const raw = localStorage.getItem(PENDING_SIGNUP_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.email && Number(parsed.expiresAt || 0) > Date.now()) {
+                    return parsed;
+                }
+                localStorage.removeItem(PENDING_SIGNUP_KEY);
+            }
+        } catch (_) {}
+        const fallbackEmail = sessionStorage.getItem('bryt_pending_email');
+        if (fallbackEmail) {
+            return {
+                email: fallbackEmail,
+                name: sessionStorage.getItem('bryt_pending_name') || '',
+                phone: sessionStorage.getItem('bryt_pending_phone') || '',
+                refcode: sessionStorage.getItem('bryt_pending_refcode') || ''
+            };
+        }
+        return null;
+    };
+
+    const clearPendingSignup = () => {
+        try { localStorage.removeItem(PENDING_SIGNUP_KEY); } catch (_) {}
+        sessionStorage.removeItem('bryt_pending_email');
+        sessionStorage.removeItem('bryt_pending_name');
+        sessionStorage.removeItem('bryt_pending_phone');
+        sessionStorage.removeItem('bryt_pending_refcode');
+    };
+
+    // Idempotent onboarding completion (works whether verified from signup.html OR rescued from login.html)
+    const completeAccountSetup = async (user, fallbackInfo = {}) => {
+        const stored = getPendingSignup();
+        const emailMatchesStored = stored && stored.email && stored.email.toLowerCase() === String(user.email || '').toLowerCase();
+
+        const secureFullName =
+            fallbackInfo.name ||
+            (emailMatchesStored ? stored.name : '') ||
+            user.user_metadata?.full_name ||
+            '';
+        const securePhone =
+            fallbackInfo.phone ||
+            (emailMatchesStored ? stored.phone : '') ||
+            user.user_metadata?.phone_number ||
+            '';
+        const secureRefCode =
+            fallbackInfo.refcode ||
+            (emailMatchesStored ? stored.refcode : '') ||
+            '';
+
+        try {
+            const updatePayload = { email: user.email };
+            if (secureFullName) updatePayload.full_name = secureFullName;
+            if (securePhone) updatePayload.phone_number = securePhone;
+
+            const { data: updatedRows, error: profileError } = await window.db
+                .from('profiles')
+                .update(updatePayload)
+                .eq('id', user.id)
+                .select();
+
+            if (!profileError && (!updatedRows || updatedRows.length === 0)) {
+                await window.db.from('profiles').insert({
+                    id: user.id,
+                    full_name: secureFullName,
+                    phone_number: securePhone,
+                    email: user.email
+                });
+            }
+
+            // ignoreDuplicates avoids triggering UPDATE under hardened INSERT-only wallet RLS
+            await window.db
+                .from('wallets')
+                .upsert({ user_id: user.id, balance: 0.00 }, { onConflict: 'user_id', ignoreDuplicates: true });
+
+            window.db.functions.invoke('send-welcome-email', { body: {} }).catch(() => {});
+
+            if (secureRefCode && secureRefCode.length === 4) {
+                try {
+                    await window.db.rpc('link_referral', {
+                        p_ref_code: secureRefCode,
+                        p_referred_id: user.id,
+                        p_referred_name: secureFullName
+                    });
+                } catch (_) {}
+            }
+
+            try {
+                await window.db.functions.invoke('reserve-virtual-account', {
+                    body: { action: 'reserve_basic', phoneNumber: securePhone }
+                });
+            } catch (_) {}
+        } catch (_) {}
+
+        clearPendingSignup();
+    };
+
+    const startResendCooldown = (btn, seconds = 60) => {
+        if (!btn) return;
+        if (btn._cooldownTimer) clearInterval(btn._cooldownTimer);
+        let left = seconds;
+        btn.disabled = true;
+        btn.textContent = `Resend code in ${left}s`;
+        btn._cooldownTimer = setInterval(() => {
+            left--;
+            if (left <= 0) {
+                clearInterval(btn._cooldownTimer);
+                btn._cooldownTimer = null;
+                btn.disabled = false;
+                btn.textContent = "Didn't get a code? Resend";
+            } else {
+                btn.textContent = `Resend code in ${left}s`;
+            }
+        }, 1000);
+    };
+
+    const isRateLimitErr = (err) => {
+        const raw = String(err?.message || err || '').toLowerCase();
+        return (
+            raw.includes('rate limit') ||
+            raw.includes('too many requests') ||
+            raw.includes('only request this after') ||
+            raw.includes('over_email_send_rate_limit') ||
+            raw.includes('over_request_rate_limit')
+        );
     };
 
     // Hardened same-origin redirect helper (blocks /%2Fevil.com, /\evil.com, javascript:, etc.)
@@ -122,13 +270,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ) {
             return 'Connection issue. Please check your internet connection and try again.';
         }
-        if (
-            raw.includes('rate limit') ||
-            raw.includes('too many requests') ||
-            raw.includes('only request this after') ||
-            raw.includes('over_email_send_rate_limit') ||
-            raw.includes('over_request_rate_limit')
-        ) {
+        if (isRateLimitErr(err)) {
             return 'Too many attempts right now. Please wait about 60 seconds and try again.';
         }
         if (
@@ -136,7 +278,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             raw.includes('already been registered') ||
             raw.includes('email already')
         ) {
-            return 'This email address is already registered on BRYT Pay. Please sign in instead.';
+            return 'This email address is already registered on BRYT Pay. Please sign in to verify or continue.';
         }
         if (raw.includes('duplicate key') || raw.includes('phone_number')) {
             return 'This phone number is already registered on BRYT Pay with another account. Please sign in or use a different number.';
@@ -148,7 +290,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return 'Incorrect email address or password. Please check your details and try again.';
         }
         if (raw.includes('email not confirmed')) {
-            return 'Your email address has not been verified yet. Please check your inbox for your 6-digit verification code.';
+            return 'Your email address has not been verified yet. Check your inbox for your 6-digit verification code.';
         }
         if (raw.includes('banned') || raw.includes('suspended') || raw.includes('disabled')) {
             return 'This account is currently restricted. Please contact BRYT Pay support on WhatsApp (0915 337 5488).';
@@ -159,7 +301,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             raw.includes('token has expired') ||
             raw.includes('invalid token')
         ) {
-            return 'That 6-digit code is incorrect or has expired. Please double-check your email or request a new code.';
+            return 'That 6-digit code is incorrect or has expired. Please double-check your email or tap Resend.';
         }
         if (raw.includes('different from the old password') || raw.includes('same_password')) {
             return 'Please choose a new password that is different from your previous password.';
@@ -212,7 +354,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // ==========================================
-    // --- SIGN UP LOGIC (3-STEP WIZARD + FALLBACK) ---
+    // --- SIGN UP LOGIC (3-STEP WIZARD + REFRESH RECOVERY) ---
     // ==========================================
     const signupForm = document.getElementById('signup-form');
     if (signupForm) {
@@ -231,6 +373,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const confirmPwdInput = document.getElementById('confirm-password');
         const pwdHint = document.getElementById('pwd-hint');
         const pwdMatchHint = document.getElementById('pwd-match-hint');
+        const signupOtpForm = document.getElementById('signup-otp-form');
+        const resendSignupOtpBtn = document.getElementById('resend-signup-otp-btn');
+        const cancelSignupOtpBtn = document.getElementById('cancel-signup-otp');
 
         if (refCodeInput) {
             const urlRef = (new URLSearchParams(window.location.search).get('ref') || '')
@@ -260,6 +405,92 @@ document.addEventListener('DOMContentLoaded', async () => {
         const btnStep2Back = document.getElementById('btn-step2-back');
         const btnStep2Next = document.getElementById('btn-step2-next');
         const btnStep3Back = document.getElementById('btn-step3-back');
+
+        const openSignupOtpScreen = (emailAddr, isResumed = false) => {
+            setHeaderContent(
+                document.getElementById('signup-header'),
+                'Check your email',
+                'Enter the 6-digit code sent to ',
+                emailAddr
+            );
+            if (wizardProgress) wizardProgress.style.display = 'none';
+            signupForm.style.display = 'none';
+            if (signupOtpForm) signupOtpForm.style.display = 'block';
+            if (isResumed) {
+                showSuccess('Welcome back! Enter the 6-digit code from your email below, or tap Resend if needed.');
+            }
+            const otpInput = document.getElementById('signup-otp-code');
+            if (otpInput) otpInput.focus();
+        };
+
+        // Auto-resume pending OTP screen if mobile browser refreshed while checking email
+        const savedPending = getPendingSignup();
+        if (savedPending && savedPending.email) {
+            regEmail = savedPending.email;
+            regName = savedPending.name || '';
+            regPhone = savedPending.phone || '';
+            openSignupOtpScreen(savedPending.email, true);
+        }
+
+        if (cancelSignupOtpBtn) {
+            cancelSignupOtpBtn.addEventListener('click', (e) => {
+                e.preventDefault();
+                clearPendingSignup();
+                regEmail = '';
+                regName = '';
+                regPhone = '';
+                hideMessages();
+                if (signupOtpForm) signupOtpForm.style.display = 'none';
+                signupForm.style.display = 'block';
+                if (wizardProgress) wizardProgress.style.display = 'block';
+                setHeaderContent(
+                    document.getElementById('signup-header'),
+                    'Join BRYT Pay',
+                    'Instant airtime, data, and bill settlements.'
+                );
+                const btn = document.getElementById('signup-btn');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Create Account';
+                }
+                if (isWizardMode) goToWizardStep(1);
+            });
+        }
+
+        if (resendSignupOtpBtn) {
+            resendSignupOtpBtn.addEventListener('click', async () => {
+                const pending = getPendingSignup();
+                const targetEmail = (regEmail || pending?.email || '').trim().toLowerCase();
+                if (!targetEmail) {
+                    return showError('Sign-up session expired. Please use a different email or sign in.');
+                }
+
+                resendSignupOtpBtn.disabled = true;
+                resendSignupOtpBtn.textContent = 'Sending code...';
+                hideMessages();
+
+                try {
+                    const { error } = await window.db.auth.resend({ type: 'signup', email: targetEmail });
+                    if (error) {
+                        if (isRateLimitErr(error)) {
+                            showSuccess('A code was just sent. Check your inbox (and spam folder) or wait 60 seconds.');
+                            startResendCooldown(resendSignupOtpBtn, 60);
+                            return;
+                        }
+                        showError(formatAuthError(error, 'otp'));
+                        resendSignupOtpBtn.disabled = false;
+                        resendSignupOtpBtn.textContent = "Didn't get a code? Resend";
+                        return;
+                    }
+                    showSuccess(`A fresh 6-digit code has been sent to ${targetEmail}.`);
+                    startResendCooldown(resendSignupOtpBtn, 60);
+                } catch (err) {
+                    showError(formatAuthError(err, 'otp'));
+                    resendSignupOtpBtn.disabled = false;
+                    resendSignupOtpBtn.textContent = "Didn't get a code? Resend";
+                }
+            });
+        }
 
         const goToWizardStep = (stepNum) => {
             if (!isWizardMode) return;
@@ -426,7 +657,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     ]);
 
                     if (emailCheck?.data) {
-                        showError('This email address is already registered on BRYT Pay. Please sign in instead.');
+                        showError('This email address is already registered on BRYT Pay. Go to Sign In to log in or finish email verification.');
                         emailInput.focus();
                         return;
                     }
@@ -545,7 +776,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 if (emailCheck?.data) {
                     if (isWizardMode) goToWizardStep(2);
-                    showError('This email address is already registered on BRYT Pay. Please sign in instead.');
+                    showError('This email address is already registered on BRYT Pay. Go to Sign In to log in or finish email verification.');
                     btn.disabled = false;
                     btn.textContent = 'Create Account';
                     return;
@@ -589,24 +820,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                     return;
                 }
 
-                setHeaderContent(
-                    document.getElementById('signup-header'),
-                    'Check your email',
-                    'We sent a 6-digit code to ',
-                    contactData.email
-                );
+                savePendingSignup({
+                    email: contactData.email,
+                    name: nameData.fullName,
+                    phone: contactData.phone,
+                    refcode: refCode
+                });
 
-                sessionStorage.setItem('bryt_pending_email', contactData.email);
-                sessionStorage.setItem('bryt_pending_name', nameData.fullName);
-                sessionStorage.setItem('bryt_pending_phone', contactData.phone);
-                sessionStorage.setItem('bryt_pending_refcode', refCode);
-
-                if (wizardProgress) wizardProgress.style.display = 'none';
-                signupForm.style.display = 'none';
-                const otpForm = document.getElementById('signup-otp-form');
-                otpForm.style.display = 'block';
-                const otpInput = document.getElementById('signup-otp-code');
-                if (otpInput) otpInput.focus();
+                openSignupOtpScreen(contactData.email, false);
+                startResendCooldown(resendSignupOtpBtn, 60);
             } catch (err) {
                 showError(formatAuthError(err, 'signup'));
                 btn.disabled = false;
@@ -614,15 +836,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        document.getElementById('signup-otp-form').addEventListener('submit', async (e) => {
+        signupOtpForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('verify-signup-btn');
             const token = document.getElementById('signup-otp-code').value.replace(/\D/g, '').trim();
-            const verifyEmail = regEmail || sessionStorage.getItem('bryt_pending_email');
-            const secureRefCode = sessionStorage.getItem('bryt_pending_refcode') || '';
+            const pending = getPendingSignup();
+            const verifyEmail = (regEmail || pending?.email || '').trim().toLowerCase();
 
             if (!verifyEmail) {
-                return showError('Your sign-up session expired. Please refresh the page and sign up again.');
+                return showError('Your sign-up session expired. Please go to Sign In to verify your email.');
             }
             if (!/^\d{6}$/.test(token)) {
                 return showError('Please enter the 6-digit verification code sent to your email.');
@@ -642,58 +864,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     return;
                 }
 
-                const user = data.session.user;
-                const secureFullName = regName || sessionStorage.getItem('bryt_pending_name') || user.user_metadata?.full_name || '';
-                const securePhone = regPhone || sessionStorage.getItem('bryt_pending_phone') || user.user_metadata?.phone_number || '';
-
-                try {
-                    const { data: updatedRows, error: profileError } = await window.db
-                        .from('profiles')
-                        .update({
-                            full_name: secureFullName,
-                            phone_number: securePhone,
-                            email: user.email
-                        })
-                        .eq('id', user.id)
-                        .select();
-
-                    if (!profileError && (!updatedRows || updatedRows.length === 0)) {
-                        await window.db.from('profiles').insert({
-                            id: user.id,
-                            full_name: secureFullName,
-                            phone_number: securePhone,
-                            email: user.email
-                        });
-                    }
-
-                    // ignoreDuplicates avoids triggering UPDATE under hardened INSERT-only wallet RLS
-                    await window.db
-                        .from('wallets')
-                        .upsert({ user_id: user.id, balance: 0.00 }, { onConflict: 'user_id', ignoreDuplicates: true });
-
-                    window.db.functions.invoke('send-welcome-email', { body: {} }).catch(() => {});
-
-                    if (secureRefCode && secureRefCode.length === 4) {
-                        try {
-                            await window.db.rpc('link_referral', {
-                                p_ref_code: secureRefCode,
-                                p_referred_id: user.id,
-                                p_referred_name: secureFullName
-                            });
-                        } catch (_) {}
-                    }
-
-                    try {
-                        await window.db.functions.invoke('reserve-virtual-account', {
-                            body: { action: 'reserve_basic', phoneNumber: securePhone }
-                        });
-                    } catch (_) {}
-
-                    sessionStorage.removeItem('bryt_pending_email');
-                    sessionStorage.removeItem('bryt_pending_name');
-                    sessionStorage.removeItem('bryt_pending_phone');
-                    sessionStorage.removeItem('bryt_pending_refcode');
-                } catch (_) {}
+                await completeAccountSetup(data.session.user, {
+                    name: regName || pending?.name || '',
+                    phone: regPhone || pending?.phone || '',
+                    refcode: pending?.refcode || ''
+                });
 
                 handleSmartRedirect();
             } catch (err) {
@@ -705,7 +880,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // ==========================================
-    // --- LOGIN & FORGOT PASSWORD LOGIC ---
+    // --- LOGIN, UNVERIFIED EMAIL RESCUE & FORGOT PASSWORD ---
     // ==========================================
     const loginForm = document.getElementById('login-form');
     if (loginForm) {
@@ -713,8 +888,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const resetEmailForm = document.getElementById('reset-email-form');
         const resetPwdForm = document.getElementById('reset-pwd-form');
         const authTitle = document.getElementById('auth-title');
+        const resendLoginOtpBtn = document.getElementById('resend-login-otp-btn');
+        const verifyLoginBtn = document.getElementById('verify-login-btn');
 
         let loginEmailForOtp = '';
+        let loginOtpMode = 'email'; // 'email' (2-step login) OR 'signup' (unverified email rescue)
         let testReviewerPassInMemory = '';
         let recoveryEmail = '';
 
@@ -735,13 +913,51 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('cancel-login-otp').addEventListener('click', (e) => {
             e.preventDefault();
             testReviewerPassInMemory = '';
+            loginOtpMode = 'email';
             loginOtpForm.style.display = 'none';
             loginForm.style.display = 'block';
             document.getElementById('login-btn').disabled = false;
             document.getElementById('login-btn').textContent = 'Sign In';
+            if (verifyLoginBtn) verifyLoginBtn.textContent = 'Verify & Sign In';
             setHeaderContent(authTitle, 'Welcome Back', 'Sign in to manage your utility payments.');
             hideMessages();
         });
+
+        if (resendLoginOtpBtn) {
+            resendLoginOtpBtn.addEventListener('click', async () => {
+                const targetEmail = (loginEmailForOtp || '').trim().toLowerCase();
+                if (!targetEmail) return showError('Session expired. Please sign in again.');
+
+                resendLoginOtpBtn.disabled = true;
+                resendLoginOtpBtn.textContent = 'Sending code...';
+                hideMessages();
+
+                try {
+                    const { error } = loginOtpMode === 'signup'
+                        ? await window.db.auth.resend({ type: 'signup', email: targetEmail })
+                        : await window.db.auth.signInWithOtp({ email: targetEmail });
+
+                    if (error) {
+                        if (isRateLimitErr(error)) {
+                            showSuccess('A code was just sent. Check your inbox (and spam folder) or wait 60 seconds.');
+                            startResendCooldown(resendLoginOtpBtn, 60);
+                            return;
+                        }
+                        showError(formatAuthError(error, 'otp'));
+                        resendLoginOtpBtn.disabled = false;
+                        resendLoginOtpBtn.textContent = "Didn't get a code? Resend";
+                        return;
+                    }
+
+                    showSuccess(`A fresh 6-digit code has been sent to ${targetEmail}.`);
+                    startResendCooldown(resendLoginOtpBtn, 60);
+                } catch (err) {
+                    showError(formatAuthError(err, 'otp'));
+                    resendLoginOtpBtn.disabled = false;
+                    resendLoginOtpBtn.textContent = "Didn't get a code? Resend";
+                }
+            });
+        }
 
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -758,6 +974,44 @@ document.addEventListener('DOMContentLoaded', async () => {
             try {
                 const { error } = await window.db.auth.signInWithPassword({ email, password });
 
+                // UNVERIFIED SIGNUP RESCUE: Automatically send signup OTP and open OTP form
+                if (error && String(error.message || '').toLowerCase().includes('email not confirmed')) {
+                    loginEmailForOtp = email;
+                    loginOtpMode = 'signup';
+                    btn.textContent = 'Sending verification code...';
+
+                    const { error: resendErr } = await window.db.auth.resend({
+                        type: 'signup',
+                        email
+                    });
+
+                    loginForm.style.display = 'none';
+                    loginOtpForm.style.display = 'block';
+                    setHeaderContent(
+                        authTitle,
+                        'Verify Your Email',
+                        'Your account is not verified yet. Enter the 6-digit code sent to ',
+                        email
+                    );
+                    if (verifyLoginBtn) verifyLoginBtn.textContent = 'Verify & Complete Account';
+
+                    if (resendErr && isRateLimitErr(resendErr)) {
+                        showSuccess('A verification code was already sent recently. Enter the 6-digit code from your email below.');
+                    } else if (resendErr) {
+                        showError(formatAuthError(resendErr, 'otp'));
+                    } else {
+                        showSuccess(`We sent a fresh 6-digit verification code to ${email}.`);
+                    }
+
+                    startResendCooldown(resendLoginOtpBtn, 60);
+                    const otpEl = document.getElementById('login-otp-code');
+                    if (otpEl) { otpEl.value = ''; otpEl.focus(); }
+
+                    btn.disabled = false;
+                    btn.textContent = 'Sign In';
+                    return;
+                }
+
                 if (error) {
                     showError(formatAuthError(error, 'login'));
                     btn.disabled = false;
@@ -766,6 +1020,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 loginEmailForOtp = email;
+                loginOtpMode = 'email';
+                if (verifyLoginBtn) verifyLoginBtn.textContent = 'Verify & Sign In';
 
                 if (TEST_REVIEWER_EMAILS.includes(email)) {
                     testReviewerPassInMemory = password;
@@ -790,6 +1046,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 loginForm.style.display = 'none';
                 loginOtpForm.style.display = 'block';
                 setHeaderContent(authTitle, 'Two-Step Login', 'Check your email for the 6-digit security code.');
+                startResendCooldown(resendLoginOtpBtn, 60);
+                const otpEl = document.getElementById('login-otp-code');
+                if (otpEl) { otpEl.value = ''; otpEl.focus(); }
+
                 btn.disabled = false;
                 btn.textContent = 'Sign In';
             } catch (err) {
@@ -809,15 +1069,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return showError('Login session expired. Please sign in again.');
             }
             if (!/^\d{6}$/.test(token)) {
-                return showError('Please enter the 6-digit security code sent to your email.');
+                return showError('Please enter the 6-digit code sent to your email.');
             }
 
             btn.disabled = true;
-            btn.textContent = 'Authenticating...';
+            btn.textContent = loginOtpMode === 'signup' ? 'Setting up your account...' : 'Authenticating...';
             hideMessages();
 
             try {
-                if (TEST_REVIEWER_EMAILS.includes(currentEmail) && token === TEST_OTP) {
+                if (loginOtpMode === 'email' && TEST_REVIEWER_EMAILS.includes(currentEmail) && token === TEST_OTP) {
                     const { data: sessData } = await window.db.auth.getSession();
                     if (!sessData?.session) {
                         const { error: reAuthErr } = await window.db.auth.signInWithPassword({
@@ -837,24 +1097,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                     return;
                 }
 
-                const { error } = await window.db.auth.verifyOtp({
+                const { data, error } = await window.db.auth.verifyOtp({
                     email: currentEmail,
                     token,
-                    type: 'email'
+                    type: loginOtpMode === 'signup' ? 'signup' : 'email'
                 });
 
-                if (error) {
-                    showError(formatAuthError(error, 'otp'));
+                if (error || !data?.session) {
+                    showError(formatAuthError(error || 'invalid token', 'otp'));
                     btn.disabled = false;
-                    btn.textContent = 'Verify & Sign In';
+                    btn.textContent = loginOtpMode === 'signup' ? 'Verify & Complete Account' : 'Verify & Sign In';
                     return;
+                }
+
+                // If rescued from an interrupted signup, finish creating wallet, profile & 9PSB account
+                if (loginOtpMode === 'signup') {
+                    await completeAccountSetup(data.session.user);
                 }
 
                 handleSmartRedirect();
             } catch (err) {
                 showError(formatAuthError(err, 'otp'));
                 btn.disabled = false;
-                btn.textContent = 'Verify & Sign In';
+                btn.textContent = loginOtpMode === 'signup' ? 'Verify & Complete Account' : 'Verify & Sign In';
             }
         });
 

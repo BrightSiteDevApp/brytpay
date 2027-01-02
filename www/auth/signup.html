@@ -134,7 +134,6 @@
         }
         .form-input:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
 
-        /* Scoped Wizard Button Row (Overrides main.css button widths) */
         .step-actions {
             display: flex;
             align-items: stretch;
@@ -172,11 +171,13 @@
         }
         .step-actions .btn-secondary:hover { border-color: var(--bryt-primary); color: var(--text-main); }
 
+        .resend-btn { background: none; border: none; color: var(--bryt-primary); font-size: 0.82rem; font-weight: 800; cursor: pointer; padding: 6px 4px; margin-top: 14px; display: inline-block; }
+        .resend-btn:disabled { color: #94a3b8; cursor: not-allowed; }
+
         .auth-footer { text-align: center; margin-top: 24px; font-size: 0.84rem; color: var(--text-muted); font-weight: 600; }
         .auth-footer a { color: var(--bryt-primary); font-weight: 800; text-decoration: none; }
         .auth-footer a:hover { text-decoration: underline; }
 
-        /* Password Visibility & Hints */
         .password-wrapper { position: relative; }
         .toggle-password {
             position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
@@ -303,12 +304,18 @@
                 <input type="text" id="signup-otp-code" class="form-input" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="one-time-code" style="text-align: center; font-size: 1.25rem; letter-spacing: 6px; font-weight: 800;" required>
             </div>
             <button type="submit" id="verify-signup-btn" class="btn-primary" style="margin-top: 8px;">Verify &amp; Complete</button>
+            <div>
+                <button type="button" id="resend-signup-otp-btn" class="resend-btn">Didn't get a code? Resend</button>
+            </div>
+            <div class="auth-footer" style="margin-top: 14px;">
+                <a href="#" id="cancel-signup-otp" style="color: var(--text-muted);">&larr; Use a different email</a>
+            </div>
         </form>
 
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../assets/js/supabase-client.js"></script>
-    <script src="../assets/js/auth.js?v=2.0"></script>
+    <script src="../assets/js/auth.js?v=3.0"></script>
 </body>
 </html>
