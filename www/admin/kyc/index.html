@@ -50,9 +50,9 @@
     .app-topbar {
       display: flex; align-items: center; justify-content: space-between;
       padding: 12px 16px; background: var(--card-bg); position: sticky;
-      top: 0; z-index: 100; border-bottom: 1px solid var(--border-light);
+      top: 0; z-index: 100; border-bottom: 1px solid var(--border-light); gap: 8px;
     }
-    .app-topbar-left { display: flex; align-items: center; gap: 10px; }
+    .app-topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .smart-back { color: var(--text-main); display: inline-flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
     .page-title { font-size: 0.98rem; font-weight: 800; margin: 0; }
     .pill-tag { font-size: 0.58rem; font-weight: 800; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; background: rgba(29, 94, 208, 0.12); color: var(--bryt-primary); }
@@ -180,13 +180,13 @@
     .modal-actions .btn { flex: 1; padding: 11px 14px; font-size: 0.8rem; }
 
     .toast {
-      position: fixed; top: 18px; left: 50%; transform: translate(-50%, -120px);
-      background: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-light);
-      padding: 10px 16px; border-radius: 12px; font-size: 0.76rem; font-weight: 800;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2); z-index: 99999; transition: transform 0.3s ease;
-      max-width: 92%; text-align: center;
+      position: fixed; top: 18px; left: 14px; right: 14px; max-width: 460px; margin: 0 auto;
+      transform: translateY(-160px); background: var(--card-bg); color: var(--text-main);
+      border: 1px solid var(--border-light); padding: 11px 15px; border-radius: 12px;
+      font-size: 0.76rem; font-weight: 800; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+      z-index: 99999; transition: transform 0.3s ease; text-align: center;
     }
-    .toast.show { transform: translate(-50%, 0); }
+    .toast.show { transform: translateY(0); }
     .toast.success { border-color: rgba(22, 163, 74, 0.45); color: #16a34a; }
     .toast.error { border-color: rgba(239, 68, 68, 0.45); color: #ef4444; }
   </style>
@@ -206,6 +206,7 @@
       <span class="pill-tag">Tier 0 / 1 / 2</span>
     </div>
     <div class="controls-row">
+      <button type="button" id="btn-test-email" class="btn sm primary">Send Test Email</button>
       <button type="button" id="btn-reload-kyc" class="btn sm">Refresh</button>
       <a href="/admin/index.html" class="btn sm">Admin Hub</a>
     </div>
@@ -242,7 +243,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">KYC Submissions &amp; Tier 2 Queue</h2>
-          <p class="section-sub">Inspect compressed passport selfies and verified BVN/NIN match flags before approving Tier 2.</p>
+          <p class="section-sub">Approving Tier 2 automatically unlocks Bank Transfers + A2C and sends the Resend approval email.</p>
         </div>
         <div class="controls-row">
           <input type="text" id="kyc-search" class="input search" placeholder="Search name, email, ID..." />
@@ -280,7 +281,7 @@
       <div class="section-head">
         <div>
           <h2 class="section-title">Tier Limits, Fees &amp; Feature Gates</h2>
-          <p class="section-sub">Changes apply immediately across KYC Hub, Bank Transfers, and Airtime-to-Cash.</p>
+          <p class="section-sub">Changes apply immediately across KYC Hub, Approval Emails, Bank Transfers, and Airtime-to-Cash.</p>
         </div>
       </div>
 
@@ -371,7 +372,7 @@
 
         <div class="modal-actions">
           <button type="button" id="btn-reject-tier2" class="btn danger">Reject Selfie</button>
-          <button type="button" id="btn-approve-tier2" class="btn success">Approve Tier 2</button>
+          <button type="button" id="btn-approve-tier2" class="btn success">Approve Tier 2 &amp; Email</button>
         </div>
       </div>
     </div>
@@ -394,12 +395,13 @@
       const reasonInput = document.getElementById('m-reason-input');
       const btnApprove = document.getElementById('btn-approve-tier2');
       const btnReject = document.getElementById('btn-reject-tier2');
+      const btnTestEmail = document.getElementById('btn-test-email');
 
       function showToast(msg, type = 'success') {
         toastEl.textContent = msg;
         toastEl.className = 'toast show ' + (type === 'error' ? 'error' : 'success');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4000);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 4500);
       }
 
       function renderCounts(c) {
@@ -432,7 +434,6 @@
         document.getElementById('m-gender').textContent = sub.gender || 'Not provided';
         document.getElementById('m-email').textContent = sub.email || 'N/A';
         document.getElementById('m-address').textContent = sub.residential_address || 'Not provided';
-
         document.getElementById('modal-dob-flag').style.display = sub.nin_dob_mismatch_flag ? 'block' : 'none';
 
         const matchBox = document.getElementById('m-match-summary');
@@ -454,10 +455,9 @@
         const canApprove = Boolean(sub.bvn_verified && sub.nin_verified && sub.avatar_path);
         const alreadyTier2 = Number(sub.kyc_tier || 0) >= 2 && sub.kyc_status === 'verified';
         btnApprove.disabled = !canApprove || alreadyTier2;
-        btnApprove.textContent = alreadyTier2 ? 'Already Tier 2 Verified' : 'Approve Tier 2';
+        btnApprove.textContent = alreadyTier2 ? 'Already Tier 2 Verified' : 'Approve Tier 2 & Email';
         btnReject.disabled = !sub.avatar_path || alreadyTier2;
 
-        // Fetch private signed URL for passport selfie
         selfieFrame.textContent = sub.avatar_path ? 'Loading passport photo...' : 'No selfie uploaded yet';
         reviewModal.classList.add('active');
 
@@ -504,10 +504,7 @@
         if (filtered.length === 0) {
           const tr = document.createElement('tr');
           const td = document.createElement('td');
-          td.colSpan = 6;
-          td.style.textAlign = 'center';
-          td.style.padding = '20px';
-          td.className = 'muted';
+          td.colSpan = 6; td.style.textAlign = 'center'; td.style.padding = '20px'; td.className = 'muted';
           td.textContent = filterVal === 'pending_review'
             ? 'No pending Tier 2 selfies to review right now.'
             : 'No KYC records match this filter.';
@@ -542,27 +539,19 @@
 
           const tdIds = document.createElement('td');
           if (s.bvn_verified) {
-            const c1 = document.createElement('span');
-            c1.className = 'id-chip';
-            c1.textContent = `BVN ****${s.bvn_last4 || 'OK'}`;
+            const c1 = document.createElement('span'); c1.className = 'id-chip'; c1.textContent = `BVN ****${s.bvn_last4 || 'OK'}`;
             tdIds.appendChild(c1);
           }
           if (s.nin_verified) {
-            const c2 = document.createElement('span');
-            c2.className = 'id-chip';
-            c2.textContent = `NIN ****${s.nin_last4 || 'OK'}`;
+            const c2 = document.createElement('span'); c2.className = 'id-chip'; c2.textContent = `NIN ****${s.nin_last4 || 'OK'}`;
             tdIds.appendChild(c2);
           }
           if (s.nin_dob_mismatch_flag) {
-            const warn = document.createElement('span');
-            warn.className = 'badge warn';
-            warn.textContent = 'DOB Diff';
+            const warn = document.createElement('span'); warn.className = 'badge warn'; warn.textContent = 'DOB Diff';
             tdIds.appendChild(warn);
           }
           if (!s.bvn_verified && !s.nin_verified) {
-            const dash = document.createElement('span');
-            dash.className = 'muted';
-            dash.textContent = 'None';
+            const dash = document.createElement('span'); dash.className = 'muted'; dash.textContent = 'None';
             tdIds.appendChild(dash);
           }
 
@@ -593,17 +582,13 @@
 
         allTiers.forEach((t) => {
           const tr = document.createElement('tr');
-
           const tdName = document.createElement('td');
           tdName.style.fontWeight = '800';
           tdName.textContent = `Tier ${t.tier} (${t.name})`;
 
           const makeNum = (val, cls, step = '1000') => {
             const inp = document.createElement('input');
-            inp.type = 'number';
-            inp.className = 'input ' + cls;
-            inp.step = step;
-            inp.min = '0';
+            inp.type = 'number'; inp.className = 'input ' + cls; inp.step = step; inp.min = '0';
             inp.value = String(val ?? 0);
             return inp;
           };
@@ -614,21 +599,13 @@
           const feeIn = makeNum(t.verification_fee, 'sm', '10');
           const retryIn = makeNum(t.retry_fee, 'sm', '10');
 
-          const bankChk = document.createElement('input');
-          bankChk.type = 'checkbox';
-          bankChk.checked = Boolean(t.can_bank_transfer);
-
-          const a2cChk = document.createElement('input');
-          a2cChk.type = 'checkbox';
-          a2cChk.checked = Boolean(t.can_a2c);
+          const bankChk = document.createElement('input'); bankChk.type = 'checkbox'; bankChk.checked = Boolean(t.can_bank_transfer);
+          const a2cChk = document.createElement('input'); a2cChk.type = 'checkbox'; a2cChk.checked = Boolean(t.can_a2c);
 
           const saveBtn = document.createElement('button');
-          saveBtn.type = 'button';
-          saveBtn.className = 'btn sm primary';
-          saveBtn.textContent = 'Save';
+          saveBtn.type = 'button'; saveBtn.className = 'btn sm primary'; saveBtn.textContent = 'Save';
           saveBtn.addEventListener('click', async () => {
-            saveBtn.disabled = true;
-            saveBtn.textContent = 'Saving...';
+            saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
             try {
               const { error } = await window.db.rpc('admin_update_kyc_tier_limits', {
                 p_tier: Number(t.tier),
@@ -648,33 +625,19 @@
             } catch (err) {
               showToast(err?.message || 'Failed to save limits.', 'error');
             } finally {
-              saveBtn.disabled = false;
-              saveBtn.textContent = 'Save';
+              saveBtn.disabled = false; saveBtn.textContent = 'Save';
             }
           });
 
           const wrap = (el) => { const td = document.createElement('td'); td.appendChild(el); return td; };
-          tr.append(
-            tdName,
-            wrap(dailyIn),
-            wrap(balIn),
-            wrap(singleIn),
-            wrap(feeIn),
-            wrap(retryIn),
-            wrap(bankChk),
-            wrap(a2cChk),
-            wrap(saveBtn)
-          );
+          tr.append(tdName, wrap(dailyIn), wrap(balIn), wrap(singleIn), wrap(feeIn), wrap(retryIn), wrap(bankChk), wrap(a2cChk), wrap(saveBtn));
           tbody.appendChild(tr);
         });
       }
 
       async function loadOverview() {
         const { data, error } = await window.db.rpc('admin_get_kyc_overview');
-        if (error) {
-          showToast('Failed to load KYC overview: ' + error.message, 'error');
-          return;
-        }
+        if (error) { showToast('Failed to load KYC overview: ' + error.message, 'error'); return; }
         allTiers = data?.tiers || [];
         allSubmissions = data?.submissions || [];
         renderCounts(data?.counts);
@@ -691,44 +654,84 @@
           return;
         }
 
+        const targetUserId = activeSub.user_id;
+        const targetName = activeSub.full_name;
         btnApprove.disabled = true;
         btnReject.disabled = true;
+        if (decision === 'approve') btnApprove.textContent = 'Approving & Sending Email...';
 
         try {
           const { error } = await window.db.rpc('admin_review_kyc_tier2', {
-            p_user_id: activeSub.user_id,
+            p_user_id: targetUserId,
             p_decision: decision,
             p_reason: reason || null
           });
           if (error) throw error;
 
+          let emailNote = '';
+          if (decision === 'approve') {
+            try {
+              const { data: mailRes, error: mailErr } = await window.db.functions.invoke('send-kyc-email', {
+                method: 'POST',
+                body: { user_id: targetUserId }
+              });
+              if (mailErr || !mailRes?.success) {
+                emailNote = ' (Approved, but email delivery failed — check Resend logs.)';
+              } else {
+                emailNote = ' Approval email sent!';
+              }
+            } catch (_) {
+              emailNote = ' (Approved, but email call timed out.)';
+            }
+          }
+
           reviewModal.classList.remove('active');
           showToast(decision === 'approve'
-            ? `${activeSub.full_name} upgraded to Tier 2!`
-            : `Submission rejected — ${activeSub.full_name} can retake their selfie at ₦0.`);
+            ? `${targetName} upgraded to Tier 2!${emailNote}`
+            : `Submission rejected — ${targetName} can retake their selfie at ₦0.`);
           activeSub = null;
           await loadOverview();
         } catch (err) {
           showToast(err?.message || 'Action failed.', 'error');
           btnApprove.disabled = false;
           btnReject.disabled = false;
+          btnApprove.textContent = 'Approve Tier 2 & Email';
         }
       }
 
       btnApprove.addEventListener('click', () => handleDecision('approve'));
       btnReject.addEventListener('click', () => handleDecision('reject'));
 
+      // Live Test Email Preview to your own Admin Inbox
+      btnTestEmail.addEventListener('click', async () => {
+        const { data: { session } } = await window.db.auth.getSession();
+        const defaultEmail = session?.user?.email || '';
+        const target = prompt('Enter email address to preview the Tier 2 Approval Email:', defaultEmail);
+        if (!target || !target.trim()) return;
+
+        btnTestEmail.disabled = true;
+        btnTestEmail.textContent = 'Sending...';
+        try {
+          const { data, error } = await window.db.functions.invoke('send-kyc-email', {
+            method: 'POST',
+            body: { test_email: target.trim(), test_name: 'Joseph', test_account_id: 'BRYT-1001' }
+          });
+          if (error || !data?.success) throw new Error(data?.error || error?.message || 'Email failed.');
+          showToast(`Test Tier 2 approval email sent to ${data.sent_to}!`);
+        } catch (err) {
+          showToast(err?.message || 'Could not send test email.', 'error');
+        } finally {
+          btnTestEmail.disabled = false;
+          btnTestEmail.textContent = 'Send Test Email';
+        }
+      });
+
       document.querySelectorAll('.reason-chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          reasonInput.value = chip.getAttribute('data-reason') || '';
-        });
+        chip.addEventListener('click', () => { reasonInput.value = chip.getAttribute('data-reason') || ''; });
       });
 
       document.getElementById('btn-close-modal').addEventListener('click', () => reviewModal.classList.remove('active'));
-      reviewModal.addEventListener('click', (e) => {
-        if (e.target === reviewModal) reviewModal.classList.remove('active');
-      });
-
+      reviewModal.addEventListener('click', (e) => { if (e.target === reviewModal) reviewModal.classList.remove('active'); });
       document.getElementById('kyc-filter').addEventListener('change', renderSubmissions);
       document.getElementById('kyc-search').addEventListener('input', renderSubmissions);
       document.getElementById('btn-reload-kyc').addEventListener('click', async () => {

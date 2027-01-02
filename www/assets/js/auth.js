@@ -14,6 +14,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     const SINGLE_NAME_REGEX = /^[A-Za-z][A-Za-z'-]{1,34}$/;
 
+    const hasPlusAlias = (email) => String(email || '').split('@')[0].includes('+');
+
     const formatLegalNamePart = (raw) => {
         const cleaned = String(raw || '')
             .replace(/[^A-Za-z'-]/g, '')
@@ -105,6 +107,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const formatAuthError = (err, context = 'general') => {
         const raw = String(err?.message || err || '').toLowerCase();
 
+        if (raw.includes('email aliases') || raw.includes('using "+"')) {
+            return 'Email aliases using "+" (e.g. name+1@gmail.com) are not allowed. Please enter your primary email address.';
+        }
+        if (raw.includes('gmail address is already registered')) {
+            return 'This Gmail address is already registered on BRYT Pay. Please sign in instead.';
+        }
         if (
             raw.includes('failed to fetch') ||
             raw.includes('networkerror') ||
@@ -134,7 +142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             return 'This phone number is already registered on BRYT Pay with another account. Please sign in or use a different number.';
         }
         if (raw.includes('database error saving new user') || raw.includes('database error')) {
-            return 'We could not complete your sign-up. This phone number or email may already be linked to another BRYT Pay account — please try signing in or contact support.';
+            return 'We could not complete your sign-up. This email or phone number may already be linked to another BRYT Pay account — please sign in or use your primary email.';
         }
         if (raw.includes('invalid login credentials') || raw.includes('invalid_credentials')) {
             return 'Incorrect email address or password. Please check your details and try again.';
@@ -224,7 +232,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pwdHint = document.getElementById('pwd-hint');
         const pwdMatchHint = document.getElementById('pwd-match-hint');
 
-        // Auto-fill ?ref=CODE from referral links if present
         if (refCodeInput) {
             const urlRef = (new URLSearchParams(window.location.search).get('ref') || '')
                 .replace(/[^A-Za-z0-9]/g, '')
@@ -233,7 +240,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (urlRef.length === 4) refCodeInput.value = urlRef;
         }
 
-        // Wizard elements (optional so older cached HTML still works seamlessly)
         const wizardProgress = document.getElementById('signup-wizard-progress');
         const wizardStepCount = document.getElementById('wizard-step-count');
         const wizardStepName = document.getElementById('wizard-step-name');
@@ -357,6 +363,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 showError('Please enter a valid email address.');
                 return null;
             }
+            if (hasPlusAlias(regEmail)) {
+                emailInput.focus();
+                showError('Email aliases using "+" (e.g. name+1@gmail.com) are not allowed. Please enter your primary email address.');
+                return null;
+            }
             return { phone: regPhone, email: regEmail };
         };
 
@@ -435,12 +446,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         }
 
-        // Step 3 Back handler
         if (isWizardMode && btnStep3Back) {
             btnStep3Back.addEventListener('click', () => goToWizardStep(2));
         }
 
-        // Pressing Enter inside Step 1 or Step 2 advances cleanly instead of submitting early
         if (isWizardMode) {
             [firstNameInput, lastNameInput].forEach((el) => {
                 if (el) el.addEventListener('keydown', (ev) => {
