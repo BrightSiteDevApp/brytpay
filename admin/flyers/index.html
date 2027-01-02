@@ -1,0 +1,1727 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Flyer Studio — BRYT Pay Admin</title>
+
+  <script>
+    if (localStorage.getItem('bryt_theme') === 'dark') {
+      document.documentElement.classList.add('dark-theme');
+    }
+  </script>
+
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" />
+
+  <!-- Crisp Fintech Typography for both Studio UI & 1080p Canvas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bryt-primary: #1D5ED0;
+      --bg-color: #f1f5f9;
+      --card-bg: #ffffff;
+      --text-main: #0B1220;
+      --text-muted: #64748b;
+      --border-light: #e2e8f0;
+      --input-bg: #f8fafc;
+    }
+
+    html.dark-theme {
+      --bryt-primary: #3b82f6;
+      --bg-color: #0b1220;
+      --card-bg: #151f32;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-light: #26344d;
+      --input-bg: #0f172a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: none;
+      padding-bottom: 48px;
+    }
+
+    .app-topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: var(--card-bg);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--border-light);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .app-topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .smart-back { color: var(--text-main); display: inline-flex; align-items: center; text-decoration: none; padding: 4px; margin-left: -4px; }
+    .page-title { font-family: 'Sora', sans-serif; font-size: 1.05rem; font-weight: 800; margin: 0; letter-spacing: -0.3px; }
+    .pill-tag { font-size: 0.62rem; font-weight: 800; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; background: rgba(29, 94, 208, 0.12); color: var(--bryt-primary); }
+
+    .studio-wrap {
+      width: 100%;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: grid;
+      grid-template-columns: 430px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 980px) {
+      .app-topbar { padding: 12px 14px; }
+      .studio-wrap {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px 12px;
+      }
+      .preview-sticky { position: static !important; }
+    }
+
+    .col-left, .preview-sticky { min-width: 0; width: 100%; }
+    .preview-sticky { position: sticky; top: 72px; }
+
+    .panel {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(7, 26, 58, 0.04);
+    }
+    .panel-title {
+      font-family: 'Sora', sans-serif;
+      font-size: 0.86rem;
+      font-weight: 800;
+      margin: 0 0 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .field-group { margin-bottom: 13px; }
+    .field-label {
+      display: block;
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 700;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--bryt-primary); background: var(--card-bg); }
+
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .service-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 14px; }
+    .svc-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: var(--input-bg);
+      color: var(--text-muted);
+      font-size: 0.73rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+      font-family: inherit;
+    }
+    .svc-btn.active { border-color: var(--bryt-primary); background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .opt-chip {
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border-light);
+      background: var(--input-bg);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+      font-family: inherit;
+    }
+    .opt-chip.active { border-color: var(--bryt-primary); background: var(--bryt-primary); color: #ffffff; }
+
+    .items-picker {
+      max-height: 235px;
+      overflow-y: auto;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 6px;
+      background: var(--input-bg);
+    }
+    .pick-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .pick-row:last-child { border-bottom: none; }
+    .pick-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--bryt-primary); cursor: pointer; flex-shrink: 0; }
+    .pick-info { flex: 1; min-width: 0; }
+    .pick-name { font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pick-sub { font-size: 0.65rem; color: var(--text-muted); font-weight: 600; }
+    .pick-price { font-weight: 800; color: #16a34a; font-size: 0.78rem; flex-shrink: 0; }
+    .pick-del {
+      width: 24px; height: 24px; border: none; border-radius: 6px;
+      background: rgba(239, 68, 68, 0.12); color: #ef4444;
+      font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+
+    .custom-add-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.8fr) auto; gap: 6px; margin-top: 8px; }
+    .custom-add-row .input { padding: 7px 8px; font-size: 0.72rem; }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      border: 1px solid var(--border-light);
+      background: var(--input-bg);
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: 0.15s;
+      font-family: inherit;
+    }
+    .btn.primary { background: var(--bryt-primary); color: #fff; border-color: var(--bryt-primary); }
+    .btn.success { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .btn.sm { padding: 6px 10px; font-size: 0.68rem; }
+
+    .canvas-stage {
+      width: 100%;
+      background: radial-gradient(circle at center, rgba(29, 94, 208, 0.06), rgba(15, 23, 42, 0.06));
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 460px;
+      margin-bottom: 16px;
+    }
+    #flyer-canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 74vh;
+      width: auto;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 22px 55px rgba(7, 26, 58, 0.22);
+    }
+
+    .export-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .export-bar .btn { flex: 1 1 180px; padding: 13px 16px; font-size: 0.86rem; }
+
+    .caption-box {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-light);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 600;
+      line-height: 1.55;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.77rem; font-weight: 700; padding: 5px 0; gap: 10px; }
+    .toggle-row input { width: 16px; height: 16px; accent-color: var(--bryt-primary); flex-shrink: 0; }
+
+    .toast {
+      position: fixed; top: 18px; left: 14px; right: 14px; max-width: 420px; margin: 0 auto;
+      transform: translateY(-160px); background: var(--card-bg); color: var(--text-main);
+      border: 1px solid var(--border-light); padding: 11px 15px; border-radius: 12px;
+      font-size: 0.76rem; font-weight: 800; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+      z-index: 99999; transition: transform 0.3s ease; text-align: center;
+    }
+    .toast.show { transform: translateY(0); }
+    .toast.success { border-color: rgba(22, 163, 74, 0.45); color: #16a34a; }
+    .toast.error { border-color: rgba(239, 68, 68, 0.45); color: #ef4444; }
+  </style>
+</head>
+<body>
+
+  <div id="admin-toast" class="toast"></div>
+
+  <header class="app-topbar">
+    <div class="app-topbar-left">
+      <a href="/admin/index.html" class="smart-back" aria-label="Back to Admin Hub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </a>
+      <h1 class="page-title">BRYT Pay Flyer Studio</h1>
+      <span class="pill-tag">Live Prices</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="btn-sync-live" class="btn sm">Sync Live Data</button>
+      <a href="/admin/index.html" class="btn sm">Admin Hub</a>
+    </div>
+  </header>
+
+  <main class="studio-wrap">
+
+    <!-- LEFT: CONTROLS -->
+    <div class="col-left">
+      <section class="panel">
+        <div class="panel-title">
+          <span>1. Service &amp; Live Prices</span>
+          <span id="live-status-txt" style="font-size: 0.66rem; color: #16a34a; font-weight: 800;">Syncing...</span>
+        </div>
+
+        <div class="service-tabs" id="service-tabs">
+          <button type="button" class="svc-btn active" data-service="data">Data Plans</button>
+          <button type="button" class="svc-btn" data-service="airtime">Airtime</button>
+          <button type="button" class="svc-btn" data-service="exam">Exam PINs</button>
+          <button type="button" class="svc-btn" data-service="cable">Cable TV</button>
+          <button type="button" class="svc-btn" data-service="a2c">Airtime to Cash</button>
+        </div>
+
+        <!-- DATA CONTROLS -->
+        <div id="ctrl-data">
+          <div class="grid-2 field-group">
+            <div>
+              <label class="field-label" for="data-network">Network</label>
+              <select id="data-network" class="select">
+                <option value="mtn">MTN</option>
+                <option value="airtel">Airtel</option>
+                <option value="glo">Glo</option>
+                <option value="9mobile">9mobile</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="data-type">Data Category</label>
+              <select id="data-type" class="select"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- AIRTIME CONTROLS -->
+        <div id="ctrl-airtime" style="display: none;">
+          <div class="field-group">
+            <label class="field-label" for="airtime-network">Network Focus</label>
+            <select id="airtime-network" class="select">
+              <option value="all">All 4 Networks (MTN, Airtel, Glo, 9mobile)</option>
+              <option value="mtn">MTN Only</option>
+              <option value="airtel">Airtel Only</option>
+              <option value="glo">Glo Only</option>
+              <option value="9mobile">9mobile Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- CABLE CONTROLS -->
+        <div id="ctrl-cable" style="display: none;">
+          <div class="field-group">
+            <label class="field-label" for="cable-provider">Cable Provider</label>
+            <select id="cable-provider" class="select">
+              <option value="dstv">DStv</option>
+              <option value="gotv">GOtv</option>
+              <option value="startimes">StarTimes</option>
+              <option value="showmax">Showmax</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- A2C CONTROLS -->
+        <div id="ctrl-a2c" style="display: none;">
+          <div class="field-group">
+            <label class="field-label" for="a2c-network">Network Focus</label>
+            <select id="a2c-network" class="select">
+              <option value="all">MTN &amp; Airtel Rates</option>
+              <option value="mtn">MTN Only</option>
+              <option value="airtel">Airtel Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ITEM PICKER -->
+        <div id="items-picker-wrap">
+          <div class="panel-title" style="margin-bottom: 6px; font-size: 0.72rem; color: var(--text-muted); font-family: inherit;">
+            <span id="picker-count-lbl">Selected Items (0 / 10 max)</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="btn-pick-top6" class="btn sm">Top 6</button>
+              <button type="button" id="btn-pick-clear" class="btn sm">Clear</button>
+            </div>
+          </div>
+          <div id="items-picker" class="items-picker"></div>
+
+          <div class="custom-add-row">
+            <input type="text" id="cust-title" class="input" placeholder="Custom Item (e.g. 1GB)" />
+            <input type="text" id="cust-sub" class="input" placeholder="Sub (30 Days)" />
+            <input type="text" id="cust-price" class="input" placeholder="₦500" />
+            <button type="button" id="btn-add-custom" class="btn sm primary">+</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title"><span>2. Fintech Design &amp; Copy</span></div>
+
+        <div class="field-group">
+          <label class="field-label">Format</label>
+          <div class="chip-row" id="format-chips">
+            <button type="button" class="opt-chip active" data-w="1080" data-h="1350">IG / Feed (4:5)</button>
+            <button type="button" class="opt-chip" data-w="1080" data-h="1920">WhatsApp Status (9:16)</button>
+            <button type="button" class="opt-chip" data-w="1080" data-h="1080">Square (1:1)</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Fintech Theme</label>
+          <div class="chip-row" id="theme-chips">
+            <button type="button" class="opt-chip active" data-theme="exec_light">Executive Light</button>
+            <button type="button" class="opt-chip" data-theme="bryt_royal">BRYT Royal</button>
+            <button type="button" class="opt-chip" data-theme="network_hero">Network Hero</button>
+            <button type="button" class="opt-chip" data-theme="carbon_pro">Carbon Pro</button>
+          </div>
+        </div>
+
+        <div class="grid-2 field-group">
+          <div>
+            <label class="field-label" for="inp-badge">Promo Pill</label>
+            <input type="text" id="inp-badge" class="input" value="HOT DATA DEALS" maxlength="26" />
+          </div>
+          <div>
+            <label class="field-label" for="inp-whatsapp">WhatsApp Support</label>
+            <input type="text" id="inp-whatsapp" class="input" value="0915 337 5488" maxlength="22" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="inp-headline">Main Headline</label>
+          <input type="text" id="inp-headline" class="input" value="MTN AWOOF DATA PLANS" maxlength="48" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="inp-subtitle">Subheadline</label>
+          <input type="text" id="inp-subtitle" class="input" value="Fast, affordable &amp; auto-delivered in seconds on BRYT Pay." maxlength="90" />
+        </div>
+
+        <div class="toggle-row">
+          <span>Show Google Play Badge (playstore.png)</span>
+          <input type="checkbox" id="chk-playstore" checked />
+        </div>
+        <div class="toggle-row">
+          <span>Show Website Link (brytpay.name.ng)</span>
+          <input type="checkbox" id="chk-weblink" checked />
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT: LIVE 1080p PREVIEW & EXPORT -->
+    <div class="preview-sticky">
+      <section class="panel">
+        <div class="panel-title">
+          <span>Live 1080p Flyer Preview</span>
+          <span id="dim-badge" style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; font-family: inherit;">1080 × 1350 px</span>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="flyer-canvas" width="1080" height="1350"></canvas>
+        </div>
+
+        <div class="export-bar">
+          <button type="button" id="btn-download-png" class="btn primary">Download High-Res PNG</button>
+          <button type="button" id="btn-copy-caption" class="btn success">Copy Caption</button>
+        </div>
+
+        <label class="field-label" for="auto-caption">Auto-Generated WhatsApp / Social Caption</label>
+        <textarea id="auto-caption" class="caption-box" rows="6"></textarea>
+      </section>
+    </div>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../../assets/js/supabase-client.js"></script>
+  <script src="../../assets/js/admin-guard.js?v=2.0"></script>
+
+  <script>
+    function initFlyerStudio() {
+      const canvas = document.getElementById('flyer-canvas');
+      const ctx = canvas.getContext('2d');
+      const toastEl = document.getElementById('admin-toast');
+      let toastTimer = null;
+
+      let allDataPlans = [];
+      let allAirtimePricing = [];
+      let allExamProducts = [];
+      let allA2cRates = [];
+      let allCablePlans = [];
+
+      let currentService = 'data';
+      let currentTheme = 'exec_light';
+      let canvasW = 1080;
+      let canvasH = 1350;
+      let selectableItems = [];
+
+      const DEFAULT_CABLE = {
+        dstv: [
+          { title: 'DStv Padi', subtitle: 'Monthly Bouquet', priceText: '₦4,400' },
+          { title: 'DStv Yanga', subtitle: 'Monthly Bouquet', priceText: '₦6,000' },
+          { title: 'DStv Confam', subtitle: 'Monthly Bouquet', priceText: '₦11,000' },
+          { title: 'DStv Compact', subtitle: 'Monthly Bouquet', priceText: '₦19,000' },
+          { title: 'DStv Compact Plus', subtitle: 'Monthly Bouquet', priceText: '₦30,000' },
+          { title: 'DStv Premium', subtitle: 'Monthly Bouquet', priceText: '₦44,500' }
+        ],
+        gotv: [
+          { title: 'GOtv Smallie', subtitle: 'Monthly Bouquet', priceText: '₦1,900' },
+          { title: 'GOtv Jinja', subtitle: 'Monthly Bouquet', priceText: '₦3,900' },
+          { title: 'GOtv Jolli', subtitle: 'Monthly Bouquet', priceText: '₦5,800' },
+          { title: 'GOtv Max', subtitle: 'Monthly Bouquet', priceText: '₦8,500' },
+          { title: 'GOtv Supa', subtitle: 'Monthly Bouquet', priceText: '₦11,400' },
+          { title: 'GOtv Supa Plus', subtitle: 'Monthly Bouquet', priceText: '₦16,800' }
+        ],
+        startimes: [
+          { title: 'Nova Bouquet', subtitle: 'Monthly Plan', priceText: '₦1,900' },
+          { title: 'Basic Bouquet', subtitle: 'Monthly Plan', priceText: '₦3,700' },
+          { title: 'Smart Bouquet', subtitle: 'Monthly Plan', priceText: '₦4,700' },
+          { title: 'Classic Bouquet', subtitle: 'Monthly Plan', priceText: '₦5,500' },
+          { title: 'Super Bouquet', subtitle: 'Monthly Plan', priceText: '₦9,000' }
+        ],
+        showmax: [
+          { title: 'Showmax Mobile', subtitle: 'Entertainment', priceText: '₦1,600' },
+          { title: 'Showmax Full', subtitle: 'All Devices', priceText: '₦3,500' },
+          { title: 'Showmax Premier League', subtitle: 'Mobile Live', priceText: '₦3,200' },
+          { title: 'Entertainment + PL', subtitle: 'Mobile Bundle', priceText: '₦4,000' }
+        ]
+      };
+
+      const LOGO_FILES = {
+        bryt: 'brytpay-logo.png',
+        playstore: 'playstore.png',
+        mtn: 'mtn-logo.png',
+        airtel: 'airtel-logo.png',
+        glo: 'glo-logo.png',
+        '9mobile': '9mob-logo.png',
+        waec: 'waec-logo.png',
+        neco: 'neco-logo.png',
+        nabteb: 'nabteb-logo.png',
+        nbais: 'nbais-logo.png',
+        examinify: 'examinify-logo.png',
+        dstv: 'dstv-logo.png',
+        gotv: 'gotv-logo.png',
+        startimes: 'startimes-logo.png',
+        showmax: 'showmax-logo.png'
+      };
+
+      const BRAND_ACCENTS = {
+        mtn: { solid: '#EAB308', deep1: '#141004', deep2: '#2B2006', glow: 'rgba(250, 204, 21, 0.28)', pillBg: '#FACC15', pillText: '#1C1400', label: 'MTN' },
+        airtel: { solid: '#EF4444', deep1: '#1E0509', deep2: '#450A14', glow: 'rgba(239, 68, 68, 0.30)', pillBg: '#EF4444', pillText: '#FFFFFF', label: 'AIRTEL' },
+        glo: { solid: '#22C55E', deep1: '#041B0D', deep2: '#093B1D', glow: 'rgba(34, 197, 94, 0.28)', pillBg: '#22C55E', pillText: '#03200D', label: 'GLO' },
+        '9mobile': { solid: '#10B981', deep1: '#031A14', deep2: '#093B2D', glow: 'rgba(16, 185, 129, 0.28)', pillBg: '#10B981', pillText: '#FFFFFF', label: '9MOBILE' },
+        dstv: { solid: '#0EA5E9', deep1: '#04142B', deep2: '#0A3161', glow: 'rgba(14, 165, 233, 0.30)', pillBg: '#0EA5E9', pillText: '#FFFFFF', label: 'DSTV' },
+        gotv: { solid: '#16A34A', deep1: '#051E12', deep2: '#0D4428', glow: 'rgba(22, 163, 74, 0.28)', pillBg: '#22C55E', pillText: '#052E16', label: 'GOTV' },
+        startimes: { solid: '#F97316', deep1: '#1F0C04', deep2: '#4C1D09', glow: 'rgba(249, 115, 22, 0.30)', pillBg: '#F97316', pillText: '#FFFFFF', label: 'STARTIMES' },
+        showmax: { solid: '#EC4899', deep1: '#1B0721', deep2: '#421045', glow: 'rgba(236, 72, 153, 0.30)', pillBg: '#EC4899', pillText: '#FFFFFF', label: 'SHOWMAX' }
+      };
+
+      const imgCache = {};
+      let darkModeBrytLogoCache = null;
+
+      function loadImg(file) {
+        if (!file) return Promise.resolve(null);
+        if (imgCache[file] !== undefined) return Promise.resolve(imgCache[file]);
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => { imgCache[file] = img; resolve(img); };
+          img.onerror = () => { imgCache[file] = null; resolve(null); };
+          img.src = `../../assets/img/${file}`;
+        });
+      }
+
+      function getDarkBgBrytLogo(img) {
+        if (!img) return null;
+        if (darkModeBrytLogoCache) return darkModeBrytLogoCache;
+        try {
+          const off = document.createElement('canvas');
+          off.width = img.naturalWidth || img.width;
+          off.height = img.naturalHeight || img.height;
+          const octx = off.getContext('2d');
+          octx.drawImage(img, 0, 0);
+          const idata = octx.getImageData(0, 0, off.width, off.height);
+          const d = idata.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+            if (a < 15) continue;
+            const isBlueAccent = b > 125 && (b - r) > 45;
+            if (!isBlueAccent && r < 115 && g < 125 && b < 145) {
+              d[i] = 255;
+              d[i + 1] = 255;
+              d[i + 2] = 255;
+            }
+          }
+          octx.putImageData(idata, 0, 0);
+          darkModeBrytLogoCache = off;
+          return off;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function showToast(msg, type = 'success') {
+        toastEl.textContent = msg;
+        toastEl.className = 'toast show ' + (type === 'error' ? 'error' : 'success');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3600);
+      }
+
+      function fmtMoney(n) {
+        return '₦' + Number(n || 0).toLocaleString('en-NG', { maximumFractionDigits: 0 });
+      }
+
+      function fmtTypeLabel(raw) {
+        const up = String(raw || '').trim().toUpperCase();
+        const map = {
+          'SME': 'SME',
+          'DATA SHARE': 'Data Share',
+          'CORPORATE GIFTING': 'Corporate Gifting',
+          'AWOOF': 'Awoof',
+          'GIFTING': 'Gifting',
+          'SOCIAL BUNDLE': 'Social Bundle',
+          'BROADBAND': 'Broadband'
+        };
+        return map[up] || up.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+      }
+
+      function drawRoundRect(c, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + rad, y);
+        c.arcTo(x + w, y, x + w, y + h, rad);
+        c.arcTo(x + w, y + h, x, y + h, rad);
+        c.arcTo(x, y + h, x, y, rad);
+        c.arcTo(x, y, x + w, y, rad);
+        c.closePath();
+      }
+
+      function wrapTextLines(c, text, maxWidth) {
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = '';
+        for (const w of words) {
+          const test = line ? `${line} ${w}` : w;
+          if (c.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = w;
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function fitText(c, text, maxWidth) {
+        let str = String(text || '');
+        if (c.measureText(str).width <= maxWidth) return str;
+        while (str.length > 3 && c.measureText(str + '…').width > maxWidth) {
+          str = str.slice(0, -1);
+        }
+        return str + '…';
+      }
+
+      const dataNetSel = document.getElementById('data-network');
+      const dataTypeSel = document.getElementById('data-type');
+      const airtimeNetSel = document.getElementById('airtime-network');
+      const cableProvSel = document.getElementById('cable-provider');
+      const a2cNetSel = document.getElementById('a2c-network');
+
+      const itemsPickerWrap = document.getElementById('items-picker-wrap');
+      const itemsPickerEl = document.getElementById('items-picker');
+      const pickerCountLbl = document.getElementById('picker-count-lbl');
+
+      const inpBadge = document.getElementById('inp-badge');
+      const inpHeadline = document.getElementById('inp-headline');
+      const inpSubtitle = document.getElementById('inp-subtitle');
+      const inpWhatsapp = document.getElementById('inp-whatsapp');
+      const chkPlaystore = document.getElementById('chk-playstore');
+      const chkWeblink = document.getElementById('chk-weblink');
+      const captionEl = document.getElementById('auto-caption');
+
+      function getActiveBrandKey() {
+        if (currentService === 'data') return dataNetSel.value;
+        if (currentService === 'airtime') return airtimeNetSel.value === 'all' ? 'mtn' : airtimeNetSel.value;
+        if (currentService === 'cable') return cableProvSel.value;
+        if (currentService === 'a2c') return a2cNetSel.value === 'all' ? 'mtn' : a2cNetSel.value;
+        return null;
+      }
+
+      function getThemeConfig() {
+        const brandKey = getActiveBrandKey();
+        const bAccent = (brandKey && BRAND_ACCENTS[brandKey]) || {
+          solid: '#1D5ED0', deep1: '#071A3A', deep2: '#133E94',
+          glow: 'rgba(21, 159, 227, 0.30)', pillBg: '#1D5ED0', pillText: '#FFFFFF', label: 'BRYT PAY'
+        };
+
+        if (currentTheme === 'exec_light') {
+          return {
+            isLight: true,
+            bg1: '#F7FAFF', bg2: '#EAF1FC',
+            glow1: 'rgba(29, 94, 208, 0.12)', glow2: 'rgba(21, 159, 227, 0.10)',
+            dotColor: 'rgba(29, 94, 208, 0.08)',
+            watermarkColor: 'rgba(29, 94, 208, 0.045)',
+            accent: '#1D5ED0', accent2: '#159FE3',
+            textMain: '#071A3A', textSub: '#475569',
+            boardBg: '#FFFFFF', boardBorder: '#D5E3F8',
+            boardHeaderBg: '#F0F6FF', boardHeaderText: '#1D5ED0',
+            rowAltBg: '#F8FBFF', rowBorder: '#E9F0FA',
+            rowTitle: '#071A3A', rowSub: '#64748B',
+            priceBg: '#1D5ED0', priceText: '#FFFFFF',
+            badgeBg: 'rgba(29, 94, 208, 0.1)', badgeBorder: 'rgba(29, 94, 208, 0.24)', badgeText: '#1D5ED0',
+            footerBg1: '#061530', footerBg2: '#0B2452',
+            webBg: '#1D5ED0', webText: '#FFFFFF', waText: '#93C5FD'
+          };
+        }
+
+        if (currentTheme === 'network_hero') {
+          return {
+            isLight: false,
+            bg1: bAccent.deep1, bg2: bAccent.deep2,
+            glow1: bAccent.glow, glow2: 'rgba(255, 255, 255, 0.08)',
+            dotColor: 'rgba(255, 255, 255, 0.06)',
+            watermarkColor: 'rgba(255, 255, 255, 0.045)',
+            accent: bAccent.solid, accent2: '#FFFFFF',
+            textMain: '#FFFFFF', textSub: 'rgba(255, 255, 255, 0.80)',
+            boardBg: 'rgba(255, 255, 255, 0.07)', boardBorder: 'rgba(255, 255, 255, 0.16)',
+            boardHeaderBg: 'rgba(0, 0, 0, 0.26)', boardHeaderText: bAccent.solid,
+            rowAltBg: 'rgba(255, 255, 255, 0.035)', rowBorder: 'rgba(255, 255, 255, 0.10)',
+            rowTitle: '#FFFFFF', rowSub: 'rgba(255, 255, 255, 0.68)',
+            priceBg: bAccent.pillBg, priceText: bAccent.pillText,
+            badgeBg: 'rgba(255, 255, 255, 0.12)', badgeBorder: bAccent.solid, badgeText: '#FFFFFF',
+            footerBg1: 'rgba(0, 0, 0, 0.56)', footerBg2: 'rgba(0, 0, 0, 0.72)',
+            webBg: bAccent.pillBg, webText: bAccent.pillText, waText: 'rgba(255, 255, 255, 0.82)'
+          };
+        }
+
+        if (currentTheme === 'carbon_pro') {
+          return {
+            isLight: false,
+            bg1: '#050811', bg2: '#0E172A',
+            glow1: 'rgba(29, 94, 208, 0.30)', glow2: 'rgba(16, 185, 129, 0.20)',
+            dotColor: 'rgba(148, 163, 184, 0.07)',
+            watermarkColor: 'rgba(255, 255, 255, 0.03)',
+            accent: '#38BDF8', accent2: '#10B981',
+            textMain: '#FFFFFF', textSub: '#94A3B8',
+            boardBg: 'rgba(255, 255, 255, 0.045)', boardBorder: 'rgba(148, 163, 184, 0.18)',
+            boardHeaderBg: 'rgba(15, 23, 42, 0.85)', boardHeaderText: '#38BDF8',
+            rowAltBg: 'rgba(255, 255, 255, 0.025)', rowBorder: 'rgba(148, 163, 184, 0.12)',
+            rowTitle: '#F8FAFC', rowSub: '#94A3B8',
+            priceBg: '#10B981', priceText: '#022C22',
+            badgeBg: 'rgba(16, 185, 129, 0.14)', badgeBorder: 'rgba(16, 185, 129, 0.45)', badgeText: '#6EE7B7',
+            footerBg1: '#02050B', footerBg2: '#070E1C',
+            webBg: '#1D5ED0', webText: '#FFFFFF', waText: '#93C5FD'
+          };
+        }
+
+        return {
+          isLight: false,
+          bg1: '#041029', bg2: '#1246AD',
+          glow1: 'rgba(21, 159, 227, 0.38)', glow2: 'rgba(29, 94, 208, 0.32)',
+          dotColor: 'rgba(255, 255, 255, 0.065)',
+          watermarkColor: 'rgba(255, 255, 255, 0.04)',
+          accent: '#38BDF8', accent2: '#60A5FA',
+          textMain: '#FFFFFF', textSub: '#BFDBFE',
+          boardBg: 'rgba(255, 255, 255, 0.98)', boardBorder: 'rgba(255, 255, 255, 0.45)',
+          boardHeaderBg: '#EEF5FF', boardHeaderText: '#1D5ED0',
+          rowAltBg: '#F8FBFF', rowBorder: '#E5EEF9',
+          rowTitle: '#071A3A', rowSub: '#64748B',
+          priceBg: '#1D5ED0', priceText: '#FFFFFF',
+          badgeBg: 'rgba(56, 189, 248, 0.18)', badgeBorder: 'rgba(125, 211, 252, 0.45)', badgeText: '#E0F2FE',
+          footerBg1: '#030C20', footerBg2: '#071A3A',
+          webBg: '#159FE3', webText: '#FFFFFF', waText: '#BAE6FD'
+        };
+      }
+
+      function populateDataTypes() {
+        const net = dataNetSel.value;
+        const plans = allDataPlans.filter((p) => p.network === net);
+        const types = Array.from(new Set(plans.map((p) => p.data_type))).sort();
+
+        dataTypeSel.textContent = '';
+        const optAll = document.createElement('option');
+        optAll.value = 'ALL';
+        optAll.textContent = `All Categories (${plans.length})`;
+        dataTypeSel.appendChild(optAll);
+
+        types.forEach((t) => {
+          const cnt = plans.filter((p) => p.data_type === t).length;
+          const opt = document.createElement('option');
+          opt.value = t;
+          opt.textContent = `${fmtTypeLabel(t)} (${cnt})`;
+          dataTypeSel.appendChild(opt);
+        });
+
+        if (types.includes('AWOOF')) dataTypeSel.value = 'AWOOF';
+        else if (types.includes('SME')) dataTypeSel.value = 'SME';
+        else if (types.includes('DATA SHARE')) dataTypeSel.value = 'DATA SHARE';
+        else if (types.length > 0) dataTypeSel.value = types[0];
+      }
+
+      function rebuildItemsForService() {
+        if (currentService === 'data') {
+          const net = dataNetSel.value;
+          const dtype = dataTypeSel.value;
+          const filtered = allDataPlans.filter((p) => p.network === net && (dtype === 'ALL' || p.data_type === dtype));
+
+          selectableItems = filtered.map((p, i) => ({
+            id: `dp_${p.service_id}`,
+            title: p.plan_name,
+            subtitle: p.validity ? `${fmtTypeLabel(p.data_type)} • ${p.validity}` : fmtTypeLabel(p.data_type),
+            priceText: fmtMoney(p.sell_price),
+            checked: i < 8,
+            logoKey: net
+          }));
+
+          const netLabel = net === '9mobile' ? '9MOBILE' : net.toUpperCase();
+          const typeLabel = dtype === 'ALL' ? 'DATA' : fmtTypeLabel(dtype).toUpperCase() + ' DATA';
+          inpBadge.value = 'HOT DATA DEALS';
+          inpHeadline.value = `${netLabel} ${typeLabel} PLANS`;
+          inpSubtitle.value = 'Fast, affordable & auto-delivered in seconds on BRYT Pay.';
+        } else if (currentService === 'exam') {
+          selectableItems = allExamProducts.map((p, i) => ({
+            id: `ex_${p.code}`,
+            title: p.label,
+            subtitle: p.subtitle || 'Instant PIN & Card',
+            priceText: fmtMoney(p.selling_price),
+            checked: i < 8,
+            logoKey: p.code,
+            logoFile: p.logo_file
+          }));
+          inpBadge.value = 'OFFICIAL EXAM PINS';
+          inpHeadline.value = 'INSTANT RESULT CHECKER PINS';
+          inpSubtitle.value = 'Generate WAEC, NECO, NABTEB, NBAIS & Examinify tokens instantly.';
+        } else if (currentService === 'cable') {
+          const prov = cableProvSel.value;
+          const dbMatches = allCablePlans.filter((c) => c.provider === prov);
+          const list = dbMatches.length > 0 ? dbMatches : (DEFAULT_CABLE[prov] || []);
+          selectableItems = list.map((c, i) => ({
+            id: `cb_${prov}_${i}`,
+            title: c.title,
+            subtitle: c.subtitle || 'Instant Reconnection',
+            priceText: c.priceText,
+            checked: i < 6,
+            logoKey: prov
+          }));
+          const provLabel = prov === 'dstv' ? 'DStv' : prov === 'gotv' ? 'GOtv' : prov === 'startimes' ? 'StarTimes' : 'Showmax';
+          inpBadge.value = 'INSTANT RECONNECTION';
+          inpHeadline.value = `${provLabel.toUpperCase()} SUBSCRIPTION`;
+          inpSubtitle.value = `Renew your ${provLabel} decoder in seconds with zero stress.`;
+        } else if (currentService === 'airtime') {
+          selectableItems = [];
+          const net = airtimeNetSel.value;
+          inpBadge.value = '24/7 INSTANT TOP-UP';
+          inpHeadline.value = net === 'all' ? 'INSTANT AIRTIME TOP-UP' : `${net.toUpperCase()} AIRTIME TOP-UP`;
+          inpSubtitle.value = 'Recharge single or bulk numbers across Nigerian networks in 1 second.';
+        } else if (currentService === 'a2c') {
+          selectableItems = [];
+          const net = a2cNetSel.value;
+          inpBadge.value = 'INSTANT WALLET CREDIT';
+          inpHeadline.value = net === 'all' ? 'CONVERT AIRTIME TO CASH' : `CONVERT ${net.toUpperCase()} AIRTIME TO CASH`;
+          inpSubtitle.value = 'Turn excess MTN & Airtel airtime straight into spendable cash in minutes.';
+        }
+
+        itemsPickerWrap.style.display = ['data', 'exam', 'cable'].includes(currentService) ? 'block' : 'none';
+        renderPickerList();
+        renderFlyer();
+      }
+
+      function renderPickerList() {
+        itemsPickerEl.textContent = '';
+        const selectedCount = selectableItems.filter((x) => x.checked).length;
+        pickerCountLbl.textContent = `Selected Items (${selectedCount} / 10 max)`;
+
+        if (selectableItems.length === 0) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'text-align:center; padding: 14px; font-size: 0.72rem; color: var(--text-muted); font-weight: 600;';
+          empty.textContent = 'No items loaded yet. Add a custom row below.';
+          itemsPickerEl.appendChild(empty);
+          return;
+        }
+
+        selectableItems.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'pick-row';
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = item.checked;
+          cb.addEventListener('change', () => {
+            if (cb.checked && selectableItems.filter((x) => x.checked).length >= 10) {
+              cb.checked = false;
+              showToast('Maximum 10 items per flyer so prices stay readable.', 'error');
+              return;
+            }
+            item.checked = cb.checked;
+            pickerCountLbl.textContent = `Selected Items (${selectableItems.filter((x) => x.checked).length} / 10 max)`;
+            renderFlyer();
+          });
+
+          const info = document.createElement('div');
+          info.className = 'pick-info';
+          const nm = document.createElement('div'); nm.className = 'pick-name'; nm.textContent = item.title;
+          const sb = document.createElement('div'); sb.className = 'pick-sub'; sb.textContent = item.subtitle;
+          info.append(nm, sb);
+
+          const pr = document.createElement('div'); pr.className = 'pick-price'; pr.textContent = item.priceText;
+
+          const del = document.createElement('button');
+          del.type = 'button'; del.className = 'pick-del'; del.textContent = '×';
+          del.addEventListener('click', () => {
+            selectableItems.splice(idx, 1);
+            renderPickerList();
+            renderFlyer();
+          });
+
+          row.append(cb, info, pr, del);
+          itemsPickerEl.appendChild(row);
+        });
+      }
+
+      function updateAutoCaption() {
+        const head = inpHeadline.value.trim();
+        const sub = inpSubtitle.value.trim();
+        const wa = inpWhatsapp.value.trim();
+        const lines = [`🔵 *${head}*`, sub, ''];
+
+        if (['data', 'exam', 'cable'].includes(currentService)) {
+          selectableItems.filter((x) => x.checked).forEach((it) => {
+            lines.push(`✅ *${it.title}*${it.subtitle ? ` (${it.subtitle})` : ''} — *${it.priceText}*`);
+          });
+        } else if (currentService === 'airtime') {
+          const nets = airtimeNetSel.value === 'all' ? allAirtimePricing : allAirtimePricing.filter((a) => a.network === airtimeNetSel.value);
+          nets.forEach((a) => {
+            const disc = Number(a.customer_discount_percent || 0);
+            lines.push(`✅ *${a.display_name || a.network.toUpperCase()} Airtime* — ${disc > 0 ? `${disc}% Instant Discount` : 'Instant 1-Second Delivery'}`);
+          });
+        } else if (currentService === 'a2c') {
+          const nets = a2cNetSel.value === 'all' ? allA2cRates : allA2cRates.filter((r) => r.network === a2cNetSel.value);
+          nets.forEach((r) => {
+            lines.push(`✅ *${r.display_name || r.network.toUpperCase()}* — *${r.customer_rate}% Payout* (${fmtMoney(r.min_amount)} – ${fmtMoney(r.max_amount)})`);
+          });
+        }
+
+        lines.push('');
+        lines.push('📱 Available on *Google Play Store* (Search: *BRYT Pay*)');
+        lines.push('🌐 Web: https://brytpay.name.ng');
+        if (wa) lines.push(`💬 WhatsApp Support: ${wa}`);
+        captionEl.value = lines.join('\n');
+      }
+
+      function drawPlayStoreAsset(c, playImg, x, centerY, maxW, maxH) {
+        c.save();
+        if (playImg && playImg.width > 0 && playImg.height > 0) {
+          const aspect = playImg.width / playImg.height;
+          if (aspect >= 1.55) {
+            let drawH = maxH;
+            let drawW = drawH * aspect;
+            if (drawW > maxW) {
+              drawW = maxW;
+              drawH = drawW / aspect;
+            }
+            c.drawImage(playImg, x, centerY - drawH / 2, drawW, drawH);
+          } else {
+            const pillW = Math.min(maxW, 292);
+            const pillH = maxH;
+            const py = centerY - pillH / 2;
+            drawRoundRect(c, x, py, pillW, pillH, 16);
+            c.fillStyle = '#090D16';
+            c.fill();
+            c.lineWidth = 1.8;
+            c.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            c.stroke();
+
+            const iconSize = pillH * 0.6;
+            c.drawImage(playImg, x + 18, centerY - iconSize / 2, iconSize, iconSize);
+
+            const tx = x + 18 + iconSize + 14;
+            c.fillStyle = '#94A3B8';
+            c.font = '700 14px "Plus Jakarta Sans", system-ui, sans-serif';
+            c.textAlign = 'left';
+            c.textBaseline = 'alphabetic';
+            c.fillText('GET IT ON', tx, py + pillH * 0.39);
+
+            c.fillStyle = '#FFFFFF';
+            c.font = '800 25px "Sora", system-ui, sans-serif';
+            c.fillText('Google Play', tx, py + pillH * 0.77);
+          }
+        } else {
+          const pillW = 280;
+          const pillH = maxH;
+          const py = centerY - pillH / 2;
+          drawRoundRect(c, x, py, pillW, pillH, 16);
+          c.fillStyle = '#090D16';
+          c.fill();
+          c.strokeStyle = 'rgba(255,255,255,0.28)';
+          c.lineWidth = 1.8;
+          c.stroke();
+          c.fillStyle = '#FFFFFF';
+          c.font = '800 24px "Sora", system-ui, sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('Available on Google Play', x + pillW / 2, centerY);
+        }
+        c.restore();
+      }
+
+      async function renderFlyer() {
+        try { await document.fonts.ready; } catch (_) {}
+
+        canvas.width = canvasW;
+        canvas.height = canvasH;
+        document.getElementById('dim-badge').textContent = `${canvasW} × ${canvasH} px`;
+
+        const W = canvasW;
+        const H = canvasH;
+        const isSquare = H <= 1100;
+        const isTall = H >= 1800;
+        const padX = 62;
+        const t = getThemeConfig();
+
+        const brandKey = getActiveBrandKey();
+        const [brytLogo, playImg, mainBrandLogo] = await Promise.all([
+          loadImg(LOGO_FILES.bryt),
+          loadImg(LOGO_FILES.playstore),
+          brandKey && LOGO_FILES[brandKey] ? loadImg(LOGO_FILES[brandKey]) : Promise.resolve(null)
+        ]);
+
+        // 1. BACKDROP
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, t.bg1);
+        bgGrad.addColorStop(1, t.bg2);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        const orb1 = ctx.createRadialGradient(W * 0.88, H * 0.12, 20, W * 0.88, H * 0.12, W * 0.62);
+        orb1.addColorStop(0, t.glow1);
+        orb1.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = orb1;
+        ctx.fillRect(0, 0, W, H);
+
+        const orb2 = ctx.createRadialGradient(W * 0.08, H * 0.78, 20, W * 0.08, H * 0.78, W * 0.56);
+        orb2.addColorStop(0, t.glow2);
+        orb2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = orb2;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = t.dotColor;
+        const step = 36;
+        for (let gx = 24; gx < W; gx += step) {
+          for (let gy = 24; gy < H - 170; gy += step) {
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(W * 0.55, 0);
+        ctx.lineTo(W, 0);
+        ctx.lineTo(W, H * 0.42);
+        ctx.closePath();
+        ctx.fillStyle = t.isLight ? 'rgba(29, 94, 208, 0.035)' : 'rgba(255, 255, 255, 0.03)';
+        ctx.fill();
+
+        const wmText = (brandKey && BRAND_ACCENTS[brandKey]?.label) || 'BRYT PAY';
+        ctx.font = '800 210px "Sora", system-ui, sans-serif';
+        ctx.fillStyle = t.watermarkColor;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(wmText, W + 24, H * 0.34);
+        ctx.restore();
+
+        const topBarGrad = ctx.createLinearGradient(0, 0, W, 0);
+        topBarGrad.addColorStop(0, '#1D5ED0');
+        topBarGrad.addColorStop(0.6, '#159FE3');
+        topBarGrad.addColorStop(1, t.accent);
+        ctx.fillStyle = topBarGrad;
+        ctx.fillRect(0, 0, W, 10);
+
+        // 2. HEADER ROW — TRANSPARENT LOGO + PROMO PILL
+        const headerY = isTall ? 68 : 44;
+        const maxLogoW = 350;
+        const maxLogoH = 92;
+
+        if (brytLogo) {
+          const logoToDraw = t.isLight ? brytLogo : (getDarkBgBrytLogo(brytLogo) || brytLogo);
+          const ratio = Math.min(maxLogoW / brytLogo.width, maxLogoH / brytLogo.height);
+          const lw = brytLogo.width * ratio;
+          const lh = brytLogo.height * ratio;
+
+          ctx.save();
+          if (!t.isLight && logoToDraw === brytLogo) {
+            ctx.filter = 'brightness(0) invert(1)';
+          }
+          ctx.drawImage(logoToDraw, padX - 6, headerY + (maxLogoH - lh) / 2, lw, lh);
+          ctx.restore();
+        }
+
+        const badgeText = (inpBadge.value || 'INSTANT DELIVERY').trim().toUpperCase();
+        ctx.font = '800 20px "Plus Jakarta Sans", system-ui, sans-serif';
+        const badgeTw = ctx.measureText(badgeText).width;
+        const bw = Math.min(410, badgeTw + 62);
+        const bh = 50;
+        const bx = W - padX - bw;
+        const by = headerY + (maxLogoH - bh) / 2;
+
+        drawRoundRect(ctx, bx, by, bw, bh, 999);
+        ctx.fillStyle = t.badgeBg;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = t.badgeBorder;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(bx + 24, by + bh / 2, 6, 0, Math.PI * 2);
+        ctx.fillStyle = t.accent;
+        ctx.fill();
+
+        ctx.fillStyle = t.badgeText;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(fitText(ctx, badgeText, bw - 54), bx + 40, by + bh / 2 + 1);
+
+        // 3. HERO BLOCK
+        const heroY = headerY + maxLogoH + (isTall ? 46 : isSquare ? 22 : 32);
+        const showSingleEmblem = Boolean(mainBrandLogo && ['data', 'cable'].includes(currentService));
+        let textX = padX;
+        let textMaxW = W - padX * 2;
+
+        if (showSingleEmblem) {
+          const r = isSquare ? 46 : 52;
+          const cx = padX + r;
+          const cy = heroY + r + 4;
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(7, 26, 58, 0.18)';
+          ctx.shadowBlur = 22;
+          ctx.shadowOffsetY = 8;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.lineWidth = 3.5;
+          ctx.strokeStyle = t.accent;
+          ctx.stroke();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r - 8, 0, Math.PI * 2);
+          ctx.clip();
+          const imgSz = (r - 10) * 2;
+          ctx.drawImage(mainBrandLogo, cx - imgSz / 2, cy - imgSz / 2, imgSz, imgSz);
+          ctx.restore();
+
+          textX = padX + r * 2 + 28;
+          textMaxW = W - textX - padX;
+        }
+
+        const headlineText = (inpHeadline.value || 'BRYT PAY OFFERS').trim();
+        const headFontSz = isSquare ? 46 : isTall ? 56 : 52;
+        ctx.font = `800 ${headFontSz}px "Sora", system-ui, sans-serif`;
+        ctx.fillStyle = t.textMain;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+
+        const headLines = wrapTextLines(ctx, headlineText, textMaxW).slice(0, 2);
+        headLines.forEach((ln, idx) => {
+          ctx.fillText(ln, textX, heroY + idx * (headFontSz * 1.14));
+        });
+
+        let afterHeroY = heroY + headLines.length * (headFontSz * 1.14) + 12;
+        const subText = (inpSubtitle.value || '').trim();
+        if (subText) {
+          ctx.font = `600 ${isSquare ? 22 : 25}px "Plus Jakarta Sans", system-ui, sans-serif`;
+          ctx.fillStyle = t.textSub;
+          const subLines = wrapTextLines(ctx, subText, textMaxW).slice(0, 2);
+          subLines.forEach((ln, idx) => {
+            ctx.fillText(ln, textX, afterHeroY + idx * 33);
+          });
+          afterHeroY += subLines.length * 33;
+        }
+
+        const footerH = isTall ? 210 : isSquare ? 156 : 176;
+        const footerY = H - footerH;
+        const boardTop = Math.max(afterHeroY + (isTall ? 44 : 28), showSingleEmblem ? heroY + 126 : 0);
+        const boardMaxH = footerY - boardTop - (isTall ? 44 : 30);
+
+        // 4. UNIFIED FINTECH SHOWCASE BOARD
+        if (['data', 'exam', 'cable'].includes(currentService)) {
+          const active = selectableItems.filter((x) => x.checked).slice(0, 10);
+          const headerStripH = isSquare ? 56 : 64;
+
+          const useTwoCols = !isTall && active.length >= 6;
+          const cols = useTwoCols ? 2 : 1;
+          const rows = Math.max(1, Math.ceil(active.length / cols));
+
+          const idealRowH = isTall ? 168 : isSquare ? 106 : 134;
+          const maxRowH = Math.floor((boardMaxH - headerStripH - 16) / rows);
+          const rowH = active.length === 0 ? 180 : Math.min(idealRowH, Math.max(66, maxRowH));
+          const boardH = active.length === 0
+            ? Math.min(boardMaxH, 240)
+            : Math.min(boardMaxH, headerStripH + rows * rowH + 14);
+          const boardY = boardTop + Math.max(0, Math.floor((boardMaxH - boardH) * 0.45));
+
+          ctx.save();
+          ctx.shadowColor = t.isLight ? 'rgba(7, 26, 58, 0.10)' : 'rgba(0, 0, 0, 0.34)';
+          ctx.shadowBlur = 34;
+          ctx.shadowOffsetY = 14;
+          drawRoundRect(ctx, padX, boardY, W - padX * 2, boardH, 26);
+          ctx.fillStyle = t.boardBg;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          drawRoundRect(ctx, padX, boardY, W - padX * 2, boardH, 26);
+          ctx.clip();
+
+          ctx.fillStyle = t.boardHeaderBg;
+          ctx.fillRect(padX, boardY, W - padX * 2, headerStripH);
+
+          ctx.fillStyle = t.boardHeaderText;
+          ctx.font = '800 19px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textBaseline = 'middle';
+          const colLeftLabel = currentService === 'data' ? 'DATA PLAN & VALIDITY' : currentService === 'exam' ? 'EXAMINATION PIN / TOKEN' : 'CABLE TV BOUQUET';
+          ctx.textAlign = 'left';
+          ctx.fillText(colLeftLabel, padX + 32, boardY + headerStripH / 2 + 1);
+          ctx.textAlign = 'right';
+          ctx.fillText('BRYT PAY PRICE', W - padX - 32, boardY + headerStripH / 2 + 1);
+
+          ctx.fillStyle = t.rowBorder;
+          ctx.fillRect(padX, boardY + headerStripH - 1, W - padX * 2, 1.5);
+
+          if (active.length === 0) {
+            ctx.fillStyle = t.rowSub;
+            ctx.font = '700 26px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Check plans on the left to build your flyer', W / 2, boardY + headerStripH + (boardH - headerStripH) / 2);
+          } else {
+            const itemLogos = currentService === 'exam'
+              ? await Promise.all(active.map((it) => loadImg(it.logoFile || LOGO_FILES[it.logoKey] || 'brytpay-logo1.png')))
+              : [];
+
+            const innerW = W - padX * 2;
+            const cellW = innerW / cols;
+
+            active.forEach((it, i) => {
+              const col = useTwoCols ? (i % 2) : 0;
+              const row = useTwoCols ? Math.floor(i / 2) : i;
+              const cx = padX + col * cellW;
+              const cy = boardY + headerStripH + row * rowH;
+
+              if (row % 2 === 1) {
+                ctx.fillStyle = t.rowAltBg;
+                ctx.fillRect(cx, cy, cellW, rowH);
+              }
+
+              if (row < rows - 1) {
+                ctx.fillStyle = t.rowBorder;
+                ctx.fillRect(cx + 24, cy + rowH - 1, cellW - 48, 1.5);
+              }
+              if (useTwoCols && col === 0) {
+                ctx.fillStyle = t.rowBorder;
+                ctx.fillRect(cx + cellW - 1, cy + 12, 1.5, rowH - 24);
+              }
+
+              let leftOffset = 32;
+              if (currentService === 'exam' && itemLogos[i]) {
+                const lsz = Math.min(56, rowH - 26);
+                drawRoundRect(ctx, cx + 24, cy + (rowH - lsz) / 2, lsz, lsz, 12);
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.drawImage(itemLogos[i], cx + 29, cy + (rowH - lsz) / 2 + 5, lsz - 10, lsz - 10);
+                leftOffset = 24 + lsz + 18;
+              } else {
+                drawRoundRect(ctx, cx + 26, cy + rowH * 0.28, 6, rowH * 0.44, 3);
+                ctx.fillStyle = t.accent;
+                ctx.fill();
+                leftOffset = 46;
+              }
+
+              const priceFont = useTwoCols ? 27 : (rowH >= 115 ? 36 : 32);
+              ctx.font = `800 ${priceFont}px "Sora", system-ui, sans-serif`;
+              const pillW = Math.max(useTwoCols ? 132 : 178, ctx.measureText(it.priceText).width + 38);
+              const pillH = Math.min(60, rowH - 26);
+              const pillX = cx + cellW - pillW - 26;
+              const pillY = cy + (rowH - pillH) / 2;
+
+              drawRoundRect(ctx, pillX, pillY, pillW, pillH, 14);
+              ctx.fillStyle = t.priceBg;
+              ctx.fill();
+
+              ctx.fillStyle = t.priceText;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(it.priceText, pillX + pillW / 2, pillY + pillH / 2 + 1);
+
+              const availW = pillX - (cx + leftOffset) - 18;
+              const titleFont = useTwoCols ? 24 : (rowH >= 115 ? 33 : 29);
+              ctx.fillStyle = t.rowTitle;
+              ctx.font = `800 ${titleFont}px "Sora", system-ui, sans-serif`;
+              ctx.textAlign = 'left';
+              ctx.textBaseline = 'middle';
+              const hasSub = Boolean(it.subtitle);
+              ctx.fillText(fitText(ctx, it.title, availW), cx + leftOffset, cy + rowH * (hasSub ? 0.37 : 0.5));
+
+              if (hasSub) {
+                ctx.fillStyle = t.rowSub;
+                ctx.font = `600 ${useTwoCols ? 18 : 22}px "Plus Jakarta Sans", system-ui, sans-serif`;
+                ctx.fillText(fitText(ctx, it.subtitle, availW), cx + leftOffset, cy + rowH * 0.69);
+              }
+            });
+          }
+
+          ctx.restore();
+
+          drawRoundRect(ctx, padX, boardY, W - padX * 2, boardH, 26);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = t.boardBorder;
+          ctx.stroke();
+
+        } else if (currentService === 'airtime') {
+          const nets = airtimeNetSel.value === 'all'
+            ? allAirtimePricing
+            : allAirtimePricing.filter((a) => a.network === airtimeNetSel.value);
+          const list = nets.length > 0 ? nets : [
+            { network: 'mtn', display_name: 'MTN', customer_discount_percent: 0 },
+            { network: 'airtel', display_name: 'Airtel', customer_discount_percent: 0 },
+            { network: 'glo', display_name: 'Glo', customer_discount_percent: 0 },
+            { network: '9mobile', display_name: '9mobile', customer_discount_percent: 0 }
+          ];
+          const logos = await Promise.all(list.map((a) => loadImg(LOGO_FILES[a.network])));
+          const cols = list.length === 1 ? 1 : 2;
+          const rows = Math.ceil(list.length / cols);
+          const gap = 22;
+          const cardW = (W - padX * 2 - gap * (cols - 1)) / cols;
+          const idealH = list.length === 1 ? 300 : (isTall ? 280 : 230);
+          const cardH = Math.min(idealH, Math.floor((boardMaxH - gap * (rows - 1)) / rows));
+          const totalH = rows * cardH + gap * (rows - 1);
+          const startY = boardTop + Math.max(0, Math.floor((boardMaxH - totalH) * 0.45));
+
+          list.forEach((a, i) => {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+            const x = padX + col * (cardW + gap);
+            const y = startY + row * (cardH + gap);
+
+            ctx.save();
+            ctx.shadowColor = t.isLight ? 'rgba(7, 26, 58, 0.08)' : 'rgba(0,0,0,0.3)';
+            ctx.shadowBlur = 24;
+            ctx.shadowOffsetY = 10;
+            drawRoundRect(ctx, x, y, cardW, cardH, 24);
+            ctx.fillStyle = t.boardBg;
+            ctx.fill();
+            ctx.restore();
+
+            drawRoundRect(ctx, x, y, cardW, cardH, 24);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = t.boardBorder;
+            ctx.stroke();
+
+            const lsz = 82;
+            if (logos[i]) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(x + 28 + lsz / 2, y + cardH / 2, lsz / 2, 0, Math.PI * 2);
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fill();
+              ctx.clip();
+              ctx.drawImage(logos[i], x + 28, y + (cardH - lsz) / 2, lsz, lsz);
+              ctx.restore();
+            }
+
+            const tx = x + 132;
+            ctx.fillStyle = t.rowTitle;
+            ctx.font = '800 34px "Sora", system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(a.display_name || a.network.toUpperCase(), tx, y + cardH * 0.36);
+
+            const disc = Number(a.customer_discount_percent || 0);
+            ctx.fillStyle = '#16A34A';
+            ctx.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.fillText(disc > 0 ? `${disc}% Instant Discount` : '1-Sec Auto Delivery', tx, y + cardH * 0.66);
+          });
+
+        } else if (currentService === 'a2c') {
+          const nets = a2cNetSel.value === 'all'
+            ? allA2cRates
+            : allA2cRates.filter((r) => r.network === a2cNetSel.value);
+          const list = nets.length > 0 ? nets : [
+            { network: 'mtn', display_name: 'MTN', customer_rate: 70, min_amount: 500, max_amount: 50000 },
+            { network: 'airtel', display_name: 'Airtel', customer_rate: 70, min_amount: 500, max_amount: 10000 }
+          ];
+          const logos = await Promise.all(list.map((r) => loadImg(LOGO_FILES[r.network])));
+
+          const cols = list.length === 1 ? 1 : 2;
+          const gap = 20;
+          const cardW = (W - padX * 2 - gap * (cols - 1)) / cols;
+          const rateCardH = isSquare ? 184 : 218;
+
+          list.forEach((r, i) => {
+            const x = padX + i * (cardW + gap);
+            const y = boardTop;
+
+            ctx.save();
+            ctx.shadowColor = t.isLight ? 'rgba(7, 26, 58, 0.08)' : 'rgba(0,0,0,0.28)';
+            ctx.shadowBlur = 24;
+            ctx.shadowOffsetY = 10;
+            drawRoundRect(ctx, x, y, cardW, rateCardH, 24);
+            ctx.fillStyle = t.boardBg;
+            ctx.fill();
+            ctx.restore();
+
+            drawRoundRect(ctx, x, y, cardW, rateCardH, 24);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = t.boardBorder;
+            ctx.stroke();
+
+            if (logos[i]) ctx.drawImage(logos[i], x + 26, y + 24, 62, 62);
+            ctx.fillStyle = t.rowTitle;
+            ctx.font = '800 28px "Sora", system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${r.display_name || r.network.toUpperCase()} AIRTIME`, x + 104, y + 55);
+
+            ctx.fillStyle = '#16A34A';
+            ctx.font = '800 44px "Sora", system-ui, sans-serif';
+            ctx.fillText(`${r.customer_rate}% PAYOUT`, x + 28, y + rateCardH * 0.63);
+
+            ctx.fillStyle = t.rowSub;
+            ctx.font = '700 19px "Plus Jakarta Sans", system-ui, sans-serif';
+            ctx.fillText(`Min ${fmtMoney(r.min_amount)} • Max ${fmtMoney(r.max_amount)}`, x + 28, y + rateCardH * 0.86);
+          });
+
+          const sampleRate = Number(list[0]?.customer_rate || 70);
+          const samples = [1000, 2000, 5000, 10000];
+          const tblY = boardTop + rateCardH + 26;
+          const tblMaxH = footerY - tblY - (isTall ? 40 : 30);
+          const headH = 58;
+          const rowH = Math.min(112, Math.floor((tblMaxH - headH - 10) / samples.length));
+          const tblH = headH + rowH * samples.length + 10;
+
+          ctx.save();
+          drawRoundRect(ctx, padX, tblY, W - padX * 2, tblH, 22);
+          ctx.fillStyle = t.boardBg;
+          ctx.fill();
+          ctx.clip();
+
+          ctx.fillStyle = t.boardHeaderBg;
+          ctx.fillRect(padX, tblY, W - padX * 2, headH);
+          ctx.fillStyle = t.boardHeaderText;
+          ctx.font = '800 18px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`AIRTIME AMOUNT`, padX + 30, tblY + headH / 2);
+          ctx.textAlign = 'right';
+          ctx.fillText(`INSTANT CASH (${sampleRate}%)`, W - padX - 30, tblY + headH / 2);
+
+          samples.forEach((amt, idx) => {
+            const ry = tblY + headH + idx * rowH;
+            if (idx % 2 === 1) {
+              ctx.fillStyle = t.rowAltBg;
+              ctx.fillRect(padX, ry, W - padX * 2, rowH);
+            }
+            const cash = Math.round(amt * (sampleRate / 100));
+            ctx.fillStyle = t.rowTitle;
+            ctx.font = '800 29px "Sora", system-ui, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${fmtMoney(amt)} Airtime`, padX + 30, ry + rowH / 2);
+
+            const pillW = 232;
+            const pillH = Math.min(54, rowH - 20);
+            const pillX = W - padX - pillW - 24;
+            drawRoundRect(ctx, pillX, ry + (rowH - pillH) / 2, pillW, pillH, 12);
+            ctx.fillStyle = '#16A34A';
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '800 25px "Sora", system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${fmtMoney(cash)} Cash`, pillX + pillW / 2, ry + rowH / 2 + 1);
+          });
+          ctx.restore();
+
+          drawRoundRect(ctx, padX, tblY, W - padX * 2, tblH, 22);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = t.boardBorder;
+          ctx.stroke();
+        }
+
+        // 5. EXECUTIVE CONVERSION FOOTER DOCK
+        const footGrad = ctx.createLinearGradient(0, footerY, W, H);
+        footGrad.addColorStop(0, t.footerBg1);
+        footGrad.addColorStop(1, t.footerBg2);
+        ctx.fillStyle = footGrad;
+        ctx.fillRect(0, footerY, W, footerH);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+        ctx.fillRect(0, footerY, W, 2);
+
+        const footCenterY = footerY + footerH / 2;
+        const showPlay = chkPlaystore.checked;
+        const showWeb = chkWeblink.checked;
+        const waNum = (inpWhatsapp.value || '').trim();
+
+        if (showPlay) {
+          drawPlayStoreAsset(ctx, playImg, padX, footCenterY, 290, isTall ? 84 : 72);
+        } else {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '800 28px "Sora", system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('Pay Smart. Live BRYT.', padX, footCenterY);
+        }
+
+        if (showWeb) {
+          const linkText = 'brytpay.name.ng';
+          ctx.font = '800 29px "Sora", system-ui, sans-serif';
+          const lw = ctx.measureText(linkText).width + 54;
+          const lh = 56;
+          const lx = W - padX - lw;
+          const ly = waNum ? footCenterY - 44 : footCenterY - lh / 2;
+
+          drawRoundRect(ctx, lx, ly, lw, lh, 14);
+          ctx.fillStyle = t.webBg;
+          ctx.fill();
+          ctx.fillStyle = t.webText;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(linkText, lx + lw / 2, ly + lh / 2 + 1);
+        }
+
+        if (waNum) {
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = t.waText;
+          ctx.font = '700 21px "Plus Jakarta Sans", system-ui, sans-serif';
+          ctx.fillText(`WhatsApp Support: ${waNum}`, W - padX, showWeb ? footCenterY + 34 : footCenterY);
+        }
+
+        updateAutoCaption();
+      }
+
+      async function syncAllLiveData() {
+        const statusEl = document.getElementById('live-status-txt');
+        statusEl.textContent = 'Syncing...';
+        statusEl.style.color = '#d97706';
+
+        try {
+          const [dpRes, airRes, exRes, a2cRes] = await Promise.all([
+            window.db.from('data_plans').select('service_id, network, data_type, plan_name, validity, sell_price').eq('is_active', true).order('sell_price', { ascending: true }),
+            window.db.from('airtime_pricing').select('network, display_name, customer_discount_percent, is_active').eq('is_active', true),
+            window.db.rpc('get_active_exam_products'),
+            window.db.from('a2c_rates').select('network, display_name, customer_rate, min_amount, max_amount, is_active').eq('is_active', true)
+          ]);
+
+          allDataPlans = (dpRes?.data || []).map((r) => ({
+            service_id: String(r.service_id),
+            network: String(r.network || '').toLowerCase(),
+            data_type: String(r.data_type || 'STANDARD').toUpperCase(),
+            plan_name: String(r.plan_name || ''),
+            validity: String(r.validity || ''),
+            sell_price: Number(r.sell_price) || 0
+          }));
+
+          allAirtimePricing = (airRes?.data || []).map((r) => ({
+            network: String(r.network || '').toLowerCase(),
+            display_name: r.display_name || String(r.network || '').toUpperCase(),
+            customer_discount_percent: Number(r.customer_discount_percent || 0)
+          }));
+
+          allExamProducts = Array.isArray(exRes?.data) ? exRes.data : [];
+          allA2cRates = Array.isArray(a2cRes?.data) ? a2cRes.data : [];
+
+          try {
+            const { data: cbData } = await window.db
+              .from('cable_plans')
+              .select('provider, cable_name, plan_name, sell_price, is_active')
+              .eq('is_active', true)
+              .order('sell_price', { ascending: true });
+            if (Array.isArray(cbData) && cbData.length > 0) {
+              allCablePlans = cbData.map((c) => ({
+                provider: String(c.provider || c.cable_name || '').toLowerCase(),
+                title: String(c.plan_name || ''),
+                subtitle: 'Monthly Bouquet',
+                priceText: fmtMoney(c.sell_price)
+              }));
+            }
+          } catch (_) {}
+
+          populateDataTypes();
+          rebuildItemsForService();
+          statusEl.textContent = `Live (${allDataPlans.length} data plans)`;
+          statusEl.style.color = '#16a34a';
+        } catch (err) {
+          console.error('[flyer-studio] Sync error:', err);
+          statusEl.textContent = 'Sync Warning';
+          statusEl.style.color = '#dc2626';
+          showToast('Could not fetch some live prices.', 'error');
+        }
+      }
+
+      document.querySelectorAll('#service-tabs .svc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#service-tabs .svc-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentService = btn.getAttribute('data-service');
+
+          document.getElementById('ctrl-data').style.display = currentService === 'data' ? 'block' : 'none';
+          document.getElementById('ctrl-airtime').style.display = currentService === 'airtime' ? 'block' : 'none';
+          document.getElementById('ctrl-cable').style.display = currentService === 'cable' ? 'block' : 'none';
+          document.getElementById('ctrl-a2c').style.display = currentService === 'a2c' ? 'block' : 'none';
+
+          rebuildItemsForService();
+        });
+      });
+
+      dataNetSel.addEventListener('change', () => { populateDataTypes(); rebuildItemsForService(); });
+      dataTypeSel.addEventListener('change', rebuildItemsForService);
+      airtimeNetSel.addEventListener('change', rebuildItemsForService);
+      cableProvSel.addEventListener('change', rebuildItemsForService);
+      a2cNetSel.addEventListener('change', rebuildItemsForService);
+
+      document.querySelectorAll('#format-chips .opt-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('#format-chips .opt-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          canvasW = Number(chip.getAttribute('data-w')) || 1080;
+          canvasH = Number(chip.getAttribute('data-h')) || 1350;
+          renderFlyer();
+        });
+      });
+
+      document.querySelectorAll('#theme-chips .opt-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('#theme-chips .opt-chip').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          currentTheme = chip.getAttribute('data-theme') || 'exec_light';
+          renderFlyer();
+        });
+      });
+
+      [inpBadge, inpHeadline, inpSubtitle, inpWhatsapp].forEach((el) => el.addEventListener('input', renderFlyer));
+      [chkPlaystore, chkWeblink].forEach((el) => el.addEventListener('change', renderFlyer));
+
+      document.getElementById('btn-pick-top6').addEventListener('click', () => {
+        selectableItems.forEach((it, idx) => { it.checked = idx < 6; });
+        renderPickerList();
+        renderFlyer();
+      });
+
+      document.getElementById('btn-pick-clear').addEventListener('click', () => {
+        selectableItems.forEach((it) => { it.checked = false; });
+        renderPickerList();
+        renderFlyer();
+      });
+
+      document.getElementById('btn-add-custom').addEventListener('click', () => {
+        const title = document.getElementById('cust-title').value.trim();
+        const sub = document.getElementById('cust-sub').value.trim();
+        const price = document.getElementById('cust-price').value.trim();
+        if (!title || !price) return showToast('Enter at least an item name and price.', 'error');
+
+        selectableItems.unshift({
+          id: 'cust_' + Date.now(),
+          title,
+          subtitle: sub,
+          priceText: price.startsWith('₦') ? price : `₦${price}`,
+          checked: selectableItems.filter((x) => x.checked).length < 10
+        });
+        document.getElementById('cust-title').value = '';
+        document.getElementById('cust-sub').value = '';
+        document.getElementById('cust-price').value = '';
+        renderPickerList();
+        renderFlyer();
+      });
+
+      document.getElementById('btn-sync-live').addEventListener('click', async () => {
+        await syncAllLiveData();
+        showToast('Live prices synced from Supabase!');
+      });
+
+      document.getElementById('btn-download-png').addEventListener('click', () => {
+        const slug = `${currentService}_${getActiveBrandKey() || 'all'}_${currentTheme}_${canvasW}x${canvasH}`.replace(/[^a-z0-9_]/gi, '');
+        const link = document.createElement('a');
+        link.download = `BRYTPay_Flyer_${slug}.png`;
+        link.href = canvas.toDataURL('image/png', 1.0);
+        link.click();
+        showToast('High-res 1080p flyer downloaded!');
+      });
+
+      document.getElementById('btn-copy-caption').addEventListener('click', async () => {
+        const text = captionEl.value;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Caption copied to clipboard!');
+        } catch (_) {
+          captionEl.select();
+          document.execCommand('copy');
+          showToast('Caption copied!');
+        }
+      });
+
+      syncAllLiveData();
+    }
+
+    if (window.__BRYT_ADMIN_VERIFIED__) {
+      initFlyerStudio();
+    } else {
+      document.addEventListener('bryt:admin-ready', initFlyerStudio, { once: true });
+    }
+  </script>
+</body>
+</html>
