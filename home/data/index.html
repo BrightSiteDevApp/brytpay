@@ -28,6 +28,7 @@
 
     <link rel="stylesheet" href="../../assets/css/main.css">
     <style>
+        *, *::before, *::after { box-sizing: border-box; }
         html { scroll-behavior: smooth; overflow-x: hidden; }
         body.landing-page {
             margin: 0 !important;
@@ -37,19 +38,19 @@
             font-family: 'Sora', system-ui, -apple-system, sans-serif;
             overflow-x: hidden;
         }
-        section { padding: 64px 20px; }
-        .container { max-width: 1100px; margin: 0 auto; }
+        section { padding: 56px 14px; }
+        .container { max-width: 1100px; width: 100%; margin: 0 auto; }
         .text-gradient { background: linear-gradient(135deg, var(--bryt-primary), var(--bryt-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         
         body.landing-page .section-header {
             display: block !important;
             text-align: center;
-            margin-bottom: 32px;
+            margin-bottom: 28px;
             max-width: 640px;
             margin-inline: auto;
         }
-        body.landing-page .section-header h2 { font-size: 1.9rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 10px; letter-spacing: -0.5px; }
-        body.landing-page .section-header p { font-size: 0.98rem; color: var(--text-muted); line-height: 1.6; margin: 0; }
+        body.landing-page .section-header h2 { font-size: 1.85rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 10px; letter-spacing: -0.5px; }
+        body.landing-page .section-header p { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; margin: 0; }
         
         /* Transparent Header -> Frosted Glass on Scroll -> Solid White when Menu Open */
         body.landing-page header#navbar.bryt-header {
@@ -169,7 +170,7 @@
         .desktop-phone-img { width: 100%; max-width: 280px; height: auto; position: relative; z-index: 2; border-radius: 36px; transform: rotate(-2deg); transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px rgba(7, 26, 58, 0.15); }
         .desktop-phone-img:hover { transform: rotate(0deg) translateY(-10px) scale(1.02); box-shadow: 0 30px 60px rgba(7, 26, 58, 0.2); }
 
-        /* Live Pricing Explorer */
+        /* Live Pricing Explorer (Mobile-Safe) */
         .live-badge {
             display: inline-flex; align-items: center; gap: 6px;
             background: rgba(16, 185, 129, 0.12); color: #059669;
@@ -179,30 +180,41 @@
         .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
 
         .explorer-shell {
+            width: 100%;
+            max-width: 100%;
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 18px;
-            padding: 20px;
+            padding: 14px;
+            overflow: hidden;
             box-shadow: 0 8px 30px rgba(7, 26, 58, 0.05);
         }
 
         .net-tabs {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin-bottom: 16px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 14px;
         }
         .net-tab {
-            display: flex; align-items: center; justify-content: center; gap: 9px;
-            padding: 12px 14px; border-radius: 12px;
+            width: 100%;
+            min-width: 0;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 10px 8px; border-radius: 12px;
             border: 1.5px solid #e2e8f0; background: #f8fafc;
-            color: var(--bryt-navy); font-weight: 800; font-size: 0.88rem;
+            color: var(--bryt-navy); font-weight: 800; font-size: 0.8rem;
             cursor: pointer; transition: 0.2s; font-family: inherit;
+            white-space: nowrap; overflow: hidden;
         }
-        .net-tab img { width: 26px; height: 26px; border-radius: 50%; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; }
+        .net-tab img {
+            width: 22px; height: 22px; border-radius: 50%;
+            object-fit: contain; background: #fff; border: 1px solid #e2e8f0; flex-shrink: 0;
+        }
+        .net-tab .tab-name { overflow: hidden; text-overflow: ellipsis; }
         .net-tab .tab-count {
-            font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
-            background: #e2e8f0; color: #475569;
+            font-size: 0.65rem; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+            background: #e2e8f0; color: #475569; flex-shrink: 0;
         }
         .net-tab.active {
             border-color: var(--bryt-primary);
@@ -213,22 +225,22 @@
 
         .filter-toolbar {
             display: flex; flex-direction: column; gap: 12px;
-            margin-bottom: 18px; padding-bottom: 16px;
+            margin-bottom: 16px; padding-bottom: 14px;
             border-bottom: 1px solid #f1f5f9;
         }
-        .type-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .type-chips { display: flex; flex-wrap: wrap; gap: 7px; }
         .type-chip {
             border: 1px solid #cbd5e1; background: #ffffff; color: #475569;
-            padding: 7px 12px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
+            padding: 6px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
             cursor: pointer; transition: 0.2s; font-family: inherit;
         }
         .type-chip.active { background: var(--bryt-primary); border-color: var(--bryt-primary); color: #ffffff; }
 
         .plan-search {
-            width: 100%; max-width: 320px; padding: 10px 14px;
+            width: 100%; padding: 10px 13px;
             border: 1.5px solid #e2e8f0; border-radius: 10px;
-            font-size: 0.85rem; font-weight: 600; color: var(--bryt-navy);
-            background: #f8fafc; outline: none; box-sizing: border-box; font-family: inherit;
+            font-size: 0.84rem; font-weight: 600; color: var(--bryt-navy);
+            background: #f8fafc; outline: none; font-family: inherit;
         }
         .plan-search:focus { border-color: var(--bryt-primary); background: #ffffff; }
 
@@ -239,12 +251,13 @@
 
         .live-plans-grid {
             display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 10px;
         }
         .live-plan-card {
-            display: flex; align-items: center; justify-content: space-between; gap: 12px;
-            padding: 14px 16px; border-radius: 12px;
+            min-width: 0;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 13px 14px; border-radius: 12px;
             border: 1px solid #e2e8f0; background: #f8fafc;
             transition: 0.2s;
         }
@@ -255,15 +268,15 @@
             transform: translateY(-2px);
         }
         .plan-left { min-width: 0; flex: 1; }
-        .plan-size { font-size: 0.96rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 4px; word-break: break-word; }
+        .plan-size { font-size: 0.92rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 4px; word-break: break-word; }
         .plan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.72rem; font-weight: 600; color: #64748b; }
         .plan-type-tag {
-            font-size: 0.64rem; font-weight: 800; text-transform: uppercase;
+            font-size: 0.63rem; font-weight: 800; text-transform: uppercase;
             padding: 2px 7px; border-radius: 6px;
             background: rgba(29, 94, 208, 0.1); color: var(--bryt-primary);
         }
         .plan-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
-        .plan-price { font-size: 1.05rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
+        .plan-price { font-size: 1rem; font-weight: 800; color: #059669; font-variant-numeric: tabular-nums; }
         .plan-buy-link {
             font-size: 0.72rem; font-weight: 800; color: var(--bryt-primary);
             text-decoration: none !important; padding: 4px 10px; border-radius: 7px;
@@ -296,9 +309,14 @@
         .regulatory-text { color: #64748b; font-size: 0.85rem; line-height: 1.6; max-width: 750px; margin: 0; }
 
         @media (min-width: 640px) {
-            .net-tabs { grid-template-columns: repeat(4, 1fr); }
-            .live-plans-grid { grid-template-columns: repeat(2, 1fr); }
+            section { padding: 64px 20px; }
+            .explorer-shell { padding: 20px; }
+            .net-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+            .net-tab { padding: 12px 10px; font-size: 0.86rem; gap: 8px; }
+            .net-tab img { width: 26px; height: 26px; }
+            .live-plans-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
             .filter-toolbar { flex-direction: row; justify-content: space-between; align-items: center; }
+            .plan-search { max-width: 300px; }
         }
         @media (min-width: 900px) {
             .nav-links { display: flex; }
@@ -309,7 +327,7 @@
             .hero-container { grid-template-columns: 1fr 1fr; text-align: left; }
             .hero-content p { margin: 0 0 28px 0; }
             .hero-content h1 { font-size: 3.3rem; }
-            .live-plans-grid { grid-template-columns: repeat(3, 1fr); }
+            .live-plans-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .footer-legal-inner .footer-bottom { flex-direction: row; justify-content: flex-start; gap: 32px; }
         }
     </style>
@@ -367,31 +385,29 @@
             </div>
 
             <div class="explorer-shell">
-                <!-- Network Tabs -->
                 <div class="net-tabs" id="public-net-tabs">
                     <button type="button" class="net-tab active" data-network="mtn">
                         <img src="../../assets/img/mtn-logo.png" alt="MTN">
-                        <span>MTN</span>
+                        <span class="tab-name">MTN</span>
                         <span class="tab-count" id="tab-count-mtn">0</span>
                     </button>
                     <button type="button" class="net-tab" data-network="airtel">
                         <img src="../../assets/img/airtel-logo.png" alt="Airtel">
-                        <span>Airtel</span>
+                        <span class="tab-name">Airtel</span>
                         <span class="tab-count" id="tab-count-airtel">0</span>
                     </button>
                     <button type="button" class="net-tab" data-network="glo">
                         <img src="../../assets/img/glo-logo.png" alt="Glo">
-                        <span>Glo</span>
+                        <span class="tab-name">Glo</span>
                         <span class="tab-count" id="tab-count-glo">0</span>
                     </button>
                     <button type="button" class="net-tab" data-network="9mobile">
                         <img src="../../assets/img/9mob-logo.png" alt="9mobile">
-                        <span>9mobile</span>
+                        <span class="tab-name">9mobile</span>
                         <span class="tab-count" id="tab-count-9mobile">0</span>
                     </button>
                 </div>
 
-                <!-- Data Type Filter + Search -->
                 <div class="filter-toolbar">
                     <div class="type-chips" id="public-type-chips"></div>
                     <input type="search" id="public-plan-search" class="plan-search" placeholder="Search plan size or validity (e.g. 1GB, 30 days)..." />
@@ -402,7 +418,6 @@
                     <a href="/auth/login.html?redirect=/dashboard/data/index.html" style="color: var(--bryt-primary); font-weight: 800; text-decoration: none;">Sign in to purchase &rarr;</a>
                 </div>
 
-                <!-- All Plans Grid -->
                 <div class="live-plans-grid" id="public-plans-grid">
                     <div class="plans-state-box">Fetching live data prices...</div>
                 </div>
@@ -488,7 +503,6 @@
         window.addEventListener('resize', () => { if (window.innerWidth >= 900) closeMobileMenu(); });
         window.addEventListener('scroll', () => { nav.classList.toggle('scrolled', window.scrollY > 24); });
 
-        // Live Public Data Pricing Explorer (No Sign-In Required)
         document.addEventListener('DOMContentLoaded', async () => {
             const TYPE_ORDER = ['SME', 'DATA SHARE', 'CORPORATE GIFTING', 'AWOOF', 'GIFTING', 'SOCIAL BUNDLE', 'BROADBAND'];
             const TYPE_LABELS = {

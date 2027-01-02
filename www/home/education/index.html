@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- Ultra SEO -->
-    <title>Buy WAEC, NECO &amp; NABTEB Result Checker PINs | BRYT Pay</title>
-    <meta name="title" content="Buy WAEC, NECO & NABTEB Result Checker PINs | BRYT Pay">
-    <meta name="description" content="Generate official WAEC, NECO, and NABTEB result checker PINs instantly online. Instant on-screen display and secure digital card delivery.">
-    <meta name="keywords" content="buy waec pin online, neco token, nabteb result checker, buy exam pins Nigeria, BRYT Pay education">
+    <title>Buy WAEC, NECO, NABTEB, NBAIS &amp; Examinify PINs | BRYT Pay</title>
+    <meta name="title" content="Buy WAEC, NECO, NABTEB, NBAIS &amp; Examinify PINs | BRYT Pay">
+    <meta name="description" content="Generate official WAEC, NECO, NABTEB, NBAIS, and Examinify result checker PINs and biometric tokens instantly online with live pricing and downloadable PIN cards.">
+    <meta name="keywords" content="buy waec pin online, neco token, nabteb result checker, nbais pin, examinify token, buy exam pins Nigeria, BRYT Pay education">
     <meta name="robots" content="index, follow">
     <link rel="canonical" href="https://brytpay.name.ng/home/education/">
     
@@ -21,44 +21,38 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Product",
-      "name": "WAEC Result Checker PIN",
-      "brand": { "@type": "Brand", "name": "WAEC" },
-      "offers": {
-        "@type": "Offer",
-        "url": "https://brytpay.name.ng/home/education/",
-        "priceCurrency": "NGN",
-        "price": "5397",
-        "availability": "https://schema.org/InStock",
-        "seller": { "@type": "Organization", "name": "BRYT Pay" }
-      }
+      "@type": "Service",
+      "name": "Education Result Checker PINs & Exam Tokens",
+      "provider": { "@type": "Organization", "name": "BRYT Pay", "url": "https://brytpay.name.ng/" },
+      "description": "Instant official WAEC, NECO, NABTEB, NBAIS, and Examinify PINs and tokens in Nigeria."
     }
     </script>
 
     <link rel="stylesheet" href="../../assets/css/main.css">
     <style>
+        *, *::before, *::after { box-sizing: border-box; }
         html { scroll-behavior: smooth; overflow-x: hidden; }
         body.landing-page {
             margin: 0 !important;
             padding: 0 !important;
             background-color: var(--bg-light) !important;
             color: var(--text-main);
-            font-family: 'Sora', sans-serif;
+            font-family: 'Sora', system-ui, -apple-system, sans-serif;
             overflow-x: hidden;
         }
-        section { padding: 64px 20px; }
-        .container { max-width: 1100px; margin: 0 auto; }
+        section { padding: 56px 16px; }
+        .container { max-width: 1100px; width: 100%; margin: 0 auto; }
         .text-gradient { background: linear-gradient(135deg, var(--bryt-primary), var(--bryt-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         
         body.landing-page .section-header {
             display: block !important;
             text-align: center;
-            margin-bottom: 40px;
-            max-width: 600px;
+            margin-bottom: 36px;
+            max-width: 620px;
             margin-inline: auto;
         }
-        body.landing-page .section-header h2 { font-size: 1.9rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 12px; letter-spacing: -0.5px; }
-        body.landing-page .section-header p { font-size: 0.98rem; color: var(--text-muted); line-height: 1.6; }
+        body.landing-page .section-header h2 { font-size: 1.9rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 10px; letter-spacing: -0.5px; }
+        body.landing-page .section-header p { font-size: 0.96rem; color: var(--text-muted); line-height: 1.6; margin: 0; }
         
         /* Transparent Header -> Frosted Glass on Scroll -> Solid White when Menu Open */
         body.landing-page header#navbar.bryt-header {
@@ -142,7 +136,6 @@
         .btn-nav-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(29, 94, 208, 0.35); }
         .mobile-toggle { display: inline-flex; align-items: center; justify-content: center; background: none; border: none; color: var(--bryt-navy); cursor: pointer; padding: 6px; }
         
-        /* Flush Mobile Drawer */
         .mobile-menu {
             position: absolute;
             top: 100%;
@@ -179,16 +172,36 @@
         .desktop-phone-img { width: 100%; max-width: 280px; height: auto; position: relative; z-index: 2; border-radius: 36px; transform: rotate(-2deg); transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 25px 50px rgba(7, 26, 58, 0.15); }
         .desktop-phone-img:hover { transform: rotate(0deg) translateY(-10px) scale(1.02); box-shadow: 0 30px 60px rgba(7, 26, 58, 0.2); }
 
-        /* Pricing Grid */
-        .pricing-grid { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1000px; margin: 0 auto; }
-        .price-card { background: #FFFFFF; padding: 26px 24px; border-radius: 14px; border: 1px solid #E2E8F0; transition: 0.25s ease; display: flex; flex-direction: column; align-items: center; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        .live-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(16, 185, 129, 0.12); color: #059669;
+            font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+            padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+        }
+        .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #10b981; }
+
+        /* Dynamic Pricing Grid */
+        .pricing-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; max-width: 1040px; margin: 0 auto; }
+        .price-card {
+            min-width: 0;
+            background: #FFFFFF; padding: 26px 22px; border-radius: 16px;
+            border: 1px solid #E2E8F0; transition: 0.25s ease;
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+        }
         .price-card:hover { border-color: var(--bryt-primary); box-shadow: 0 10px 25px rgba(7, 26, 58, 0.08); transform: translateY(-4px); }
-        .net-logo { width: 64px; height: 64px; object-fit: contain; margin-bottom: 16px; border-radius: 50%; padding: 4px; border: 1px solid #f1f5f9; background: #fff; }
-        .price-card h3 { font-size: 1.1rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 8px; }
-        .price-card .price { font-size: 1.8rem; font-weight: 800; color: var(--bryt-primary); margin-bottom: 12px; letter-spacing: -1px; }
-        .price-card p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 0 0 20px 0; }
-        .btn-buy { background: #1D5ED0; color: #fff !important; padding: 12px; border-radius: 8px; text-decoration: none !important; font-weight: 800; font-size: 0.85rem; transition: 0.2s; width: 100%; display: block; border: 1px solid #1D5ED0; }
+        .net-logo { width: 64px; height: 64px; object-fit: contain; margin-bottom: 14px; border-radius: 14px; padding: 6px; border: 1px solid #e2e8f0; background: #fff; }
+        .price-card h3 { font-size: 1.08rem; font-weight: 800; color: var(--bryt-navy); margin: 0 0 4px 0; }
+        .exam-sub-tag {
+            display: inline-block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.4px; color: #64748b; background: #f1f5f9;
+            padding: 3px 9px; border-radius: 999px; margin-bottom: 14px;
+        }
+        .price-card .price { font-size: 1.85rem; font-weight: 800; color: var(--bryt-primary); margin-bottom: 10px; letter-spacing: -0.8px; font-variant-numeric: tabular-nums; }
+        .price-card p { font-size: 0.84rem; color: var(--text-muted); line-height: 1.5; margin: 0 0 20px 0; flex: 1; }
+        .btn-buy { background: #1D5ED0; color: #fff !important; padding: 12px 16px; border-radius: 10px; text-decoration: none !important; font-weight: 800; font-size: 0.86rem; transition: 0.2s; width: 100%; display: block; border: 1px solid #1D5ED0; }
         .btn-buy:hover { background: #0f2854; border-color: #0f2854; }
+        .exam-state-box { grid-column: 1 / -1; text-align: center; padding: 40px 16px; color: #64748b; font-size: 0.9rem; font-weight: 600; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; }
 
         .final-cta { text-align: center; padding: 80px 20px; background: var(--surface-white); }
         .final-cta h2 { font-size: 2rem; font-weight: 800; color: var(--bryt-navy); margin-bottom: 16px; letter-spacing: -0.5px; }
@@ -209,7 +222,10 @@
         .footer-legal-inner .footer-bottom { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: #94a3b8; text-align: left; }
         .regulatory-text { color: #64748b; font-size: 0.85rem; line-height: 1.6; max-width: 750px; margin: 0; }
 
-        @media (min-width: 600px) { .pricing-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (min-width: 600px) {
+            section { padding: 64px 20px; }
+            .pricing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
         @media (min-width: 900px) {
             .nav-links { display: flex; }
             .mobile-toggle, .mobile-menu { display: none !important; }
@@ -219,6 +235,7 @@
             .hero-container { grid-template-columns: 1fr 1fr; text-align: left; }
             .hero-content p { margin: 0 0 28px 0; }
             .hero-content h1 { font-size: 3.3rem; }
+            .pricing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .footer-legal-inner .footer-bottom { flex-direction: row; justify-content: flex-start; gap: 32px; }
         }
     </style>
@@ -258,7 +275,7 @@
         <div class="hero-container">
             <div class="hero-content">
                 <h1>Instant Result <span class="text-gradient">Checker PINs.</span></h1>
-                <p>Generate official WAEC, NECO, and NABTEB PINs instantly. Displayed directly on your screen and delivered automatically as a printable image card.</p>
+                <p>Generate official WAEC, NECO, NABTEB, NBAIS, and Examinify PINs &amp; tokens instantly. Displayed directly on your screen and downloadable as a crisp digital PIN card.</p>
                 <a href="/auth/signup.html" class="btn-nav-primary" style="font-size: 1rem; padding: 14px 28px;">Buy PIN Now</a>
             </div>
             <div class="hero-visual">
@@ -267,40 +284,16 @@
         </div>
     </section>
 
-    <section style="background: var(--bg-light);">
+    <section id="live-exam-pricing" style="background: var(--bg-light);">
         <div class="container">
             <div class="section-header">
+                <div class="live-badge"><span class="live-dot"></span> Live Synced Pricing</div>
                 <h2>Choose Your Exam PIN</h2>
-                <p>Select your examination body below to generate your PIN instantly.</p>
+                <p>Current prices synced directly from our dashboard—select your examination body to get started.</p>
             </div>
             
-            <div class="pricing-grid">
-                <!-- WAEC -->
-                <div class="price-card">
-                    <img src="../../assets/img/waec-logo.png" alt="WAEC" class="net-logo">
-                    <h3>WAEC Result PIN</h3>
-                    <div class="price">₦5,397</div>
-                    <p>Instant generation &amp; printable PIN card available.</p>
-                    <a href="/auth/login.html" class="btn-buy">Buy WAEC PIN</a>
-                </div>
-                
-                <!-- NECO -->
-                <div class="price-card">
-                    <img src="../../assets/img/neco-logo.png" alt="NECO" class="net-logo">
-                    <h3>NECO Token</h3>
-                    <div class="price">₦2,200</div>
-                    <p>Instant generation &amp; printable PIN card available.</p>
-                    <a href="/auth/login.html" class="btn-buy">Buy NECO Token</a>
-                </div>
-
-                <!-- NABTEB -->
-                <div class="price-card">
-                    <img src="../../assets/img/nabteb-logo.png" alt="NABTEB" class="net-logo">
-                    <h3>NABTEB PIN</h3>
-                    <div class="price">₦943</div>
-                    <p>Instant generation &amp; printable PIN card available.</p>
-                    <a href="/auth/login.html" class="btn-buy">Buy NABTEB PIN</a>
-                </div>
+            <div class="pricing-grid" id="public-exam-grid">
+                <div class="exam-state-box">Fetching live exam PIN prices...</div>
             </div>
         </div>
     </section>
@@ -348,7 +341,7 @@
             <div class="footer-regulatory-watermark">BRYT</div>
             <div class="footer-legal-inner">
                 <div class="footer-bottom">
-                    <span>&copy; <span id="footer-year">2026</span> BRYT Pay. All rights reserved.</span>
+                    <span>&copy; <span id="footer-year">2027</span> BRYT Pay. All rights reserved.</span>
                     <span>A product of <a href="https://bryttechnologies.name.ng" target="_blank" rel="noopener" style="color: var(--bryt-accent); text-decoration: none;">BRYT Technologies</a></span>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -363,6 +356,8 @@
         </div>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../../assets/js/supabase-client.js"></script>
     <script>
         document.getElementById('footer-year').textContent = String(new Date().getFullYear());
         const nav = document.getElementById('navbar');
@@ -380,6 +375,68 @@
         document.querySelectorAll('.mobile-link').forEach(link => link.addEventListener('click', closeMobileMenu));
         window.addEventListener('resize', () => { if (window.innerWidth >= 900) closeMobileMenu(); });
         window.addEventListener('scroll', () => { nav.classList.toggle('scrolled', window.scrollY > 24); });
+
+        // Live Public Exam PINs Loader (Synced with /admin/exams/)
+        document.addEventListener('DOMContentLoaded', async () => {
+            const grid = document.getElementById('public-exam-grid');
+
+            try {
+                const { data, error } = await window.db.rpc('get_active_exam_products');
+                if (error) throw error;
+
+                const products = Array.isArray(data) ? data : [];
+                grid.textContent = '';
+
+                if (products.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'exam-state-box';
+                    empty.textContent = 'Education PIN products are temporarily unavailable. Please check back shortly.';
+                    grid.appendChild(empty);
+                    return;
+                }
+
+                products.forEach((p) => {
+                    const card = document.createElement('div');
+                    card.className = 'price-card';
+
+                    const img = document.createElement('img');
+                    img.src = `../../assets/img/${p.logo_file || 'brytpay-logo1.png'}`;
+                    img.alt = p.short_name || p.label || 'Exam';
+                    img.className = 'net-logo';
+                    img.onerror = function () { this.src = '../../assets/img/brytpay-logo1.png'; };
+
+                    const title = document.createElement('h3');
+                    title.textContent = p.label || p.short_name || 'Exam PIN';
+
+                    const tag = document.createElement('span');
+                    tag.className = 'exam-sub-tag';
+                    tag.textContent = p.subtitle || 'Result Checker';
+
+                    const price = document.createElement('div');
+                    price.className = 'price';
+                    price.textContent = `₦${Number(p.selling_price || 0).toLocaleString('en-NG')}`;
+
+                    const desc = document.createElement('p');
+                    const unit = p.unit_label || 'PIN';
+                    desc.textContent = `Instant ${unit.toLowerCase()} delivery & downloadable digital ${unit.toLowerCase()} card.`;
+
+                    const cta = document.createElement('a');
+                    cta.href = '/auth/login.html?redirect=/dashboard/education/index.html';
+                    cta.className = 'btn-buy';
+                    cta.textContent = `Buy ${p.short_name || ''} ${unit}`.trim();
+
+                    card.append(img, title, tag, price, desc, cta);
+                    grid.appendChild(card);
+                });
+            } catch (err) {
+                console.error('[public-education] Failed to fetch exam prices:', err);
+                grid.textContent = '';
+                const errBox = document.createElement('div');
+                errBox.className = 'exam-state-box';
+                errBox.textContent = 'Could not load live exam prices right now. Please refresh the page.';
+                grid.appendChild(errBox);
+            }
+        });
     </script>
 </body>
 </html>
